@@ -1,0 +1,100 @@
+# Noah: trust, crypto and evidence
+
+**Mission:** make every report provably from an accredited observer, provably unaltered, and impossible to link back to a person, then turn incidents into evidence packs a court can examine.
+
+You own everything that signs, verifies, encrypts or proves. The frontend calls your code; it never re-implements crypto.
+
+Read first: `docs/PRD.md` (§4 flows, §7 security), `packages/core/src/contracts/`, `CONTRIBUTING.md` (how to add an endpoint).
+
+## What you own
+
+| Area                                                              | Paths                                                                                                                       |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Shared crypto helpers (used by the frontend, server and verifier) | `packages/core/src/crypto/**`                                                                                               |
+| Accreditation, escrow, pseudonyms                                 | `apps/web/src/server/trust/**`, `app/api/observers`, `app/api/enrolment-codes`, `app/api/pseudonyms`, `app/api/issuer-keys` |
+| Ingest: uploads and report submission                             | `apps/web/src/server/ingest/**`, `app/api/uploads`, `app/api/reports`                                                       |
+| Custody log                                                       | `apps/web/src/server/custody/**`                                                                                            |
+| Evidence packs and certificates                                   | `apps/web/src/server/evidence/**`, `app/api/evidence-packs`, `app/api/incidents/[id]/evidence-packs`                        |
+| Offline verifier                                                  | `tools/verifier/**`                                                                                                         |
+| Unseal CLI                                                        | `apps/web/scripts/unseal.ts`                                                                                                |
+
+Changes to anything under `crypto/` or `trust/` need Demilade's review as well as yours (CODEOWNERS).
+
+## Day 1–2: mocks first (by 30 Nov)
+
+Every endpoint below exists and returns **schema-valid fixture data** from `src/server/mocks/`, with the response header `x-meridian-mock: 1`. The frontend builds against these while you build the real thing behind them. Replace one mock at a time; never change a response shape without updating `packages/core` first and telling the frontend.
+
+## Work list
+
+### 1. Crypto helpers in `packages/core/src/crypto` (P0, by 2 Dec)
+
+The frontend's capture screen and the officer's enrolment screen call these directly, so they must run in the **browser** (WebCrypto only, no Node APIs) as well as on the server.
+
+- [ ] `canonicalJson(value)`: RFC 8785 (JCS). Test against the RFC's published examples.
+- [ ] `chainStep(prev, mediaSha256, sensorDigest)` and `verifyChain(chunks)`, starting from 32 zero bytes (see `ChunkEntry` in contracts).
+- [ ] `sha256Hex(bytes)`, base64url encode/decode.
+- [ ] `generateDeviceKey()` (ECDSA P-256, **non-extractable**), `exportPublicJwk`, `signManifest(key, manifest)`, `verifyManifest(signed)`.
+- [ ] Blind RSA (RFC 9474) client side: `blind(message, issuerPublicKey)`, `finalize(...)`; server side: `blindSign`, `verify`. Pick a maintained library (e.g. Cloudflare's `@cloudflare/blindrsa-ts`); check it's still maintained and record the choice in an ADR.
+- [ ] Escrow (officer's browser): `sealIdentity(identityJson, custodianPublicKeys)` → AES-256-GCM ciphertext + 2-of-3 Shamir shares, each encrypted to its custodian. And `unsealIdentity(ciphertext, twoDecryptedShares)` for the CLI.
+- [ ] Every function has unit tests, including tampering tests (flip one byte → verification fails).
+
+### 2. Accreditation and pseudonyms (P0, by 4 Dec)
+
+- [ ] Tables: `escrow_records`, `custodian_keys`, `issuer_keys` (one RSA key pair per ward per election date; private key encrypted at rest with a key from env), `enrolment_codes` (single use, expiring, **unique on escrow + ward + date**).
+- [ ] `POST /api/observers` (accreditation_officer): store the sealed record, return `escrowId`. Server never sees plaintext.
+- [ ] `POST /api/enrolment-codes` (accreditation_officer): refuse a second code for the same observer, ward and date (409).
+- [ ] `POST /api/pseudonyms/redeem` (no session): consume the code, blind-sign. Never log the blinded message.
+- [ ] `GET /api/issuer-keys/:id` (public).
+- [ ] Custodian key registration (admin): register the three custodians' public keys.
+
+### 3. Ingest (P0, by 5 Dec)
+
+- [ ] `POST /api/uploads` (pseudonym credential): verify the credential, then return a write-only upload URL from `BlobStore`. Blob keys must not contain anything identifying.
+- [ ] `POST /api/reports` (pseudonym credential): verify pseudonym signature, ward and date match the issuer key, device signature over JCS(manifest), chain consistency, timestamps within the election window, and that the blobs exist with the declared size. On success store the report and enqueue `verify_media` and `analyse_report` jobs for Demilade's worker; on failure return `rejectionReason`.
+- [ ] Rate limit: 50 reports per pseudonym per day (B8), returning `rate_limited`.
+- [ ] Store the device public key's thumbprint with each report. Demilade's collusion flag uses it.
+- [ ] Never store or log IP, user agent or the raw credential beyond what verification needs. The privacy guard test must stay green.
+
+### 4. Custody log (P0, by 6 Dec)
+
+- [ ] Append-only table where each entry has `prev_hash` and `hash = SHA256(prev_hash ‖ JCS(entry))`; a DB trigger or revoked UPDATE/DELETE permissions stop edits.
+- [ ] `recordAccess(db, { actorUserId, action, subject })`: Demilade calls this whenever someone views a precise location or media. Expose it early (by 3 Dec) even if storage is simple, so he isn't blocked.
+- [ ] `verifyCustodyLog()` plus a test that tampering breaks it.
+
+### 5. Evidence packs (P0, by 9 Dec)
+
+- [ ] `POST /api/incidents/:id/evidence-packs` (legal): enqueue a `build_evidence_pack` job (you can build it in Node; it doesn't have to be the Python worker).
+- [ ] Pack contents: original media, manifests and signatures, sensor logs, verification report, AI output labelled decision support, the custody log slice, draft Section 84 certificate (PDF), and `pack.json` listing every file's hash.
+- [ ] `GET /api/evidence-packs/:id`; `POST /api/evidence-packs/:id/certificate` (legal) records the officer's attestation and seals the pack hash into the custody log.
+- [ ] Coordinate the certificate wording with whoever does the legal check (PRD §14 Q4).
+
+### 6. Offline verifier (P0, by 10 Dec)
+
+- [ ] `tools/verifier`: a CLI (`npx meridian-verify pack.zip`) and a static web page that do the same checks with no network: file hashes, manifest signatures, chain, pseudonym signature against the bundled issuer key. It names the exact chunk that fails.
+- [ ] Demo step 7 (edit one byte, watch it fail) must work.
+
+### 7. Unseal CLI (P0, by 10 Dec)
+
+- [ ] `pnpm unseal <escrowId>`: prompts for two custodians' private keys, decrypts locally, prints the identity, and writes an `unseal` entry to the custody log. No web endpoint, ever.
+
+### 8. Real staff auth (P1, after Demo Day unless time allows)
+
+Demilade owns this (see his doc). Review it, since it guards your endpoints.
+
+## Handoffs
+
+| You give                                                                                        | To                                    | By     |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------- | ------ |
+| Crypto helpers usable in the browser                                                            | Frontend (capture, enrolment screens) | 2 Dec  |
+| `recordAccess()`                                                                                | Demilade                              | 3 Dec  |
+| Reports in the DB + `verify_media` / `analyse_report` jobs queued, device-key thumbprint stored | Demilade                              | 5 Dec  |
+| Mocked endpoints                                                                                | Frontend                              | 30 Nov |
+
+| You need                                                | From              | By    |
+| ------------------------------------------------------- | ----------------- | ----- |
+| Incident IDs and incident → reports mapping for packs   | Demilade          | 6 Dec |
+| `verify_media` job result (media hash matches manifest) | Demilade's worker | 6 Dec |
+
+## Done means
+
+Contract-valid responses, unit tests for logic, an integration test per endpoint, no PII in logs, the privacy guard green, and the demo steps you own (1, 3, 7, 8) working on a real phone.

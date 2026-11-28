@@ -29,6 +29,7 @@ Work top to bottom. Sections marked **Blocking** must land first; **Day 2** item
 ## 2. Repo and tooling (Blocking)
 
 Layout:
+
 ```
 meridian/
 ├── apps/web/                 Next.js: PWA, dashboard, API
@@ -55,6 +56,7 @@ meridian/
 ## 3. Local services (Blocking)
 
 `infra/compose.yaml`:
+
 - [ ] `db`: `postgis/postgis` image (pin a major tag), with a named volume and a healthcheck
 - [ ] `db-test`: a second Postgres on another port for integration tests, using tmpfs so it's fast and disposable
 - [ ] `blob`: Azurite (the Azure Blob emulator)
@@ -103,6 +105,7 @@ meridian/
 ## 9. CI (Blocking)
 
 GitHub Actions on every PR and push to `main`:
+
 - [ ] Install with pnpm cache → lint → typecheck → unit tests → integration tests (Postgres + PostGIS as a service container) → `next build`
 - [ ] Worker job: `uv sync` → ruff → pyright → pytest
 - [ ] Secret scan (gitleaks)
@@ -123,6 +126,7 @@ GitHub Actions on every PR and push to `main`:
 ## 11. Contracts v0 (Blocking: a 60–90 min session with Noah and Demilade)
 
 Do this together on day 1. It's the line between your frontend work and their backend work. In `packages/core/src/contracts/`:
+
 - [ ] Enums: roles, incident types (the 10 from the PRD), report status, liveness verdict (`pass | flag | inconclusive`)
 - [ ] Capture manifest: chunk hashes, chain head, sensor digest, device public key, signature, capture type (photo/video), timestamps
 - [ ] Pseudonym enrolment: blinded request → blind signature response
@@ -154,14 +158,14 @@ Mock implementations of each endpoint returning schema-valid fake data let you b
 
 ## What unblocks whom
 
-| They need | From section |
-|---|---|
-| A running DB with geography to build against | 3, 5 |
-| A pattern to copy for every endpoint | 4 (sample endpoint), 10 (how-to) |
-| Auth and roles to guard endpoints | 4 (auth seam) |
-| Somewhere to put media | 6 |
-| Somewhere to run analysis | 7 |
-| Confidence their code works | 8, 9 |
-| Agreement on what the frontend expects | 11 |
+| They need                                    | From section                     |
+| -------------------------------------------- | -------------------------------- |
+| A running DB with geography to build against | 3, 5                             |
+| A pattern to copy for every endpoint         | 4 (sample endpoint), 10 (how-to) |
+| Auth and roles to guard endpoints            | 4 (auth seam)                    |
+| Somewhere to put media                       | 6                                |
+| Somewhere to run analysis                    | 7                                |
+| Confidence their code works                  | 8, 9                             |
+| Agreement on what the frontend expects       | 11                               |
 
-Sections 1–11 unblock them. Sections 12 and 13 unblock *you*: testing capture on a real phone needs HTTPS.
+Sections 1–11 unblock them. Sections 12 and 13 unblock _you_: testing capture on a real phone needs HTTPS.

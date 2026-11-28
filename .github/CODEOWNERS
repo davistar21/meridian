@@ -1,11 +1,25 @@
-# TODO(setup): replace the placeholders below with Noah's and Demilade's GitHub usernames,
-# then uncomment. Until then everything defaults to the repo owner.
-*                                   @davistar21
+# Default: the repo owner reviews anything not matched below.
+*                                       @davistar21
+
+# Shared contracts: the frontend consumes these, so the owner reviews shape changes.
+/packages/core/src/contracts/           @davistar21 @NoahFola @Demiladepy
 
 # Crypto and trust need both backend developers.
-# /packages/core/src/crypto/        @NOAH_USERNAME @DEMILADE_USERNAME
-# /apps/web/src/server/trust/       @NOAH_USERNAME @DEMILADE_USERNAME
+/packages/core/src/crypto/              @NoahFola @Demiladepy
+/apps/web/src/server/trust/             @NoahFola @Demiladepy
+/apps/web/src/server/ingest/            @NoahFola @Demiladepy
+
+# Noah: custody log, evidence packs, verifier
+/apps/web/src/server/custody/           @NoahFola
+/apps/web/src/server/evidence/          @NoahFola
+/tools/verifier/                        @NoahFola
+
+# Demilade: auth, incidents, geography, worker
+/apps/web/src/server/auth/              @Demiladepy
+/apps/web/src/server/incidents/         @Demiladepy
+/apps/web/src/server/geo/               @Demiladepy
+/workers/analysis/                      @Demiladepy
 
 # Frontend
-# /apps/web/src/app/(capture)/      @davistar21
-# /apps/web/src/app/(dashboard)/    @davistar21
+/apps/web/src/app/(capture)/            @davistar21
+/apps/web/src/app/(dashboard)/          @davistar21

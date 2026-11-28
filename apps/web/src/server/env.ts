@@ -9,7 +9,9 @@ const booleanString = z
 const EnvSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-    LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
+    LOG_LEVEL: z
+      .enum(["silent", "fatal", "error", "warn", "info", "debug", "trace"])
+      .default("info"),
     APP_VERSION: z.string().default("dev"),
     DATABASE_URL: z.url(),
     BLOB_CONNECTION_STRING: z.string().min(1),

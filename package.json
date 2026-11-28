@@ -14,7 +14,9 @@
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "test:int": "pnpm -r test:int"
+    "test:int": "pnpm -r test:int",
+    "services:up": "docker compose -f infra/compose.yaml up -d --wait",
+    "services:down": "docker compose -f infra/compose.yaml down"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

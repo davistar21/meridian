@@ -7,7 +7,7 @@
     "node": ">=26"
   },
   "scripts": {
-    "dev": "pnpm --filter @meridian/web dev",
+    "dev": "pnpm services:up && concurrently -k -n web,worker -c blue,magenta \"pnpm --filter @meridian/web dev\" \"pnpm dev:worker\"",
     "build": "pnpm -r build",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -16,10 +16,17 @@
     "test": "pnpm -r test",
     "test:int": "pnpm -r test:int",
     "services:up": "docker compose -f infra/compose.yaml up -d --wait",
-    "services:down": "docker compose -f infra/compose.yaml down"
+    "services:down": "docker compose -f infra/compose.yaml down",
+    "dev:web": "pnpm --filter @meridian/web dev",
+    "dev:worker": "cd workers/analysis && python -m uv run --env-file ../../apps/web/.env.local meridian-worker",
+    "test:worker": "cd workers/analysis && python -m uv run pytest",
+    "db:migrate": "pnpm --filter @meridian/web db:migrate",
+    "db:seed": "pnpm --filter @meridian/web db:seed",
+    "db:reset": "pnpm --filter @meridian/web db:reset"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "concurrently": "^10.0.7",
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.9",
     "globals": "^17.14.0",

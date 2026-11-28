@@ -4,7 +4,8 @@
 
 - Branch from `main`: `feat/…`, `fix/…`, `chore/…`, `docs/…`. Keep branches short-lived (a day or two).
 - PR titles use Conventional Commits (`feat(ingest): verify device signature`). We squash-merge, so the title becomes the commit.
-- Every PR needs CI green and one approval. Anything under `packages/core/src/crypto/` or `apps/web/src/server/trust/` needs both backend developers (see CODEOWNERS).
+- **CI is offline for now** (GitHub Actions is unavailable on this account). Until it's back, the `pre-push` hook is our CI: it runs format, lint, typecheck and unit tests, and blocks the push if anything fails. Don't bypass it with `--no-verify`. Run `pnpm test:int` (and `pnpm test:worker` if you touched the worker) before opening a PR, and say so in the PR description.
+- Every PR needs one approval. Anything under `packages/core/src/crypto/` or `apps/web/src/server/trust/` needs both backend developers (see CODEOWNERS).
 - Small PRs. If it's over ~400 changed lines, split it.
 
 ## The non-negotiables

@@ -36,3 +36,20 @@ export const ListWardsResponse = z.object({ items: z.array(Ward) });
 /** GET /api/geo/polling-units?wardId= */
 export const ListPollingUnitsQuery = z.object({ wardId: Id });
 export const ListPollingUnitsResponse = z.object({ items: z.array(PollingUnit) });
+
+/**
+ * GET /api/geo/locate?lat=&lng=
+ * Nearest polling unit and its ward, so the capture screen can show
+ * "you're at Demo Polling Unit 4". distanceM is the straight-line distance
+ * in metres between the point and the polling unit.
+ */
+export const LocateQuery = z.object({
+  lat: z.coerce.number().min(-90).max(90),
+  lng: z.coerce.number().min(-180).max(180),
+});
+export const LocateResponse = z.object({
+  pollingUnit: PollingUnit,
+  ward: Ward,
+  distanceM: z.number().nonnegative(),
+});
+export type LocateResponse = z.infer<typeof LocateResponse>;

@@ -1,7 +1,7 @@
-import type { Ward } from "@meridian/core";
-import { asc, eq } from "drizzle-orm";
+import type { Lga, LocateResponse, PollingUnit, State, Ward } from "@meridian/core";
+import { asc, eq, sql } from "drizzle-orm";
 import type { Db } from "../db/connect";
-import { lgas, wards } from "../db/schema";
+import { lgas, pollingUnits, states, wards } from "../db/schema";
 import { notFound } from "../http/errors";
 
 /**
@@ -26,4 +26,99 @@ export async function listWards(db: Db, lgaId: string): Promise<Ward[]> {
     .orderBy(asc(wards.code));
 
   return rows.map((r) => ({ ...r, centroid: { lat: r.centroid.y, lng: r.centroid.x } }));
+}
+
+export async function listStates(db: Db): Promise<State[]> {
+  const rows = await db
+    .select({ id: states.id, code: states.code, name: states.name })
+    .from(states)
+    .orderBy(asc(states.code));
+  return rows;
+}
+
+export async function listLgas(db: Db, stateId: string): Promise<Lga[]> {
+  const [state] = await db.select({ id: states.id }).from(states).where(eq(states.id, stateId));
+  if (!state) throw notFound("State");
+
+  const rows = await db
+    .select({ id: lgas.id, stateId: lgas.stateId, code: lgas.code, name: lgas.name })
+    .from(lgas)
+    .where(eq(lgas.stateId, stateId))
+    .orderBy(asc(lgas.code));
+  return rows;
+}
+
+export async function listPollingUnits(db: Db, wardId: string): Promise<PollingUnit[]> {
+  const [ward] = await db.select({ id: wards.id }).from(wards).where(eq(wards.id, wardId));
+  if (!ward) throw notFound("Ward");
+
+  const rows = await db
+    .select({
+      id: pollingUnits.id,
+      wardId: pollingUnits.wardId,
+      code: pollingUnits.code,
+      name: pollingUnits.name,
+      location: pollingUnits.location,
+    })
+    .from(pollingUnits)
+    .where(eq(pollingUnits.wardId, wardId))
+    .orderBy(asc(pollingUnits.code));
+
+  return rows.map((r) => ({ ...r, location: { lat: r.location.y, lng: r.location.x } }));
+}
+
+/**
+ * Nearest polling unit and its ward for a point (capture screen: "you're at
+ * Demo Polling Unit 4"). The KNN `<->` operator uses the GiST index on
+ * polling_units.location; the distance we return is in metres (geography).
+ */
+export async function locate(db: Db, lat: number, lng: number): Promise<LocateResponse> {
+  const point = sql`ST_SetSRID(ST_MakePoint(${lng}, ${lat}), 4326)`;
+
+  const [nearest] = await db
+    .select({
+      id: pollingUnits.id,
+      wardId: pollingUnits.wardId,
+      code: pollingUnits.code,
+      name: pollingUnits.name,
+      location: pollingUnits.location,
+      distanceM:
+        sql<number>`ST_Distance(${pollingUnits.location}::geography, ${point}::geography)`.as(
+          "distance_m",
+        ),
+    })
+    .from(pollingUnits)
+    .orderBy(sql`${pollingUnits.location} <-> ${point}`)
+    .limit(1);
+  if (!nearest) throw notFound("Polling unit");
+
+  const [ward] = await db
+    .select({
+      id: wards.id,
+      lgaId: wards.lgaId,
+      code: wards.code,
+      name: wards.name,
+      centroid: wards.centroid,
+    })
+    .from(wards)
+    .where(eq(wards.id, nearest.wardId));
+  if (!ward) throw notFound("Ward");
+
+  return {
+    pollingUnit: {
+      id: nearest.id,
+      wardId: nearest.wardId,
+      code: nearest.code,
+      name: nearest.name,
+      location: { lat: nearest.location.y, lng: nearest.location.x },
+    },
+    ward: {
+      id: ward.id,
+      lgaId: ward.lgaId,
+      code: ward.code,
+      name: ward.name,
+      centroid: { lat: ward.centroid.y, lng: ward.centroid.x },
+    },
+    distanceM: Number(nearest.distanceM),
+  };
 }

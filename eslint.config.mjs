@@ -28,5 +28,13 @@ export default tseslint.config(
       "no-console": "error",
     },
   },
+  {
+    files: ["**/*.test.ts", "**/test/**/*.ts"],
+    rules: { "@typescript-eslint/no-non-null-assertion": "off" },
+  },
+  {
+    files: ["**/scripts/**/*.ts"],
+    rules: { "no-console": "off" },
+  },
   prettier,
 );

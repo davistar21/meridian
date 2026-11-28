@@ -4,3 +4,6 @@ packages:
   - tools/*
 allowBuilds:
   lefthook: true
+  sharp: false
+  unrs-resolver: false
+  esbuild: true

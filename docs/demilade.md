@@ -1,0 +1,99 @@
+# Demilade: intelligence, situation room and operations
+
+**Mission:** turn a stream of verified reports into incidents an analyst can trust, decide what's real, and keep the situation room safe and usable: who signs in, who sees what, and what the AI and the replay detectors say.
+
+You own the read side of the system (incidents, dashboard data), staff auth and the analysis worker. Noah owns the write side (accreditation, ingest, evidence).
+
+Read first: `docs/PRD.md` (§4 F3, §6 AI and detection), `packages/core/src/contracts/incidents.ts`, `workers/analysis/README.md`, `CONTRIBUTING.md`.
+
+## What you own
+
+| Area                           | Paths                                                                              |
+| ------------------------------ | ---------------------------------------------------------------------------------- |
+| Staff auth and user admin      | `apps/web/src/server/auth/**`, `app/api/auth/**`, `app/api/users/**`               |
+| Geography endpoints            | `apps/web/src/server/geo/**`, `app/api/geo/**`                                     |
+| Incidents, clustering, reviews | `apps/web/src/server/incidents/**`, `app/api/incidents/**` (except evidence-packs) |
+| Analysis worker                | `workers/analysis/**`                                                              |
+| INEC clause mapping            | `docs/sources/`, `packages/core/src/taxonomy.ts`                                   |
+| Evaluation harness             | `eval/**`                                                                          |
+
+## Day 1–2: mocks first (by 30 Nov)
+
+Every endpoint below exists and returns **schema-valid fixture data** from `src/server/mocks/`, with the response header `x-meridian-mock: 1`. The dashboard gets built against these. Replace them one at a time; shape changes go into `packages/core` first.
+
+## Work list
+
+### 1. Staff auth (P0, by 3 Dec)
+
+The dev cookie in `server/auth/session.ts` is a placeholder. Replace it behind the same `getSession()` / `requireRole()` signature so no route changes.
+
+- [ ] Sessions table; HttpOnly, Secure, SameSite=Lax cookie; 12-hour absolute and 1-hour idle expiry.
+- [ ] Sign-in: password (argon2id) + TOTP, or passkeys (WebAuthn) if you're comfortable. Rate-limit attempts.
+- [ ] `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` (add contracts to core).
+- [ ] CSRF protection on state-changing staff endpoints (Origin check is enough on same-site).
+- [ ] Keep dev login working when `AUTH_DEV_LOGIN=true`, so frontend work isn't slowed.
+
+### 2. User admin (P0, by 4 Dec)
+
+- [ ] `GET/POST /api/users`, `PATCH /api/users/:id` (role change, disable), admin only.
+- [ ] Every change writes to Noah's custody log via `recordAccess()`.
+
+### 3. Geography (P0, by 1 Dec)
+
+- [ ] `GET /api/geo/states`, `/lgas?stateId=`, `/polling-units?wardId=` (the wards endpoint is the example to copy).
+- [ ] `GET /api/geo/locate?lat=&lng=`: nearest polling unit and ward for a point (PostGIS `<->`). The capture screen uses it to show "you're at Demo Polling Unit 4".
+
+### 4. Incidents and clustering (P0, by 6 Dec)
+
+- [ ] Tables: `incidents`, `incident_reports`, `reviews`.
+- [ ] Clustering job (Node or worker): when a report is analysed, attach it to an open incident in the same ward, or within 2 km and 20 minutes; otherwise open a new one.
+- [ ] **Witness count = distinct valid pseudonyms**; `multiWitness` when ≥ 3; `collusionFlag` when one device-key thumbprint appears under 2+ pseudonyms in the incident (Noah stores the thumbprint).
+- [ ] `GET /api/incidents` (filters, cursor pagination) and `GET /api/incidents/:id`.
+- [ ] **Location precision by role:** `vetted_analyst` and `legal` get `precision: "exact"`, and each such view calls `recordAccess()`; everyone else gets `precision: "ward"`. Do this in one function with tests for every role. This is the most privacy-critical code you own.
+- [ ] Media URLs: short-lived download URLs only for vetted_analyst and legal, also logged.
+- [ ] `POST /api/incidents/:id/reviews`: confirm, correct (type required), escalate, dismiss.
+- [ ] Duress: reports with `duress: true` raise a visible flag on the incident.
+
+### 5. Analysis worker (P0, by 8 Dec)
+
+Handlers in `workers/analysis/src/meridian_worker/handlers/`:
+
+- [ ] `verify_media`: download the blob, check its SHA-256 and size against the manifest, and recompute chunk hashes where possible. Noah's ingest depends on this result.
+- [ ] `analyse_report`: run the three steps below and write `liveness` and `classifier` results back.
+- [ ] **Liveness** (no AI, no cost): optical flow vs gyroscope correlation; FFT screen-artefact check (Moiré, banding); context checks (GPS inside or near the ward, timestamps in the election window, no clock jumps). Each signal returns `pass | flag | inconclusive` with a score and a one-line reason.
+- [ ] **Transcription:** faster-whisper on CPU for voice notes.
+- [ ] **Classifier:** an interface with `mock` (default: returns the observer's chosen type, or a keyword guess, labelled `mock`) and `claude` (Claude Opus 5.5 via the Anthropic SDK, structured output into our taxonomy, keyframes + note + transcript only, never GPS or pseudonym). Selected by `CLASSIFIER_PROVIDER`. Tests use `mock` only; no paid calls in CI.
+
+### 6. INEC clause mapping (P1, by 7 Dec)
+
+- [ ] Download INEC's 2026 Conduct of Elections guidelines into `docs/sources/`.
+- [ ] For each incident type, record the clause number and a one-line summary in `packages/core/src/taxonomy.ts`; the dashboard shows it. Cite it as "published by INEC", not "gazetted".
+
+### 7. Evaluation harness (P0, by 10 Dec)
+
+- [ ] `eval/liveness`: run the liveness signals over the recorded clip set (about 60 real, 60 screen-replay) and output precision, recall and inconclusive rate per signal and combined.
+- [ ] `eval/classifier`: run about 100 labelled scripted reports through the real classifier **once** (budget: a few dollars), output per-class accuracy and a confusion matrix.
+- [ ] These numbers go straight into the evaluation doc. Report them honestly, failures included.
+
+### 8. Public aggregate view (P2)
+
+- [ ] `GET /api/public/summary`: counts per LGA, published with a delay, no locations.
+
+## Handoffs
+
+| You give                                    | To                    | By     |
+| ------------------------------------------- | --------------------- | ------ |
+| Mocked endpoints                            | Frontend              | 30 Nov |
+| Geo endpoints incl. `locate`                | Frontend (capture)    | 1 Dec  |
+| Real auth behind the same seam              | Everyone              | 3 Dec  |
+| Incident IDs and incident → reports mapping | Noah (evidence packs) | 6 Dec  |
+| `verify_media` results                      | Noah (ingest)         | 6 Dec  |
+
+| You need                                                              | From | By    |
+| --------------------------------------------------------------------- | ---- | ----- |
+| `recordAccess()`                                                      | Noah | 3 Dec |
+| Reports stored + `analyse_report` jobs queued, device-key thumbprints | Noah | 5 Dec |
+
+## Done means
+
+Contract-valid responses, unit tests for logic (especially location precision and witness counting), an integration test per endpoint, worker handlers tested with `mock`, no PII in logs, and the demo steps you own (4, 5, 6) working live.

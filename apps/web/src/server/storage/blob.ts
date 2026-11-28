@@ -36,7 +36,11 @@ export class AzureBlobStore implements BlobStore {
 
   /** Creates the private container on first use (dev convenience; idempotent in prod). */
   private ensure() {
-    this.ensured ??= this.container.createIfNotExists();
+    // Don't cache a failure: if storage was down, try again on the next call.
+    this.ensured ??= this.container.createIfNotExists().catch((err: unknown) => {
+      this.ensured = undefined;
+      throw err;
+    });
     return this.ensured;
   }
 

@@ -1,3 +1,22 @@
+# GitHub Actions is unavailable for now, so pre-push is our CI: nothing reaches GitHub
+# without passing format, lint, typecheck and unit tests. Integration tests need Docker;
+# run `pnpm test:int` before opening a PR.
+pre-push:
+  parallel: true
+  jobs:
+    - name: format
+      run: pnpm format:check
+    - name: lint
+      run: pnpm lint
+    - name: typecheck
+      run: pnpm typecheck
+    - name: unit tests
+      run: pnpm test
+    - name: worker
+      root: workers/analysis/
+      glob: "*.py"
+      run: python -m uv run ruff check . && python -m uv run pyright && python -m uv run pytest -q -m "not integration"
+
 pre-commit:
   parallel: true
   jobs:

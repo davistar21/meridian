@@ -9,7 +9,12 @@
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run --project unit",
-    "test:int": "vitest run --project integration"
+    "test:int": "vitest run --project integration",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx --env-file-if-exists=.env.local scripts/migrate.ts",
+    "db:seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
+    "db:reset": "tsx --env-file-if-exists=.env.local scripts/reset.ts && tsx --env-file-if-exists=.env.local scripts/migrate.ts && tsx --env-file-if-exists=.env.local scripts/seed.ts",
+    "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
     "@azure/storage-blob": "^12.34.0",

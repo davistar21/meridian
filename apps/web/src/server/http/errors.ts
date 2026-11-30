@@ -15,3 +15,4 @@ export class ApiError extends Error {
 export const notFound = (what: string) => new ApiError("not_found", `${what} not found`);
 export const forbidden = () => new ApiError("forbidden", "You don't have access to this");
 export const unauthenticated = () => new ApiError("unauthenticated", "Sign in required");
+export const conflict = (message: string) => new ApiError("conflict", message);

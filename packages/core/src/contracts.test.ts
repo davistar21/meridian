@@ -86,4 +86,12 @@ describe("ReviewIncidentRequest", () => {
       ReviewIncidentRequest.safeParse({ action: "correct", type: "vote_buying" }).success,
     ).toBe(true);
   });
+
+  it("rejects a correction without a type", () => {
+    expect(ReviewIncidentRequest.safeParse({ action: "correct" }).success).toBe(false);
+  });
+
+  it("accepts a confirm without a type", () => {
+    expect(ReviewIncidentRequest.safeParse({ action: "confirm" }).success).toBe(true);
+  });
 });

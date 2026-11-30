@@ -23,6 +23,7 @@ export const LivenessResult = z.object({
     }),
   ),
 });
+export type LivenessResult = z.infer<typeof LivenessResult>;
 
 export const ClassifierResult = z.object({
   provider: z.enum(["mock", "claude"]),
@@ -30,6 +31,7 @@ export const ClassifierResult = z.object({
   confidence: z.number().min(0).max(1),
   reason: z.string(),
 });
+export type ClassifierResult = z.infer<typeof ClassifierResult>;
 
 export const ReportSummary = z.object({
   id: Id,
@@ -44,6 +46,7 @@ export const ReportSummary = z.object({
   /** Short-lived URL; only for roles allowed to view media. */
   mediaUrl: z.url().nullable(),
 });
+export type ReportSummary = z.infer<typeof ReportSummary>;
 
 export const IncidentSummary = z.object({
   id: Id,
@@ -71,25 +74,44 @@ export const ListIncidentsQuery = PageQuery.extend({
   wardId: Id.optional(),
   since: IsoDateTime.optional(),
 });
+export type ListIncidentsQuery = z.infer<typeof ListIncidentsQuery>;
 export const ListIncidentsResponse = page(IncidentSummary);
+export type ListIncidentsResponse = z.infer<typeof ListIncidentsResponse>;
+
+export const ReviewAction = z.enum(["confirm", "correct", "escalate", "dismiss"]);
+
+export const IncidentReview = z.object({
+  at: IsoDateTime,
+  byUserId: Id,
+  action: ReviewAction,
+  type: IncidentType.nullable(),
+  comment: z.string().nullable(),
+});
+export type IncidentReview = z.infer<typeof IncidentReview>;
 
 /** GET /api/incidents/:id */
 export const IncidentDetail = IncidentSummary.extend({
   reports: z.array(ReportSummary),
-  reviews: z.array(
-    z.object({
-      at: IsoDateTime,
-      byUserId: Id,
-      action: z.enum(["confirm", "correct", "escalate", "dismiss"]),
-      type: IncidentType.nullable(),
-      comment: z.string().nullable(),
-    }),
-  ),
+  reviews: z.array(IncidentReview),
 });
+export type IncidentDetail = z.infer<typeof IncidentDetail>;
 
 /** POST /api/incidents/:id/reviews   (roles: vetted_analyst, legal) */
-export const ReviewIncidentRequest = z.object({
-  action: z.enum(["confirm", "correct", "escalate", "dismiss"]),
-  type: IncidentType.optional(), // required when action == "correct"
-  comment: z.string().max(2000).optional(),
+export const ReviewIncidentRequest = z
+  .object({
+    action: ReviewAction,
+    type: IncidentType.optional(), // required when action == "correct"
+    comment: z.string().max(2000).optional(),
+  })
+  .refine((r) => r.action !== "correct" || r.type !== undefined, {
+    message: "type is required when action is correct",
+    path: ["type"],
+  });
+export type ReviewIncidentRequest = z.infer<typeof ReviewIncidentRequest>;
+
+/** POST /api/incidents/:id/reviews response: the new review and the updated incident. */
+export const ReviewIncidentResponse = z.object({
+  review: IncidentReview,
+  incident: IncidentDetail,
 });
+export type ReviewIncidentResponse = z.infer<typeof ReviewIncidentResponse>;

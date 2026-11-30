@@ -7,3 +7,6 @@ export * from "./contracts/accreditation";
 export * from "./contracts/capture";
 export * from "./contracts/incidents";
 export * from "./contracts/evidence";
+export * from "./contracts/auth";
+export * from "./contracts/users";
+export * from "./contracts/public";

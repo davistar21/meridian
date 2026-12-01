@@ -1,4 +1,4 @@
-import { DEV_SESSION_COOKIE } from "@/server/auth/session";
+import { devSessionCookie } from "@/server/auth/session";
 import { env } from "@/server/env";
 import { ApiError } from "@/server/http/errors";
 import { route } from "@/server/http/route";
@@ -12,10 +12,6 @@ export const GET = route(async ({ req }) => {
   if (!env().AUTH_DEV_LOGIN) throw new ApiError("not_found", "Not found");
   const userId = new URL(req.url).searchParams.get("userId") ?? "";
   const res = Response.json({ ok: true, userId: userId || null });
-  const maxAge = userId ? 60 * 60 * 12 : 0;
-  res.headers.append(
-    "set-cookie",
-    `${DEV_SESSION_COOKIE}=${encodeURIComponent(userId)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`,
-  );
+  res.headers.append("set-cookie", devSessionCookie(userId));
   return res;
 });

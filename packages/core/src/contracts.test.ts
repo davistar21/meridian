@@ -5,6 +5,7 @@ import {
   HTTP_STATUS,
   ErrorCode,
   LocationView,
+  LoginRequest,
   PRECISE_LOCATION_ROLES,
   ReviewIncidentRequest,
 } from "./index";
@@ -93,5 +94,30 @@ describe("ReviewIncidentRequest", () => {
 
   it("accepts a confirm without a type", () => {
     expect(ReviewIncidentRequest.safeParse({ action: "confirm" }).success).toBe(true);
+  });
+});
+
+describe("LoginRequest", () => {
+  const base = { email: "analyst@demo.meridian", password: "demo-password" };
+
+  it("normalizes the email", () => {
+    const parsed = LoginRequest.parse({
+      ...base,
+      email: "  ANALYST@DEMO.MERIDIAN ",
+    });
+    expect(parsed.email).toBe("analyst@demo.meridian");
+  });
+
+  it("accepts a six-digit TOTP", () => {
+    expect(LoginRequest.safeParse({ ...base, totp: "123456" }).success).toBe(true);
+  });
+
+  it("rejects a malformed TOTP", () => {
+    expect(LoginRequest.safeParse({ ...base, totp: "12345" }).success).toBe(false);
+    expect(LoginRequest.safeParse({ ...base, totp: "abcdef" }).success).toBe(false);
+  });
+
+  it("rejects a short password", () => {
+    expect(LoginRequest.safeParse({ ...base, password: "short" }).success).toBe(false);
   });
 });

@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { HTTP_STATUS, type ErrorEnvelope } from "@meridian/core";
 import { ZodError, type z } from "zod";
 import { logger, type Logger } from "../logger";
+import { assertSameOrigin } from "./csrf";
 import { ApiError } from "./errors";
 
 export interface RouteContext<P> {
@@ -30,6 +31,7 @@ export function route<P = Record<string, never>>(handler: Handler<P>) {
     const started = performance.now();
     let response: Response;
     try {
+      assertSameOrigin(req);
       const params = segment?.params ? await segment.params : ({} as P);
       const result = await handler({ req, params, requestId, log });
       response = result instanceof Response ? result : Response.json(result);

@@ -1,4 +1,5 @@
 import type { Role } from "@meridian/core";
+import { hashPassword } from "../../auth/password";
 import type { Db } from "../connect";
 import { lgas, pollingUnits, states, users, wards } from "../schema";
 
@@ -24,6 +25,21 @@ export const DEMO_USERS: { id: string; displayName: string; role: Role }[] = [
   { id: "00000000-0000-4000-8000-000000000005", displayName: "Demo Legal Officer", role: "legal" },
 ];
 
+/**
+ * Demo credentials, documented in docs/setup.md. Never use these outside
+ * development. Real accounts are created by an admin with their own secret.
+ */
+export const DEMO_PASSWORD = "demo-password";
+export const DEMO_TOTP_SECRET = "JBSWY3DPEHPK3PXP";
+
+export const DEMO_EMAILS: Record<Role, string> = {
+  admin: "admin@demo.meridian",
+  accreditation_officer: "officer@demo.meridian",
+  vetted_analyst: "analyst@demo.meridian",
+  volunteer: "volunteer@demo.meridian",
+  legal: "legal@demo.meridian",
+};
+
 const STATES = [
   { code: "DS-ALPHA", name: "Demo State Alpha", centre: { x: 3.38, y: 6.52 } },
   { code: "DS-BETA", name: "Demo State Beta", centre: { x: 7.49, y: 9.06 } },
@@ -42,7 +58,28 @@ export async function seedSynthetic(db: Db) {
   const rand = rng(42);
   const jitter = (spread: number) => (rand() - 0.5) * spread;
 
-  await db.insert(users).values(DEMO_USERS).onConflictDoNothing();
+  const passwordHash = await hashPassword(DEMO_PASSWORD);
+  for (const user of DEMO_USERS) {
+    await db
+      .insert(users)
+      .values({
+        ...user,
+        email: DEMO_EMAILS[user.role],
+        passwordHash,
+        totpSecret: DEMO_TOTP_SECRET,
+      })
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          email: DEMO_EMAILS[user.role],
+          displayName: user.displayName,
+          role: user.role,
+          passwordHash,
+          totpSecret: DEMO_TOTP_SECRET,
+          disabledAt: null,
+        },
+      });
+  }
 
   for (const [si, s] of STATES.entries()) {
     const [state] = await db

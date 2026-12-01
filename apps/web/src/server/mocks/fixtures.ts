@@ -1,22 +1,13 @@
 import "server-only";
 import type { StaffUser } from "@meridian/core";
-import { DEMO_USERS } from "../db/seed/synthetic";
-
-/** Fixed fixture users: the same five seeded roles, with demo sign-in emails. */
-const EMAILS: Record<string, string> = {
-  admin: "admin@demo.meridian",
-  accreditation_officer: "officer@demo.meridian",
-  vetted_analyst: "analyst@demo.meridian",
-  volunteer: "volunteer@demo.meridian",
-  legal: "legal@demo.meridian",
-};
+import { DEMO_EMAILS, DEMO_USERS } from "../db/seed/synthetic";
 
 const CREATED_AT = "2026-11-20T08:00:00Z";
 
 export function demoStaff(): StaffUser[] {
   return DEMO_USERS.map((u) => ({
     ...u,
-    email: EMAILS[u.role] ?? `${u.role}@demo.meridian`,
+    email: DEMO_EMAILS[u.role],
     createdAt: CREATED_AT,
     disabledAt: null,
   }));

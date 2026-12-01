@@ -156,6 +156,30 @@ Mock implementations of each endpoint returning schema-valid fake data let you b
 
 ---
 
+## Demo staff sign-in
+
+`pnpm db:seed` creates one account per role with a known development password
+and a shared authenticator secret. These are synthetic and must never be used
+outside development.
+
+| Email                     | Role                    |
+| ------------------------- | ----------------------- |
+| `admin@demo.meridian`     | `admin`                 |
+| `officer@demo.meridian`   | `accreditation_officer` |
+| `analyst@demo.meridian`   | `vetted_analyst`        |
+| `volunteer@demo.meridian` | `volunteer`             |
+| `legal@demo.meridian`     | `legal`                 |
+
+- Password: `demo-password`
+- TOTP secret: `JBSWY3DPEHPK3PXP`
+
+`POST /api/auth/login` takes `{ email, password, totp }` and sets an opaque
+`meridian_session` cookie (12-hour absolute, 1-hour idle). For quick role
+switching during frontend work, `GET /api/dev/login?userId=<id>` still works
+while `AUTH_DEV_LOGIN=true`.
+
+---
+
 ## What unblocks whom
 
 | They need                                    | From section                     |

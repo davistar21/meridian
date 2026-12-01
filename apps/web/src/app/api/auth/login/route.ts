@@ -1,17 +1,18 @@
 import { LoginRequest, LoginResponse } from "@meridian/core";
-import { env } from "@/server/env";
-import { forbidden } from "@/server/http/errors";
+import { login } from "@/server/auth/service";
+import { getDb } from "@/server/db/client";
 import { parseBody, route } from "@/server/http/route";
-import { loginMock } from "@/server/mocks/auth";
-import { mockJson } from "@/server/mocks/response";
 
 /**
- * POST /api/auth/login - mock staff sign-in (any 8+ character password).
- * Replaced by password + TOTP or passkeys behind the same contract.
+ * POST /api/auth/login - email + password + TOTP.
+ * On success the response sets an opaque, HttpOnly session cookie.
  */
 export const POST = route(async ({ req }) => {
-  if (!env().AUTH_DEV_LOGIN) throw forbidden();
+  const db = getDb();
   const input = await parseBody(req, LoginRequest);
-  const { user, setCookie } = loginMock(input);
-  return mockJson(LoginResponse.parse({ user }), { headers: { "set-cookie": setCookie } });
+  const { user, cookie } = await login(db, input);
+  return Response.json(LoginResponse.parse({ user }), {
+    status: 200,
+    headers: { "set-cookie": cookie },
+  });
 });

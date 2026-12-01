@@ -1,18 +1,20 @@
 import { LogoutResponse } from "@meridian/core";
 import { describe, expect, it } from "vitest";
-import { requestAs } from "../../../../../test/helpers";
+import { noParams, requestAs } from "../../../../../test/helpers";
 import { POST } from "./route";
 
 describe("POST /api/auth/logout", () => {
-  it("clears the session cookie", async () => {
-    const res = await POST(requestAs("admin", "/api/auth/logout", { method: "POST" }), {
-      params: Promise.resolve({}),
-    });
+  it("clears both session cookies", async () => {
+    const res = await POST(requestAs("admin", "/api/auth/logout", { method: "POST" }), noParams);
     expect(res.status).toBe(200);
-    expect(res.headers.get("x-meridian-mock")).toBe("1");
     expect(LogoutResponse.parse(await res.json()).ok).toBe(true);
-    const cookie = res.headers.get("set-cookie") ?? "";
-    expect(cookie).toContain("meridian_dev_user=");
-    expect(cookie).toContain("Max-Age=0");
+
+    const cookies = res.headers.getSetCookie();
+    expect(cookies.some((c) => c.startsWith("meridian_session=") && c.includes("Max-Age=0"))).toBe(
+      true,
+    );
+    expect(cookies.some((c) => c.startsWith("meridian_dev_user=") && c.includes("Max-Age=0"))).toBe(
+      true,
+    );
   });
 });

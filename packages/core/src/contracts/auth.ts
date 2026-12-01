@@ -2,13 +2,18 @@ import { z } from "zod";
 import { StaffUser } from "./users";
 
 /**
- * Staff sign-in contracts. The real implementation (password + TOTP or
- * passkeys) lands by 3 Dec behind the same getSession()/requireRole() seam;
- * until then these endpoints return fixture users marked x-meridian-mock.
+ * Staff sign-in contracts. Passwords are argon2id; a six-digit TOTP is
+ * required once the account has a secret enrolled. Sessions are opaque
+ * cookies backed by the sessions table (12h absolute / 1h idle).
  */
 export const LoginRequest = z.object({
-  email: z.email(),
+  email: z.string().trim().toLowerCase().pipe(z.email()),
   password: z.string().min(8).max(200),
+  /** Six-digit TOTP. Required once the account has a TOTP secret enrolled. */
+  totp: z
+    .string()
+    .regex(/^\d{6}$/)
+    .optional(),
 });
 export type LoginRequest = z.infer<typeof LoginRequest>;
 

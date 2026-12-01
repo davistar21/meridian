@@ -1,6 +1,7 @@
 """Integration tests against the test database. Requires the web app's migrations to have run
 (`pnpm test:int` does this), e.g. in CI or after running the web integration tests locally."""
 
+import hashlib
 import os
 from collections.abc import Iterator
 from typing import Any
@@ -9,7 +10,8 @@ import psycopg
 import pytest
 from psycopg.types.json import Jsonb
 
-from meridian_worker import config, queue
+from meridian_worker import config, handlers, queue
+from meridian_worker.handlers.verify_media import verify_media
 from meridian_worker.main import run_once
 
 pytestmark = pytest.mark.integration
@@ -65,3 +67,31 @@ def test_unknown_type_is_retried_with_backoff(conn: psycopg.Connection[Any]) -> 
 def test_no_job_returns_false(conn: psycopg.Connection[Any]) -> None:
     assert queue.claim(conn) is None
     assert run_once(conn, CFG) is False
+
+
+class _HelloReader:
+    def iter_blob(self, blob_key: str) -> Iterator[bytes]:
+        yield b"hello"
+
+
+def test_verify_media_job_completes(
+    conn: psycopg.Connection[Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    digest = hashlib.sha256(b"hello").hexdigest()
+    payload = {
+        "media": {"blobKey": "media-key", "sha256": digest, "byteLength": 5},
+        "chunks": [{"index": 0, "byteLength": 5, "mediaSha256": digest}],
+    }
+    job_id = enqueue(conn, "verify_media", payload)
+
+    def run_with_fake(p: dict[str, Any]) -> dict[str, Any]:
+        return verify_media(p, _HelloReader())
+
+    monkeypatch.setitem(handlers.HANDLERS, "verify_media", run_with_fake)
+    assert run_once(conn, CFG) is True
+
+    row = conn.execute("SELECT status, result FROM jobs WHERE id = %s", (job_id,)).fetchone()
+    assert row is not None
+    assert row[0] == "done"
+    assert row[1]["ok"] is True
+    assert row[1]["chunksVerified"] == 1

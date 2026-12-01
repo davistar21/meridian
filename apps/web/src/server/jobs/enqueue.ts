@@ -1,18 +1,24 @@
+import type { VerifyMediaJob } from "@meridian/core";
 import { eq } from "drizzle-orm";
 import type { Db } from "../db/connect";
 import { jobs } from "../db/schema";
 
 /** Job types the Python worker knows. Keep in sync with workers/analysis/.../handlers. */
-export type JobType = "echo";
+export type JobType = "echo" | "verify_media";
+
+interface JobPayloads {
+  echo: Record<string, unknown>;
+  verify_media: VerifyMediaJob;
+}
 
 /**
  * Queue work for the Python worker. Pass the transaction (`tx`) when the job
  * must only exist if the surrounding write commits.
  */
-export async function enqueue(
+export async function enqueue<T extends JobType>(
   db: Pick<Db, "insert">,
-  type: JobType,
-  payload: Record<string, unknown>,
+  type: T,
+  payload: JobPayloads[T],
   opts: { runAfter?: Date; maxAttempts?: number } = {},
 ): Promise<string> {
   const [row] = await db

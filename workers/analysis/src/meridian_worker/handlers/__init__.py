@@ -3,6 +3,8 @@
 from collections.abc import Callable
 from typing import Any
 
+from .verify_media import verify_media
+
 Handler = Callable[[dict[str, Any]], dict[str, Any]]
 
 
@@ -13,6 +15,7 @@ def echo(payload: dict[str, Any]) -> dict[str, Any]:
 
 HANDLERS: dict[str, Handler] = {
     "echo": echo,
+    "verify_media": verify_media,
 }
 
 

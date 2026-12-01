@@ -132,6 +132,11 @@ export async function deleteSession(db: Db, token: string): Promise<void> {
   await db.delete(sessions).where(eq(sessions.tokenHash, hashSessionToken(token)));
 }
 
+/** Disabling an account revokes every session immediately, not on next use. */
+export async function deleteUserSessions(db: Db, userId: string): Promise<void> {
+  await db.delete(sessions).where(eq(sessions.userId, userId));
+}
+
 export function readSessionToken(req: Request): string | undefined {
   return readCookie(req, SESSION_COOKIE);
 }

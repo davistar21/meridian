@@ -1,17 +1,4 @@
 import "server-only";
-import type { StaffUser } from "@meridian/core";
-import { DEMO_EMAILS, DEMO_USERS } from "../db/seed/synthetic";
-
-const CREATED_AT = "2026-11-20T08:00:00Z";
-
-export function demoStaff(): StaffUser[] {
-  return DEMO_USERS.map((u) => ({
-    ...u,
-    email: DEMO_EMAILS[u.role],
-    createdAt: CREATED_AT,
-    disabledAt: null,
-  }));
-}
 
 /** Plausible coordinates, used only if the geography tables are empty. */
 export const FALLBACK_WARDS = [

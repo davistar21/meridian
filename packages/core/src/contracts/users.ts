@@ -4,8 +4,7 @@ import { Id, IsoDateTime } from "../primitives";
 
 /**
  * CSO staff only. Observers are never users: they exist only as pseudonyms.
- * Email is the staff sign-in identifier; the users table gains the column
- * when real auth replaces the dev seam.
+ * Email is the staff sign-in identifier and is stored lowercase.
  */
 export const StaffUser = z.object({
   id: Id,
@@ -23,13 +22,28 @@ export type ListUsersResponse = z.infer<typeof ListUsersResponse>;
 
 /** POST /api/users   (admin only) */
 export const CreateUserRequest = z.object({
-  displayName: z.string().min(1).max(120),
-  email: z.email(),
+  displayName: z.string().trim().min(1).max(120),
+  email: z.string().trim().toLowerCase().pipe(z.email()),
   role: Role,
 });
 export type CreateUserRequest = z.infer<typeof CreateUserRequest>;
 
-export const CreateUserResponse = z.object({ user: StaffUser });
+/**
+ * One-time credentials returned when an admin creates an account. The
+ * password and TOTP secret are never retrievable again: the admin hands them
+ * to the staff member out of band, and the response must not be stored.
+ */
+export const StaffCredentials = z.object({
+  password: z.string().min(8),
+  totpSecret: z.string().min(16),
+  otpauthUrl: z.string().startsWith("otpauth://totp/"),
+});
+export type StaffCredentials = z.infer<typeof StaffCredentials>;
+
+export const CreateUserResponse = z.object({
+  user: StaffUser,
+  credentials: StaffCredentials,
+});
 export type CreateUserResponse = z.infer<typeof CreateUserResponse>;
 
 /** PATCH /api/users/:id   (admin only; role change or disable) */

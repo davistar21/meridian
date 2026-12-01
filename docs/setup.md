@@ -178,6 +178,11 @@ outside development.
 switching during frontend work, `GET /api/dev/login?userId=<id>` still works
 while `AUTH_DEV_LOGIN=true`.
 
+An admin creating a staff account with `POST /api/users` gets the password,
+TOTP secret and `otpauth://` URL back **once** in `credentials`. Hand them to
+the new staff member out of band; they are not stored in plaintext and cannot
+be retrieved again.
+
 ---
 
 ## What unblocks whom

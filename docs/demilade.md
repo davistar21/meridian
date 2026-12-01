@@ -27,21 +27,21 @@ Every endpoint below exists and returns **schema-valid fixture data** from `src/
 
 The dev cookie in `server/auth/session.ts` is a placeholder. Replace it behind the same `getSession()` / `requireRole()` signature so no route changes.
 
-- [ ] Sessions table; HttpOnly, Secure, SameSite=Lax cookie; 12-hour absolute and 1-hour idle expiry.
-- [ ] Sign-in: password (argon2id) + TOTP, or passkeys (WebAuthn) if you're comfortable. Rate-limit attempts.
-- [ ] `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` (add contracts to core).
-- [ ] CSRF protection on state-changing staff endpoints (Origin check is enough on same-site).
-- [ ] Keep dev login working when `AUTH_DEV_LOGIN=true`, so frontend work isn't slowed.
+- [x] Sessions table; HttpOnly, Secure, SameSite=Lax cookie; 12-hour absolute and 1-hour idle expiry.
+- [x] Sign-in: password (argon2id) + TOTP, or passkeys (WebAuthn) if you're comfortable. Rate-limit attempts.
+- [x] `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` (add contracts to core).
+- [x] CSRF protection on state-changing staff endpoints (Origin check is enough on same-site).
+- [x] Keep dev login working when `AUTH_DEV_LOGIN=true`, so frontend work isn't slowed.
 
 ### 2. User admin (P0, by 4 Dec)
 
-- [ ] `GET/POST /api/users`, `PATCH /api/users/:id` (role change, disable), admin only.
-- [ ] Every change writes to Noah's custody log via `recordAccess()`.
+- [x] `GET/POST /api/users`, `PATCH /api/users/:id` (role change, disable), admin only.
+- [ ] Every change writes to Noah's custody log via `recordAccess()`. **Blocked:** the seam is `server/auth/audit.ts`; swap its no-op body for Noah's `recordAccess()` when it lands (due 3 Dec). Self-disable, self-demote and last-admin guards plus immediate session revocation are already in place.
 
 ### 3. Geography (P0, by 1 Dec)
 
-- [ ] `GET /api/geo/states`, `/lgas?stateId=`, `/polling-units?wardId=` (the wards endpoint is the example to copy).
-- [ ] `GET /api/geo/locate?lat=&lng=`: nearest polling unit and ward for a point (PostGIS `<->`). The capture screen uses it to show "you're at Demo Polling Unit 4".
+- [x] `GET /api/geo/states`, `/lgas?stateId=`, `/polling-units?wardId=` (the wards endpoint is the example to copy).
+- [x] `GET /api/geo/locate?lat=&lng=`: nearest polling unit and ward for a point (PostGIS `<->`). The capture screen uses it to show "you're at Demo Polling Unit 4".
 
 ### 4. Incidents and clustering (P0, by 6 Dec)
 

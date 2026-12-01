@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { base32Decode, totpCode, verifyTotp } from "./totp";
+import { base32Decode, base32Encode, totpCode, verifyTotp } from "./totp";
 
 /** RFC 6238 test secret: the ASCII bytes of "12345678901234567890". */
 const RFC_SECRET = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
@@ -15,6 +15,12 @@ describe("base32Decode", () => {
 
   it("rejects characters outside the alphabet", () => {
     expect(() => base32Decode("JBSWY3DP!")).toThrow("Invalid base32 secret");
+  });
+
+  it("round-trips through base32Encode", () => {
+    const bytes = Buffer.from("48656c6c6f21deadbeef", "hex");
+    expect(base32Encode(bytes)).toBe("JBSWY3DPEHPK3PXP");
+    expect(base32Decode(base32Encode(bytes)).equals(bytes)).toBe(true);
   });
 });
 

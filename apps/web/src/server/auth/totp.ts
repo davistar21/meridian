@@ -4,6 +4,23 @@ const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const DEFAULT_STEP_SECONDS = 30;
 const DEFAULT_DIGITS = 6;
 
+/** RFC 4648 base32 without padding, as authenticator apps show secrets. */
+export function base32Encode(bytes: Buffer): string {
+  let bits = 0;
+  let value = 0;
+  let encoded = "";
+  for (const byte of bytes) {
+    value = (value << 8) | byte;
+    bits += 8;
+    while (bits >= 5) {
+      encoded += ALPHABET[(value >>> (bits - 5)) & 31];
+      bits -= 5;
+    }
+  }
+  if (bits > 0) encoded += ALPHABET[(value << (5 - bits)) & 31];
+  return encoded;
+}
+
 /** RFC 4648 base32 without padding. Authenticator apps show secrets this way. */
 export function base32Decode(input: string): Buffer {
   const cleaned = input.replace(/\s+/g, "").replace(/=+$/, "").toUpperCase();

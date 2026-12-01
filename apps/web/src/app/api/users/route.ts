@@ -2,20 +2,23 @@ import { CreateUserRequest, CreateUserResponse, ListUsersResponse } from "@merid
 import { requireRole } from "@/server/auth/session";
 import { getDb } from "@/server/db/client";
 import { parseBody, route } from "@/server/http/route";
-import { mockJson } from "@/server/mocks/response";
-import { allStaff, createMockUser } from "@/server/mocks/users";
+import { createStaff, listStaff } from "@/server/users/service";
 
-/** GET /api/users - admin only. Fixture users until the admin endpoints are real. */
+/** GET /api/users - admin only: every staff account, including disabled ones. */
 export const GET = route(async ({ req }) => {
   const db = getDb();
   await requireRole(req, db, ["admin"]);
-  return mockJson(ListUsersResponse.parse({ items: allStaff() }));
+  return ListUsersResponse.parse({ items: await listStaff(db) });
 });
 
-/** POST /api/users - admin only. In-memory until the users table and custody log land. */
+/**
+ * POST /api/users - admin only. Creates a real account and returns its
+ * password + TOTP secret exactly once so the admin can hand them over.
+ */
 export const POST = route(async ({ req }) => {
   const db = getDb();
-  await requireRole(req, db, ["admin"]);
+  const session = await requireRole(req, db, ["admin"]);
   const input = await parseBody(req, CreateUserRequest);
-  return mockJson(CreateUserResponse.parse({ user: createMockUser(input) }), { status: 201 });
+  const { user, credentials } = await createStaff(db, session.userId, input);
+  return Response.json(CreateUserResponse.parse({ user, credentials }), { status: 201 });
 });

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   CaptureManifest,
+  CreateUserRequest,
+  CreateUserResponse,
   ErrorEnvelope,
   HTTP_STATUS,
   ErrorCode,
@@ -119,5 +121,55 @@ describe("LoginRequest", () => {
 
   it("rejects a short password", () => {
     expect(LoginRequest.safeParse({ ...base, password: "short" }).success).toBe(false);
+  });
+});
+
+describe("CreateUserRequest", () => {
+  it("normalizes the display name and email", () => {
+    const parsed = CreateUserRequest.parse({
+      displayName: "  New Person ",
+      email: " NEW@Example.COM ",
+      role: "volunteer",
+    });
+    expect(parsed).toEqual({
+      displayName: "New Person",
+      email: "new@example.com",
+      role: "volunteer",
+    });
+  });
+
+  it("rejects an unknown role", () => {
+    expect(
+      CreateUserRequest.safeParse({
+        displayName: "New Person",
+        email: "new@example.com",
+        role: "observer",
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("CreateUserResponse", () => {
+  const user = {
+    id: "00000000-0000-4000-8000-000000000099",
+    displayName: "New Person",
+    email: "new@example.com",
+    role: "volunteer",
+    createdAt: "2026-12-01T08:00:00Z",
+    disabledAt: null,
+  };
+
+  it("requires one-time credentials", () => {
+    expect(CreateUserResponse.safeParse({ user }).success).toBe(false);
+    expect(
+      CreateUserResponse.safeParse({
+        user,
+        credentials: {
+          password: "long-enough-password",
+          totpSecret: "JBSWY3DPEHPK3PXP",
+          otpauthUrl: "otpauth://totp/Meridian:new@example.com?secret=JBSWY3DPEHPK3PXP",
+        },
+      }).success,
+    ).toBe(true);
   });
 });

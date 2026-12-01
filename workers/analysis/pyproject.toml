@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Meridian analysis worker: liveness checks, transcription, incident classification"
 requires-python = ">=3.12"
 dependencies = [
+    "azure-storage-blob>=12.25.0",
     "psycopg[binary]>=3.3.9",
 ]
 

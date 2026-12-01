@@ -58,7 +58,7 @@ The dev cookie in `server/auth/session.ts` is a placeholder. Replace it behind t
 
 Handlers in `workers/analysis/src/meridian_worker/handlers/`:
 
-- [ ] `verify_media`: download the blob, check its SHA-256 and size against the manifest, and recompute chunk hashes where possible. Noah's ingest depends on this result.
+- [x] `verify_media`: download the blob, check its SHA-256 and size against the manifest, and recompute chunk hashes where possible. Noah's ingest depends on this result. The payload is the strict, PII-free `VerifyMediaJob` contract; permanent mismatches return `ok: false` so the job completes, while transient storage errors retry.
 - [ ] `analyse_report`: run the three steps below and write `liveness` and `classifier` results back.
 - [ ] **Liveness** (no AI, no cost): optical flow vs gyroscope correlation; FFT screen-artefact check (Moiré, banding); context checks (GPS inside or near the ward, timestamps in the election window, no clock jumps). Each signal returns `pass | flag | inconclusive` with a score and a one-line reason.
 - [ ] **Transcription:** faster-whisper on CPU for voice notes.

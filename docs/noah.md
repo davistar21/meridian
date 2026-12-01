@@ -55,6 +55,42 @@ The frontend's capture screen and the officer's enrolment screen call these dire
 - [ ] Store the device public key's thumbprint with each report. Demilade's collusion flag uses it.
 - [ ] Never store or log IP, user agent or the raw credential beyond what verification needs. The privacy guard test must stay green.
 
+### Worker handoff: `verify_media` payload
+
+Enqueue one job per submitted report, after the report row commits:
+
+```ts
+import { VerifyMediaJob } from "@meridian/core";
+import { enqueue } from "@/server/jobs/enqueue";
+
+await enqueue(
+  tx,
+  "verify_media",
+  VerifyMediaJob.parse({
+    media: {
+      blobKey: mediaBlobKey,
+      sha256: signedManifest.manifest.media.sha256,
+      byteLength: signedManifest.manifest.media.byteLength,
+    },
+    chunks: signedManifest.manifest.chunks.map((chunk) => ({
+      index: chunk.index,
+      byteLength: chunk.byteLength,
+      mediaSha256: chunk.mediaSha256,
+    })),
+    sensorLogBlobKey,
+    sensorLogSha256: signedManifest.manifest.sensorLog.sha256,
+    sensorLogByteLength: signedManifest.manifest.sensorLog.byteLength,
+  }),
+);
+```
+
+Do **not** add location, pseudonym, note or device identity: `VerifyMediaJob` is
+strict and rejects unknown fields. The worker downloads the blobs, checks the
+whole-file SHA-256 and size, recomputes every chunk hash, and stores
+`VerifyMediaResult` on the job (`ok`, `reason`, computed digests,
+`chunksVerified`). `ok: false` is permanent and becomes your rejection reason;
+transient storage errors retry with backoff.
+
 ### 4. Custody log (P0, by 6 Dec)
 
 - [ ] Append-only table where each entry has `prev_hash` and `hash = SHA256(prev_hash ‖ JCS(entry))`; a DB trigger or revoked UPDATE/DELETE permissions stop edits.

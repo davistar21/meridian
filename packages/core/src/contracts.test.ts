@@ -10,6 +10,8 @@ import {
   LoginRequest,
   PRECISE_LOCATION_ROLES,
   ReviewIncidentRequest,
+  VerifyMediaJob,
+  VerifyMediaResult,
 } from "./index";
 
 const hex = (c: string) => c.repeat(64);
@@ -171,5 +173,86 @@ describe("CreateUserResponse", () => {
         },
       }).success,
     ).toBe(true);
+  });
+});
+
+describe("VerifyMediaJob", () => {
+  const job = {
+    media: { blobKey: "evidence/m1", sha256: hex("a"), byteLength: 10 },
+    chunks: [
+      { index: 0, byteLength: 4, mediaSha256: hex("b") },
+      { index: 1, byteLength: 6, mediaSha256: hex("c") },
+    ],
+  };
+
+  it("accepts a media-only payload", () => {
+    expect(VerifyMediaJob.safeParse(job).success).toBe(true);
+  });
+
+  it("accepts a complete sensor log", () => {
+    expect(
+      VerifyMediaJob.safeParse({
+        ...job,
+        sensorLogBlobKey: "evidence/s1",
+        sensorLogSha256: hex("d"),
+        sensorLogByteLength: 20,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects a partial sensor log", () => {
+    expect(VerifyMediaJob.safeParse({ ...job, sensorLogSha256: hex("d") }).success).toBe(false);
+  });
+
+  it("rejects chunks that do not add up to the media size", () => {
+    expect(
+      VerifyMediaJob.safeParse({
+        ...job,
+        chunks: [{ index: 0, byteLength: 9, mediaSha256: hex("b") }],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejects out-of-order chunks", () => {
+    expect(
+      VerifyMediaJob.safeParse({
+        ...job,
+        chunks: [
+          { index: 1, byteLength: 4, mediaSha256: hex("b") },
+          { index: 0, byteLength: 6, mediaSha256: hex("c") },
+        ],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejects identifying fields at enqueue time", () => {
+    expect(VerifyMediaJob.safeParse({ ...job, location: { lat: 6.5, lng: 3.3 } }).success).toBe(
+      false,
+    );
+  });
+});
+
+describe("VerifyMediaResult", () => {
+  it("parses a success result", () => {
+    const result = {
+      ok: true,
+      reason: null,
+      media: { sha256: hex("a"), byteLength: 10 },
+      sensorLog: null,
+      chunksVerified: 2,
+    };
+    expect(VerifyMediaResult.parse(result)).toEqual(result);
+  });
+
+  it("parses a permanent failure result", () => {
+    const parsed = VerifyMediaResult.parse({
+      ok: false,
+      reason: "media sha256 mismatch",
+      media: { sha256: hex("b"), byteLength: 10 },
+      sensorLog: null,
+      chunksVerified: 0,
+    });
+    expect(parsed.ok).toBe(false);
+    expect(parsed.reason).toContain("mismatch");
   });
 });

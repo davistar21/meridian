@@ -22,7 +22,8 @@
     "test:worker": "cd workers/analysis && python -m uv run pytest",
     "db:migrate": "pnpm --filter @meridian/web db:migrate",
     "db:seed": "pnpm --filter @meridian/web db:seed",
-    "db:reset": "pnpm --filter @meridian/web db:reset"
+    "db:reset": "pnpm --filter @meridian/web db:reset",
+    "test:e2e": "pnpm --filter @meridian/web test:e2e"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

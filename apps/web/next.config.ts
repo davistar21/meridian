@@ -1,6 +1,24 @@
 import type { NextConfig } from "next";
 
 /**
+ * Refuse to build or serve production with local API mocks on, so fake data
+ * can't ship by accident. A staging or demo deploy that knowingly needs them
+ * sets ALLOW_MOCKS_IN_PRODUCTION=true (mocked panels still show the outline).
+ */
+const apiMocks = process.env.NEXT_PUBLIC_API_MOCKS;
+if (
+  process.env.NODE_ENV === "production" &&
+  apiMocks &&
+  apiMocks !== "none" &&
+  process.env.ALLOW_MOCKS_IN_PRODUCTION !== "true"
+) {
+  throw new Error(
+    `NEXT_PUBLIC_API_MOCKS="${apiMocks}" is set for a production build. ` +
+      "Unset it, or set ALLOW_MOCKS_IN_PRODUCTION=true for a staging or demo deploy.",
+  );
+}
+
+/**
  * Security headers for every response. The nonce-based Content-Security-Policy
  * is added per request in src/proxy.ts.
  */

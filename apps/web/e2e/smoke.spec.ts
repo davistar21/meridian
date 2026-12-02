@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 const PAGES = [
-  { path: "/dev/ui", heading: "Core components" },
+  { path: "/dev/ui", heading: "Components" },
   { path: "/capture", heading: "Notes" },
   { path: "/dashboard", heading: "Incidents" },
 ];

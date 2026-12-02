@@ -31,9 +31,10 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 300_000,
     env: {
-      // The preview page and Noah's mocks are needed in this test build only.
+      // The preview page and mocks are for this test build only. Auth is mocked too, so the
+      // suite runs without Postgres; set E2E_API_MOCKS=noah to test real sign-in against a seeded DB.
       ENABLE_UI_PREVIEW: "true",
-      NEXT_PUBLIC_API_MOCKS: "noah",
+      NEXT_PUBLIC_API_MOCKS: process.env.E2E_API_MOCKS ?? "all",
       ALLOW_MOCKS_IN_PRODUCTION: "true",
     },
   },

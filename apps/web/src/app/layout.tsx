@@ -1,5 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { connection } from "next/server";
+import { CspNonce } from "@/components/shell/CspNonce";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 import { geist, geistMono } from "./fonts";
 import "./globals.css";
 
@@ -19,9 +23,13 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Render every page per request so it gets this request's CSP nonce.
   await connection();
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <html lang="en" className={`${geist.variable} ${geistMono.variable}`}>
-      <body className="min-h-dvh bg-ground font-sans text-ink antialiased">{children}</body>
+    <html lang="en" className={cn(geist.variable, geistMono.variable)}>
+      <body className="min-h-dvh font-sans antialiased">
+        <CspNonce nonce={nonce} />
+        <TooltipProvider>{children}</TooltipProvider>
+      </body>
     </html>
   );
 }

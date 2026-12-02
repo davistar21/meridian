@@ -6,6 +6,8 @@ You own everything that signs, verifies, encrypts or proves. The frontend calls 
 
 Read first: `docs/PRD.md` (§4 flows, §7 security), `packages/core/src/contracts/`, `CONTRIBUTING.md` (how to add an endpoint).
 
+**Team deadline: 6 Dec.** Everything below is built by 6 Dec; 7–14 Dec is fine-tuning (real-phone testing, fixes, evaluation runs, rehearsals) before Demo Day on 15–16 Dec. Anything marked "else fine-tuning week" is the first thing to slip if a day runs out.
+
 ## What you own
 
 | Area                                                              | Paths                                                                                                                       |
@@ -20,13 +22,13 @@ Read first: `docs/PRD.md` (§4 flows, §7 security), `packages/core/src/contract
 
 Changes to anything under `crypto/` or `trust/` need Demilade's review as well as yours (CODEOWNERS).
 
-## Day 1–2: mocks first (by 30 Nov)
+## Mocks: no longer needed
 
-Every endpoint below exists and returns **schema-valid fixture data** from `src/server/mocks/`, with the response header `x-meridian-mock: 1`. The frontend builds against these while you build the real thing behind them. Replace one mock at a time; never change a response shape without updating `packages/core` first and telling the frontend.
+The frontend now mocks your endpoints itself (see `docs/frontend.md`), so skip fixture endpoints and go straight to the real ones below. Never change a response shape without updating `packages/core` first and telling the frontend.
 
 ## Work list
 
-### 1. Crypto helpers in `packages/core/src/crypto` (P0, by 2 Dec)
+### 1. Crypto helpers in `packages/core/src/crypto` (P0, by 3 Dec)
 
 The frontend's capture screen and the officer's enrolment screen call these directly, so they must run in the **browser** (WebCrypto only, no Node APIs) as well as on the server.
 
@@ -91,25 +93,25 @@ whole-file SHA-256 and size, recomputes every chunk hash, and stores
 `chunksVerified`). `ok: false` is permanent and becomes your rejection reason;
 transient storage errors retry with backoff.
 
-### 4. Custody log (P0, by 6 Dec)
+### 4. Custody log (P0, by 5 Dec)
 
 - [ ] Append-only table where each entry has `prev_hash` and `hash = SHA256(prev_hash ‖ JCS(entry))`; a DB trigger or revoked UPDATE/DELETE permissions stop edits.
 - [ ] `recordAccess(db, { actorUserId, action, subject })`: Demilade calls this whenever someone views a precise location or media. Expose it early (by 3 Dec) even if storage is simple, so he isn't blocked.
 - [ ] `verifyCustodyLog()` plus a test that tampering breaks it.
 
-### 5. Evidence packs (P0, by 9 Dec)
+### 5. Evidence packs (P0, by 6 Dec)
 
 - [ ] `POST /api/incidents/:id/evidence-packs` (legal): enqueue a `build_evidence_pack` job (you can build it in Node; it doesn't have to be the Python worker).
 - [ ] Pack contents: original media, manifests and signatures, sensor logs, verification report, AI output labelled decision support, the custody log slice, draft Section 84 certificate (PDF), and `pack.json` listing every file's hash.
 - [ ] `GET /api/evidence-packs/:id`; `POST /api/evidence-packs/:id/certificate` (legal) records the officer's attestation and seals the pack hash into the custody log.
 - [ ] Coordinate the certificate wording with whoever does the legal check (PRD §14 Q4).
 
-### 6. Offline verifier (P0, by 10 Dec)
+### 6. Offline verifier (P0, by 6 Dec, else fine-tuning week)
 
 - [ ] `tools/verifier`: a CLI (`npx meridian-verify pack.zip`) and a static web page that do the same checks with no network: file hashes, manifest signatures, chain, pseudonym signature against the bundled issuer key. It names the exact chunk that fails.
 - [ ] Demo step 7 (edit one byte, watch it fail) must work.
 
-### 7. Unseal CLI (P0, by 10 Dec)
+### 7. Unseal CLI (P1, by 6 Dec, else fine-tuning week)
 
 - [ ] `pnpm unseal <escrowId>`: prompts for two custodians' private keys, decrypts locally, prints the identity, and writes an `unseal` entry to the custody log. No web endpoint, ever.
 
@@ -119,17 +121,16 @@ Demilade owns this (see his doc). Review it, since it guards your endpoints.
 
 ## Handoffs
 
-| You give                                                                                        | To                                    | By     |
-| ----------------------------------------------------------------------------------------------- | ------------------------------------- | ------ |
-| Crypto helpers usable in the browser                                                            | Frontend (capture, enrolment screens) | 2 Dec  |
-| `recordAccess()`                                                                                | Demilade                              | 3 Dec  |
-| Reports in the DB + `verify_media` / `analyse_report` jobs queued, device-key thumbprint stored | Demilade                              | 5 Dec  |
-| Mocked endpoints                                                                                | Frontend                              | 30 Nov |
+| You give                                                                                        | To                                    | By    |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------- | ----- |
+| Crypto helpers usable in the browser                                                            | Frontend (capture, enrolment screens) | 3 Dec |
+| `recordAccess()`                                                                                | Demilade                              | 3 Dec |
+| Reports in the DB + `verify_media` / `analyse_report` jobs queued, device-key thumbprint stored | Demilade                              | 5 Dec |
 
-| You need                                                | From              | By    |
-| ------------------------------------------------------- | ----------------- | ----- |
-| Incident IDs and incident → reports mapping for packs   | Demilade          | 6 Dec |
-| `verify_media` job result (media hash matches manifest) | Demilade's worker | 6 Dec |
+| You need                                                | From              | By           |
+| ------------------------------------------------------- | ----------------- | ------------ |
+| Incident IDs and incident → reports mapping for packs   | Demilade          | 5 Dec        |
+| `verify_media` job result (media hash matches manifest) | Demilade's worker | Done (PR #5) |
 
 ## Done means
 

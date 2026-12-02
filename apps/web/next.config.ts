@@ -1,8 +1,8 @@
 import type { NextConfig } from "next";
 
 /**
- * Security headers for every response. A nonce-based Content-Security-Policy is
- * added in src/proxy.ts once the frontend's script and worker needs are known.
+ * Security headers for every response. The nonce-based Content-Security-Policy
+ * is added per request in src/proxy.ts.
  */
 const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
@@ -30,8 +30,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   transpilePackages: ["@meridian/core"],
   serverExternalPackages: ["pino"],
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Off on purpose: a nonce-based CSP needs every page rendered per request,
+  // and Cache Components' prerendered shells can't carry a per-request nonce.
+  cacheComponents: false,
   turbopack: {
     rules: {
       "*.css": {

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { connection } from "next/server";
 import { geist, geistMono } from "./fonts";
 import "./globals.css";
 
@@ -15,7 +16,9 @@ export const viewport: Viewport = {
   themeColor: "#f6f7f9",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // Render every page per request so it gets this request's CSP nonce.
+  await connection();
   return (
     <html lang="en" className={`${geist.variable} ${geistMono.variable}`}>
       <body className="min-h-dvh bg-ground font-sans text-ink antialiased">{children}</body>

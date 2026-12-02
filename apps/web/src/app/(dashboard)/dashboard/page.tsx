@@ -1,4 +1,4 @@
-import { Banner } from "@/components/ui";
+import { Banner } from "@/components/meridian";
 
 export const metadata = { title: "Incidents" };
 

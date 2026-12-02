@@ -1,4 +1,4 @@
-import { Banner } from "@/components/ui";
+import { Banner } from "@/components/meridian";
 
 /** Placeholder until stage 3 builds the observer flow (welcome, enrol, home). */
 export default function CaptureHome() {

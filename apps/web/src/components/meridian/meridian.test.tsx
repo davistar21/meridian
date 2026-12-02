@@ -1,62 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import {
-  Banner,
-  Button,
-  HashText,
-  MockOutline,
-  SelectField,
-  StatusBadge,
-  TextField,
-  shortHash,
-} from "./index";
-
-describe("Button", () => {
-  it("is a plain button by default, so it never submits a form by accident", () => {
-    render(<Button>Send report</Button>);
-    expect(screen.getByRole("button", { name: "Send report" })).toHaveAttribute("type", "button");
-  });
-
-  it("announces loading and ignores clicks while busy, but stays focusable", async () => {
-    const onClick = vi.fn();
-    render(
-      <Button loading onClick={onClick}>
-        Send report
-      </Button>,
-    );
-    const button = screen.getByRole("button", { name: "Send report" });
-    expect(button).toHaveAttribute("aria-busy", "true");
-    expect(button).toBeEnabled();
-    await userEvent.click(button);
-    expect(onClick).not.toHaveBeenCalled();
-  });
-});
-
-describe("fields", () => {
-  it("label is always attached to the control", () => {
-    render(<TextField label="Enrolment code" />);
-    expect(screen.getByLabelText("Enrolment code")).toBeInTheDocument();
-  });
-
-  it("errors are announced with the field", () => {
-    render(
-      <TextField label="Enrolment code" hint="From your officer" error="That code has expired" />,
-    );
-    const input = screen.getByLabelText("Enrolment code");
-    expect(input).toHaveAttribute("aria-invalid", "true");
-    expect(input).toHaveAccessibleDescription("From your officer That code has expired");
-  });
-
-  it("select fields work the same way", () => {
-    render(
-      <SelectField label="Ward">
-        <option>Demo Ward 3</option>
-      </SelectField>,
-    );
-    expect(screen.getByLabelText("Ward")).toHaveDisplayValue("Demo Ward 3");
-  });
-});
+import { Banner, HashText, MockOutline, StatusBadge, shortHash } from "./index";
 
 describe("StatusBadge", () => {
   it("always shows a word, not just a colour", () => {
@@ -67,6 +12,11 @@ describe("StatusBadge", () => {
   it("uses the default word for each status", () => {
     render(<StatusBadge kind="duress" />);
     expect(screen.getByText("Duress")).toBeInTheDocument();
+  });
+
+  it("hides its icon from screen readers", () => {
+    const { container } = render(<StatusBadge kind="pass" />);
+    expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
 });
 
@@ -89,7 +39,7 @@ describe("HashText", () => {
 });
 
 describe("Banner and MockOutline", () => {
-  it("errors interrupt screen readers, info doesn't", () => {
+  it("errors interrupt screen readers, offline notices don't", () => {
     render(
       <>
         <Banner tone="error">Upload failed</Banner>

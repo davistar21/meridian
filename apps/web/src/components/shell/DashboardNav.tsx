@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { cx } from "@/components/ui";
+import { cn } from "@/lib/utils";
 
 const items = [
   { href: "/dashboard", label: "Incidents" },
@@ -24,10 +24,10 @@ export function DashboardNav() {
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={cx(
+            className={cn(
               "rounded-lg px-3 py-2 text-sm",
               active
-                ? "bg-primary-100 font-semibold text-primary-700 shadow-[inset_0_-3px_0_var(--color-secondary)]"
+                ? "bg-primary-100 font-semibold text-primary-700 shadow-[inset_0_-3px_0_var(--color-saffron)]"
                 : "text-ink hover:bg-line-soft",
             )}
           >

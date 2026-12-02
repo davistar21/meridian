@@ -1,1 +1,93 @@
 @import "tailwindcss";
+
+/*
+ * Meridian design tokens. Source of truth: the UI concept board.
+ * Tailwind's default palette is removed on purpose, so every colour in the
+ * app comes from this list (bg-primary, text-ink-2, border-line, ...).
+ */
+@theme {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-white: #ffffff;
+
+  /* Brand: cobalt does the work, saffron is a highlight (fills only, never text on white). */
+  --color-primary: #173ca6;
+  --color-primary-50: #eef2fd;
+  --color-primary-100: #e4eafa;
+  --color-primary-300: #a9bdf8;
+  --color-primary-400: #7f9cf5;
+  --color-primary-700: #0f2a7a;
+  --color-primary-900: #0a1a4d;
+
+  --color-secondary: #f2a93b;
+  --color-secondary-50: #fef7ea;
+  --color-secondary-100: #fdf0d9;
+  --color-secondary-300: #f8c878;
+  --color-secondary-600: #d98a17;
+  --color-secondary-700: #9a5b00;
+  --color-secondary-800: #7a4700;
+
+  /* Neutrals, cooled to sit with cobalt. */
+  --color-ink: #0e1726;
+  --color-ink-2: #475166;
+  --color-ink-3: #5b6478;
+  --color-line: #dde1e8;
+  --color-line-soft: #edeff3;
+  --color-ground: #f6f7f9;
+  --color-surface: #ffffff;
+
+  /* Status: always colour + icon + word. Saffron is never a status. */
+  --color-pass: #0a5a66;
+  --color-pass-soft: #dceff1;
+  --color-flag: #a9420c;
+  --color-flag-soft: #fbe6da;
+  --color-inconclusive: #5e6670;
+  --color-inconclusive-soft: #eceef0;
+  --color-duress: #a3123a;
+  --color-duress-soft: #f9e1e7;
+  --color-mock: #6d3fc4;
+  --color-mock-soft: #efe9fb;
+
+  /* Night: camera and capture screens only. */
+  --color-night: #0a0f1a;
+  --color-night-2: #141b2b;
+  --color-night-line: #283247;
+  --color-night-text: #edf0f5;
+  --color-night-muted: #a3acbe;
+  --color-record: #e5484d;
+
+  /* Type: next/font sets the --font-* variables on <html>. */
+  --font-sans: var(--font-geist), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-serif: var(--font-playfair), Georgia, serif;
+
+  /* Radii */
+  --radius-chip: 6px;
+  --radius-input: 10px;
+  --radius-card: 14px;
+}
+
+@layer base {
+  html {
+    color: var(--color-ink);
+    background: var(--color-ground);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* One visible focus style everywhere; never remove it without a replacement. */
+  :focus-visible {
+    outline: 3px solid var(--color-primary-300);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

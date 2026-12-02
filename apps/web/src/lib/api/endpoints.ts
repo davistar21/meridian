@@ -37,6 +37,7 @@ import {
 } from "@meridian/core";
 import type { z } from "zod";
 import { call } from "./client";
+import * as auth from "./mocks/auth";
 import * as noah from "./mocks/noah";
 
 type In<T extends z.ZodType> = z.input<T>;
@@ -51,9 +52,18 @@ export const api = {
 
   auth: {
     login: (body: In<typeof LoginRequest>) =>
-      call("auth.login", LoginResponse, "/api/auth/login", { method: "POST", body }),
-    logout: () => call("auth.logout", LogoutResponse, "/api/auth/logout", { method: "POST" }),
-    me: () => call("auth.me", MeResponse, "/api/auth/me"),
+      call("auth.login", LoginResponse, "/api/auth/login", {
+        method: "POST",
+        body,
+        mock: () => auth.mockLogin(body),
+      }),
+    logout: () =>
+      call("auth.logout", LogoutResponse, "/api/auth/logout", {
+        method: "POST",
+        mock: auth.mockLogout,
+      }),
+    me: () =>
+      call("auth.me", MeResponse, "/api/auth/me", { mock: () => ({ user: auth.MOCK_STAFF }) }),
   },
 
   users: {

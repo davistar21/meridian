@@ -1,0 +1,106 @@
+import type {
+  CreateEnrolmentCodeRequest,
+  EvidencePack,
+  RedeemPseudonymRequest,
+  SubmitReportRequest,
+} from "@meridian/core";
+import type { z } from "zod";
+
+/**
+ * Local stand-ins for Noah's endpoints until they exist. Every value here is
+ * synthetic and is validated by the same contract as the real response.
+ * Remove each one the day its endpoint is real.
+ */
+
+type Req<T extends z.ZodType> = z.input<T>;
+
+const DEMO_WARD_ID = "00000000-0000-4000-8000-0000000000a3";
+const DEMO_ISSUER_KEY = "ik-demo-ward3-2027-01-16";
+
+const fakeB64Url = (bytes: number) => {
+  const raw = crypto.getRandomValues(new Uint8Array(bytes));
+  return btoa(String.fromCharCode(...raw))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+};
+
+const inMinutes = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
+
+export function registerObserver() {
+  return { escrowId: crypto.randomUUID() };
+}
+
+export function createEnrolmentCode(_req: Req<typeof CreateEnrolmentCodeRequest>) {
+  return { code: "K7Q-4MXD-29", expiresAt: inMinutes(15) };
+}
+
+export function redeemPseudonym(_req: Req<typeof RedeemPseudonymRequest>) {
+  return {
+    blindSignature: fakeB64Url(256),
+    issuerKeyId: DEMO_ISSUER_KEY,
+    wardId: DEMO_WARD_ID,
+    electionDate: "2027-01-16",
+  };
+}
+
+export function getIssuerKey(issuerKeyId: string) {
+  return {
+    issuerKeyId,
+    wardId: DEMO_WARD_ID,
+    electionDate: "2027-01-16",
+    publicKeySpki: fakeB64Url(294),
+  };
+}
+
+export function createUpload() {
+  const id = crypto.randomUUID();
+  return {
+    blobKey: `mock/${id}`,
+    // Never fetched: the outbox skips the PUT when the upload target is mocked.
+    uploadUrl: `https://mock.invalid/upload/${id}`,
+    expiresAt: inMinutes(10),
+    headers: { "x-ms-blob-type": "BlockBlob" },
+  };
+}
+
+export function submitReport(_req: Req<typeof SubmitReportRequest>) {
+  return { reportId: crypto.randomUUID(), status: "received", rejectionReason: null };
+}
+
+/** Packs move from "building" to "ready" after a few seconds, like the real job will. */
+const packs = new Map<string, { incidentId: string; createdAt: number; signedBy: string | null }>();
+
+export function createEvidencePack(incidentId: string) {
+  const packId = crypto.randomUUID();
+  packs.set(packId, { incidentId, createdAt: Date.now(), signedBy: null });
+  return { packId };
+}
+
+export function getEvidencePack(packId: string): z.input<typeof EvidencePack> {
+  const pack = packs.get(packId) ?? {
+    incidentId: crypto.randomUUID(),
+    createdAt: Date.now() - 60_000,
+    signedBy: null,
+  };
+  const ready = Date.now() - pack.createdAt > 4_000;
+  return {
+    id: packId,
+    incidentId: pack.incidentId,
+    status: ready ? "ready" : "building",
+    createdAt: new Date(pack.createdAt).toISOString(),
+    sha256: ready ? "c1d07e94a3b2" + "0".repeat(44) + "0f6e58aa" : null,
+    downloadUrl: null,
+    certificate: {
+      status: pack.signedBy ? "signed" : "draft",
+      signedByName: pack.signedBy,
+      signedAt: pack.signedBy ? new Date().toISOString() : null,
+    },
+  };
+}
+
+export function signCertificate(packId: string, officerName: string) {
+  const pack = packs.get(packId);
+  if (pack) pack.signedBy = officerName;
+  return getEvidencePack(packId);
+}

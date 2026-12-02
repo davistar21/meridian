@@ -1,0 +1,170 @@
+import {
+  CreateEnrolmentCodeResponse,
+  CreateEvidencePackResponse,
+  CreateUploadResponse,
+  CreateUserResponse,
+  EvidencePack,
+  HealthResponse,
+  IncidentDetail,
+  IssuerKeyResponse,
+  ListIncidentsResponse,
+  ListLgasResponse,
+  ListPollingUnitsResponse,
+  ListStatesResponse,
+  ListUsersResponse,
+  ListWardsResponse,
+  LocateResponse,
+  LoginResponse,
+  LogoutResponse,
+  MeResponse,
+  PublicSummaryResponse,
+  RedeemPseudonymResponse,
+  RegisterObserverResponse,
+  ReviewIncidentResponse,
+  SubmitReportResponse,
+  UpdateUserResponse,
+  type CreateEnrolmentCodeRequest,
+  type CreateUploadRequest,
+  type CreateUserRequest,
+  type ListIncidentsQuery,
+  type LoginRequest,
+  type RedeemPseudonymRequest,
+  type RegisterObserverRequest,
+  type ReviewIncidentRequest,
+  type SignCertificateRequest,
+  type SubmitReportRequest,
+  type UpdateUserRequest,
+} from "@meridian/core";
+import type { z } from "zod";
+import { call } from "./client";
+import * as noah from "./mocks/noah";
+
+type In<T extends z.ZodType> = z.input<T>;
+const seg = (id: string) => encodeURIComponent(id);
+
+/**
+ * Every backend call the frontend makes. Screens import `api` and nothing
+ * else from this folder. Each response is checked against its contract.
+ */
+export const api = {
+  health: () => call("health.get", HealthResponse, "/api/health"),
+
+  auth: {
+    login: (body: In<typeof LoginRequest>) =>
+      call("auth.login", LoginResponse, "/api/auth/login", { method: "POST", body }),
+    logout: () => call("auth.logout", LogoutResponse, "/api/auth/logout", { method: "POST" }),
+    me: () => call("auth.me", MeResponse, "/api/auth/me"),
+  },
+
+  users: {
+    list: () => call("users.list", ListUsersResponse, "/api/users"),
+    create: (body: In<typeof CreateUserRequest>) =>
+      call("users.create", CreateUserResponse, "/api/users", { method: "POST", body }),
+    update: (id: string, body: In<typeof UpdateUserRequest>) =>
+      call("users.update", UpdateUserResponse, `/api/users/${seg(id)}`, { method: "PATCH", body }),
+  },
+
+  geo: {
+    states: () => call("geo.states", ListStatesResponse, "/api/geo/states"),
+    lgas: (stateId: string) =>
+      call("geo.lgas", ListLgasResponse, "/api/geo/lgas", { query: { stateId } }),
+    wards: (lgaId: string) =>
+      call("geo.wards", ListWardsResponse, "/api/geo/wards", { query: { lgaId } }),
+    pollingUnits: (wardId: string) =>
+      call("geo.pollingUnits", ListPollingUnitsResponse, "/api/geo/polling-units", {
+        query: { wardId },
+      }),
+    /** Coordinates go to our own server only, and are never logged there. */
+    locate: (lat: number, lng: number) =>
+      call("geo.locate", LocateResponse, "/api/geo/locate", { query: { lat, lng } }),
+  },
+
+  incidents: {
+    list: (query: Partial<z.infer<typeof ListIncidentsQuery>> = {}) =>
+      call("incidents.list", ListIncidentsResponse, "/api/incidents", { query }),
+    get: (id: string) => call("incidents.get", IncidentDetail, `/api/incidents/${seg(id)}`),
+    review: (id: string, body: In<typeof ReviewIncidentRequest>) =>
+      call("incidents.review", ReviewIncidentResponse, `/api/incidents/${seg(id)}/reviews`, {
+        method: "POST",
+        body,
+      }),
+  },
+
+  public: {
+    summary: (stateId?: string) =>
+      call("public.summary", PublicSummaryResponse, "/api/public/summary", {
+        query: { stateId },
+      }),
+  },
+
+  // ---- Noah's endpoints: mocked locally until they exist (NEXT_PUBLIC_API_MOCKS=noah) ----
+
+  observers: {
+    register: (body: In<typeof RegisterObserverRequest>) =>
+      call("observers.register", RegisterObserverResponse, "/api/observers", {
+        method: "POST",
+        body,
+        mock: noah.registerObserver,
+      }),
+  },
+
+  enrolment: {
+    create: (body: In<typeof CreateEnrolmentCodeRequest>) =>
+      call("enrolment.create", CreateEnrolmentCodeResponse, "/api/enrolment-codes", {
+        method: "POST",
+        body,
+        mock: () => noah.createEnrolmentCode(body),
+      }),
+  },
+
+  pseudonyms: {
+    redeem: (body: In<typeof RedeemPseudonymRequest>) =>
+      call("pseudonyms.redeem", RedeemPseudonymResponse, "/api/pseudonyms/redeem", {
+        method: "POST",
+        body,
+        mock: () => noah.redeemPseudonym(body),
+      }),
+    issuerKey: (issuerKeyId: string) =>
+      call("issuerKeys.get", IssuerKeyResponse, `/api/issuer-keys/${seg(issuerKeyId)}`, {
+        mock: () => noah.getIssuerKey(issuerKeyId),
+      }),
+  },
+
+  uploads: {
+    create: (body: In<typeof CreateUploadRequest>) =>
+      call("uploads.create", CreateUploadResponse, "/api/uploads", {
+        method: "POST",
+        body,
+        mock: noah.createUpload,
+      }),
+  },
+
+  reports: {
+    submit: (body: In<typeof SubmitReportRequest>) =>
+      call("reports.submit", SubmitReportResponse, "/api/reports", {
+        method: "POST",
+        body,
+        mock: () => noah.submitReport(body),
+      }),
+  },
+
+  evidence: {
+    create: (incidentId: string) =>
+      call(
+        "evidence.create",
+        CreateEvidencePackResponse,
+        `/api/incidents/${seg(incidentId)}/evidence-packs`,
+        { method: "POST", mock: () => noah.createEvidencePack(incidentId) },
+      ),
+    get: (packId: string) =>
+      call("evidence.get", EvidencePack, `/api/evidence-packs/${seg(packId)}`, {
+        mock: () => noah.getEvidencePack(packId),
+      }),
+    sign: (packId: string, body: In<typeof SignCertificateRequest>) =>
+      call("evidence.sign", EvidencePack, `/api/evidence-packs/${seg(packId)}/certificate`, {
+        method: "POST",
+        body,
+        mock: () => noah.signCertificate(packId, body.officerName),
+      }),
+  },
+};

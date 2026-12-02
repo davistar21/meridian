@@ -1,22 +1,33 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { SignOutButton } from "@/components/auth/SignOutButton";
 import { DashboardNav } from "@/components/shell/DashboardNav";
 import { Logo } from "@/components/shell/Logo";
+import { Badge } from "@/components/ui/badge";
+import { requireStaff } from "@/lib/auth/current-staff";
+import { getMessages } from "@/messages";
 import { playfair } from "../fonts";
 
 export const metadata: Metadata = {
   title: { default: "Meridian situation room", template: "%s · Meridian" },
 };
 
-/** The situation room: desktop-first, role-aware (role badge arrives in stage 2). */
-export default function DashboardLayout({ children }: { children: ReactNode }) {
+/**
+ * The situation room: staff only. The session is checked on the server for
+ * every page; each API route checks it again, so this guard is not the only
+ * line of defence.
+ */
+export default async function DashboardLayout({ children }: { children: ReactNode }) {
+  const user = await requireStaff();
+  const m = getMessages();
+
   return (
     <div className={`${playfair.variable} flex min-h-dvh flex-col`}>
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2"
       >
-        Skip to content
+        {m.dashboard.skipToContent}
       </a>
       <header className="flex min-h-16 flex-wrap items-center gap-x-7 gap-y-2 border-b border-line bg-surface px-7 py-2">
         <div className="flex items-center gap-2.5">
@@ -24,6 +35,17 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <span className="text-[17px] font-bold">Meridian</span>
         </div>
         <DashboardNav />
+        <div className="ml-auto flex items-center gap-3">
+          <div className="flex flex-col items-end leading-tight">
+            <span className="text-sm font-medium" data-testid="staff-name">
+              {user.displayName}
+            </span>
+            <Badge variant="outline" className="mt-0.5">
+              {m.roles[user.role]}
+            </Badge>
+          </div>
+          <SignOutButton />
+        </div>
       </header>
       <main id="main" className="flex flex-1 flex-col">
         {children}

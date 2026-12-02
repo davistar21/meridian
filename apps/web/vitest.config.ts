@@ -23,6 +23,15 @@ export default defineConfig({
       {
         resolve: { alias },
         test: {
+          name: "components",
+          include: ["src/**/*.test.tsx"],
+          environment: "jsdom",
+          setupFiles: ["./test/dom-setup.ts"],
+        },
+      },
+      {
+        resolve: { alias },
+        test: {
           name: "integration",
           include: ["src/**/*.int.test.ts"],
           environment: "node",

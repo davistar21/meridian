@@ -1,3 +1,5 @@
+"use client";
+
 import type { ButtonHTMLAttributes } from "react";
 import { cx } from "./cx";
 import { SpinnerIcon } from "./icons";

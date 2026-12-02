@@ -6,6 +6,8 @@ You own the read side of the system (incidents, dashboard data), staff auth and 
 
 Read first: `docs/PRD.md` (§4 F3, §6 AI and detection), `packages/core/src/contracts/incidents.ts`, `workers/analysis/README.md`, `CONTRIBUTING.md`.
 
+**Team deadline: 6 Dec.** Everything below is built by 6 Dec; 7–14 Dec is fine-tuning (real-phone testing, fixes, evaluation runs, rehearsals) before Demo Day on 15–16 Dec. Anything marked "else fine-tuning week" is the first thing to slip if a day runs out.
+
 ## What you own
 
 | Area                           | Paths                                                                              |
@@ -17,13 +19,13 @@ Read first: `docs/PRD.md` (§4 F3, §6 AI and detection), `packages/core/src/con
 | INEC clause mapping            | `docs/sources/`, `packages/core/src/taxonomy.ts`                                   |
 | Evaluation harness             | `eval/**`                                                                          |
 
-## Day 1–2: mocks first (by 30 Nov)
+## Day 1–2: mocks first (done 30 Nov, PR #2)
 
 Every endpoint below exists and returns **schema-valid fixture data** from `src/server/mocks/`, with the response header `x-meridian-mock: 1`. The dashboard gets built against these. Replace them one at a time; shape changes go into `packages/core` first.
 
 ## Work list
 
-### 1. Staff auth (P0, by 3 Dec)
+### 1. Staff auth (P0, done 1 Dec, PR #3)
 
 The dev cookie in `server/auth/session.ts` is a placeholder. Replace it behind the same `getSession()` / `requireRole()` signature so no route changes.
 
@@ -33,17 +35,17 @@ The dev cookie in `server/auth/session.ts` is a placeholder. Replace it behind t
 - [x] CSRF protection on state-changing staff endpoints (Origin check is enough on same-site).
 - [x] Keep dev login working when `AUTH_DEV_LOGIN=true`, so frontend work isn't slowed.
 
-### 2. User admin (P0, by 4 Dec)
+### 2. User admin (P0, done 1 Dec, PR #4; audit hook waits on Noah)
 
 - [x] `GET/POST /api/users`, `PATCH /api/users/:id` (role change, disable), admin only.
 - [ ] Every change writes to Noah's custody log via `recordAccess()`. **Blocked:** the seam is `server/auth/audit.ts`; swap its no-op body for Noah's `recordAccess()` when it lands (due 3 Dec). Self-disable, self-demote and last-admin guards plus immediate session revocation are already in place.
 
-### 3. Geography (P0, by 1 Dec)
+### 3. Geography (P0, done 28 Nov, PR #1)
 
 - [x] `GET /api/geo/states`, `/lgas?stateId=`, `/polling-units?wardId=` (the wards endpoint is the example to copy).
 - [x] `GET /api/geo/locate?lat=&lng=`: nearest polling unit and ward for a point (PostGIS `<->`). The capture screen uses it to show "you're at Demo Polling Unit 4".
 
-### 4. Incidents and clustering (P0, by 6 Dec)
+### 4. Incidents and clustering (P0, by 5 Dec)
 
 - [ ] Tables: `incidents`, `incident_reports`, `reviews`.
 - [ ] Clustering job (Node or worker): when a report is analysed, attach it to an open incident in the same ward, or within 2 km and 20 minutes; otherwise open a new one.
@@ -54,7 +56,7 @@ The dev cookie in `server/auth/session.ts` is a placeholder. Replace it behind t
 - [ ] `POST /api/incidents/:id/reviews`: confirm, correct (type required), escalate, dismiss.
 - [ ] Duress: reports with `duress: true` raise a visible flag on the incident.
 
-### 5. Analysis worker (P0, by 8 Dec)
+### 5. Analysis worker (P0, by 6 Dec; `verify_media` done in PR #5)
 
 Handlers in `workers/analysis/src/meridian_worker/handlers/`:
 
@@ -64,12 +66,12 @@ Handlers in `workers/analysis/src/meridian_worker/handlers/`:
 - [ ] **Transcription:** faster-whisper on CPU for voice notes.
 - [ ] **Classifier:** an interface with `mock` (default: returns the observer's chosen type, or a keyword guess, labelled `mock`) and `claude` (Claude Opus 5.5 via the Anthropic SDK, structured output into our taxonomy, keyframes + note + transcript only, never GPS or pseudonym). Selected by `CLASSIFIER_PROVIDER`. Tests use `mock` only; no paid calls in CI.
 
-### 6. INEC clause mapping (P1, by 7 Dec)
+### 6. INEC clause mapping (P1, by 6 Dec, else fine-tuning week)
 
 - [ ] Download INEC's 2026 Conduct of Elections guidelines into `docs/sources/`.
 - [ ] For each incident type, record the clause number and a one-line summary in `packages/core/src/taxonomy.ts`; the dashboard shows it. Cite it as "published by INEC", not "gazetted".
 
-### 7. Evaluation harness (P0, by 10 Dec)
+### 7. Evaluation harness (P0: scripts by 6 Dec; run on the recorded clips in the fine-tuning week)
 
 - [ ] `eval/liveness`: run the liveness signals over the recorded clip set (about 60 real, 60 screen-replay) and output precision, recall and inconclusive rate per signal and combined.
 - [ ] `eval/classifier`: run about 100 labelled scripted reports through the real classifier **once** (budget: a few dollars), output per-class accuracy and a confusion matrix.
@@ -81,13 +83,13 @@ Handlers in `workers/analysis/src/meridian_worker/handlers/`:
 
 ## Handoffs
 
-| You give                                    | To                    | By     |
-| ------------------------------------------- | --------------------- | ------ |
-| Mocked endpoints                            | Frontend              | 30 Nov |
-| Geo endpoints incl. `locate`                | Frontend (capture)    | 1 Dec  |
-| Real auth behind the same seam              | Everyone              | 3 Dec  |
-| Incident IDs and incident → reports mapping | Noah (evidence packs) | 6 Dec  |
-| `verify_media` results                      | Noah (ingest)         | 6 Dec  |
+| You give                                    | To                    | By    |
+| ------------------------------------------- | --------------------- | ----- |
+| Mocked endpoints                            | Frontend              | Done  |
+| Geo endpoints incl. `locate`                | Frontend (capture)    | Done  |
+| Real auth behind the same seam              | Everyone              | Done  |
+| Incident IDs and incident → reports mapping | Noah (evidence packs) | 5 Dec |
+| `verify_media` results                      | Noah (ingest)         | Done  |
 
 | You need                                                              | From | By    |
 | --------------------------------------------------------------------- | ---- | ----- |

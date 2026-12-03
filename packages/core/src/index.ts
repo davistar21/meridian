@@ -11,3 +11,4 @@ export * from "./contracts/auth";
 export * from "./contracts/users";
 export * from "./contracts/public";
 export * from "./contracts/jobs";
+export * from "./taxonomy";

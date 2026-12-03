@@ -43,7 +43,7 @@ apps/web/src/lib/api/
 | `/api/auth/login`, `logout`, `me`                                        | Demilade | **Real** (argon2id, TOTP, same-origin check) | Use it                                                                    |
 | `/api/users`, `/api/users/:id`                                           | Demilade | **Real**                                     | Use it                                                                    |
 | `/api/geo/*` incl. `locate`                                              | Demilade | **Real**                                     | Use it                                                                    |
-| `/api/incidents`, `/:id`, `/:id/reviews`                                 | Demilade | Backend mock                                 | Use it; the mock outline shows                                            |
+| `/api/incidents`, `/:id`, `/:id/reviews`                                 | Demilade | Real (seeded demo data)                      | Use it; no mock outline                                                   |
 | `/api/public/summary`                                                    | Demilade | Backend mock                                 | Use it                                                                    |
 | `/api/observers`, `/api/enrolment-codes`                                 | Noah     | Missing                                      | Our mock                                                                  |
 | `/api/pseudonyms/redeem`, `/api/issuer-keys/:id`                         | Noah     | Missing                                      | Our mock: returns a fake credential                                       |
@@ -100,9 +100,9 @@ If the day runs short, cut: the map (the list is enough for the demo), the acces
 
 - [ ] **Sign in** (real): email, password, TOTP step; error messages from the envelope; redirect by role.
 - [ ] **Session handling:** `useSession()` from `/api/auth/me`, idle-timeout warning, sign out.
-- [ ] **Incidents** (backend mock): table with filters (status, type, LGA, since), "flagged first" and duress pinned to the top, cursor pagination, refresh every 15 s with a visible "updated 10:44" (no websockets needed).
+- [ ] **Incidents** (real backend, seeded demo data): table with filters (status, type, LGA, since), "flagged first" and duress pinned to the top, cursor pagination, refresh every 15 s with a visible "updated 10:44" (no websockets needed).
 - [ ] **Map:** our own ward polygons and incident markers drawn with SVG from the geo API; colour + shape by status, keyboard focusable markers, list ↔ map selection kept in sync.
-- [ ] **Incident detail** (backend mock): report tabs, media player using short-lived download URLs, chunk timeline, liveness signals, AI suggestion labelled decision support, provenance, review form (confirm, correct with type, escalate, dismiss), history. Exact location only when the API returns it, with "this view is logged".
+- [ ] **Incident detail** (real backend, seeded demo data): report tabs, media player using short-lived download URLs, chunk timeline, liveness signals, AI suggestion labelled decision support, provenance, review form (confirm, correct with type, escalate, dismiss), history. Exact location only when the API returns it, with "this view is logged".
 - [ ] **Users and roles** (real): list, invite, change role, disable, with confirmation dialogs.
 - [ ] **Access log** (our mock until Noah).
 - [ ] States for every screen: loading skeleton, empty, error with retry, offline banner.

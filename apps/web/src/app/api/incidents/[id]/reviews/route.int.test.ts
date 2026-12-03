@@ -1,6 +1,6 @@
 import { IncidentDetail, ReviewIncidentResponse } from "@meridian/core";
-import { describe, expect, it } from "vitest";
-import { requestAs } from "../../../../../../test/helpers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { requestAs, resetIncidents } from "../../../../../../test/helpers";
 import { GET as getIncident } from "../route";
 import { POST } from "./route";
 
@@ -15,11 +15,13 @@ function post(role: Parameters<typeof requestAs>[0], id: string, body: unknown) 
 }
 
 describe("POST /api/incidents/:id/reviews", () => {
+  beforeEach(resetIncidents);
+
   it("lets a vetted analyst confirm an incident", async () => {
     const id = "00000000-0000-4000-8000-000000000004";
     const res = await POST(post("vetted_analyst", id, { action: "confirm" }), params(id));
     expect(res.status).toBe(201);
-    expect(res.headers.get("x-meridian-mock")).toBe("1");
+    expect(res.headers.get("x-meridian-mock")).toBeNull();
     const body = ReviewIncidentResponse.parse(await res.json());
     expect(body.review.action).toBe("confirm");
     expect(body.incident.status).toBe("confirmed");

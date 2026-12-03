@@ -2,8 +2,7 @@ import { Id, ReviewIncidentRequest, ReviewIncidentResponse } from "@meridian/cor
 import { requireRole } from "@/server/auth/session";
 import { getDb } from "@/server/db/client";
 import { parseBody, route } from "@/server/http/route";
-import { reviewMockIncident } from "@/server/mocks/incidents";
-import { mockJson } from "@/server/mocks/response";
+import { reviewIncident } from "@/server/incidents/service";
 
 /** POST /api/incidents/:id/reviews - analyst confirm/correct/escalate/dismiss. */
 export const POST = route<{ id: string }>(async ({ req, params }) => {
@@ -11,6 +10,6 @@ export const POST = route<{ id: string }>(async ({ req, params }) => {
   const session = await requireRole(req, db, ["vetted_analyst", "legal"]);
   const id = Id.parse(params.id);
   const input = await parseBody(req, ReviewIncidentRequest);
-  const result = await reviewMockIncident(db, id, input, session);
-  return mockJson(ReviewIncidentResponse.parse(result), { status: 201 });
+  const result = await reviewIncident(db, id, input, session);
+  return Response.json(ReviewIncidentResponse.parse(result), { status: 201 });
 });

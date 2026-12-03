@@ -47,14 +47,16 @@ The dev cookie in `server/auth/session.ts` is a placeholder. Replace it behind t
 
 ### 4. Incidents and clustering (P0, by 5 Dec)
 
-- [ ] Tables: `incidents`, `incident_reports`, `reviews`.
-- [ ] Clustering job (Node or worker): when a report is analysed, attach it to an open incident in the same ward, or within 2 km and 20 minutes; otherwise open a new one.
-- [ ] **Witness count = distinct valid pseudonyms**; `multiWitness` when ≥ 3; `collusionFlag` when one device-key thumbprint appears under 2+ pseudonyms in the incident (Noah stores the thumbprint).
-- [ ] `GET /api/incidents` (filters, cursor pagination) and `GET /api/incidents/:id`.
-- [ ] **Location precision by role:** `vetted_analyst` and `legal` get `precision: "exact"`, and each such view calls `recordAccess()`; everyone else gets `precision: "ward"`. Do this in one function with tests for every role. This is the most privacy-critical code you own.
-- [ ] Media URLs: short-lived download URLs only for vetted_analyst and legal, also logged.
-- [ ] `POST /api/incidents/:id/reviews`: confirm, correct (type required), escalate, dismiss.
-- [ ] Duress: reports with `duress: true` raise a visible flag on the incident.
+- [x] Tables: `incidents`, `incident_reports`, `reviews`. `incident_reports` is an incidents-owned read model; Noah's reports table remains the evidence source of truth.
+- [x] Clustering: when a report is attached, use an active incident (not dismissed) within a 20-minute rolling window of its latest report. Within that window, the same ward always matches; another ward matches only within 2 km of the incident's first known point. Otherwise open a new incident. A transaction-scoped advisory lock prevents concurrent double-creation; `assignReportToIncidentInTx` is available for Noah's ingest transaction.
+- [x] **Witness count = distinct valid pseudonyms**; `multiWitness` when ≥ 3; `collusionFlag` when one device-key thumbprint appears under 2+ pseudonyms in the incident (Noah stores the thumbprint). `duress` is raised on the incident when any report has it.
+- [x] `GET /api/incidents` (filters, cursor pagination) and `GET /api/incidents/:id`, backed by the database and seeded with the six demo incidents.
+- [x] **Location precision by role:** `vetted_analyst` and `legal` get `precision: "exact"`, and each such view calls `recordIncidentAccess()` (the no-op custody seam until Noah's `recordAccess()` lands); everyone else gets `precision: "ward"`. One function, tested for every role.
+- [x] Media URLs: short-lived BlobStore download URLs only for `vetted_analyst` and `legal`; each signed URL is passed to the same custody seam. A storage outage returns `null` rather than hiding the incident.
+- [x] `POST /api/incidents/:id/reviews`: confirm, correct (type required), escalate, dismiss, persisted with the update.
+- [x] Duress: reports with `duress: true` raise the visible `duress` flag on the incident.
+- [ ] Wire the custody seam to Noah's real `recordAccess()` when it lands (tracked in Handoffs).
+- [ ] `analyse_report` write-back into `incident_reports` once Noah's report/analysis shape is fixed (next section).
 
 ### 5. Analysis worker (P0, by 6 Dec; `verify_media` done in PR #5)
 
@@ -83,13 +85,13 @@ Handlers in `workers/analysis/src/meridian_worker/handlers/`:
 
 ## Handoffs
 
-| You give                                    | To                    | By    |
-| ------------------------------------------- | --------------------- | ----- |
-| Mocked endpoints                            | Frontend              | Done  |
-| Geo endpoints incl. `locate`                | Frontend (capture)    | Done  |
-| Real auth behind the same seam              | Everyone              | Done  |
-| Incident IDs and incident → reports mapping | Noah (evidence packs) | 5 Dec |
-| `verify_media` results                      | Noah (ingest)         | Done  |
+| You give                                    | To                    | By                                                       |
+| ------------------------------------------- | --------------------- | -------------------------------------------------------- |
+| Mocked endpoints                            | Frontend              | Done                                                     |
+| Geo endpoints incl. `locate`                | Frontend (capture)    | Done                                                     |
+| Real auth behind the same seam              | Everyone              | Done                                                     |
+| Incident IDs and incident → reports mapping | Noah (evidence packs) | Built; Noah calls `assignReportToIncidentInTx` at ingest |
+| `verify_media` results                      | Noah (ingest)         | Done                                                     |
 
 | You need                                                              | From | By    |
 | --------------------------------------------------------------------- | ---- | ----- |

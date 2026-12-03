@@ -9,7 +9,7 @@ Work top to bottom. Sections marked **Blocking** must land first; **Day 2** item
 ## Definition of done
 
 - [ ] `pnpm i && pnpm dev` starts Postgres + PostGIS, Azurite, the Next.js app and the worker
-- [ ] `pnpm db:migrate && pnpm db:seed` creates the schema and synthetic geography and users
+- [ ] `pnpm db:migrate && pnpm db:seed` creates the schema, synthetic geography and users, and the six demo incidents/reports/reviews
 - [ ] `GET /api/health` returns 200 and reports database and blob status
 - [ ] A sample endpoint (`GET /api/geo/wards`) goes route → `server/` service → database, with a unit test and an integration test
 - [ ] A sample job goes API → `jobs` table → Python worker → result written back

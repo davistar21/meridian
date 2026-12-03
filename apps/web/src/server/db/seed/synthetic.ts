@@ -2,6 +2,7 @@ import type { Role } from "@meridian/core";
 import { hashPassword } from "../../auth/password";
 import type { Db } from "../connect";
 import { lgas, pollingUnits, states, users, wards } from "../schema";
+import { seedIncidentFixtures } from "./incidents";
 
 /**
  * Synthetic geography and staff for development, tests and demos.
@@ -125,4 +126,6 @@ export async function seedSynthetic(db: Db) {
       }
     }
   }
+
+  await seedIncidentFixtures(db);
 }

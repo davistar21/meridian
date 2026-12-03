@@ -93,6 +93,49 @@ whole-file SHA-256 and size, recomputes every chunk hash, and stores
 `chunksVerified`). `ok: false` is permanent and becomes your rejection reason;
 transient storage errors retry with backoff.
 
+### Incident handoff: `assignReportToIncidentInTx`
+
+When a report is stored (or after analysis), pass one strict snapshot to
+Demilade's clustering function. Call it inside your ingest transaction so the
+report row and incident membership commit together:
+
+```ts
+import { IncidentReportSnapshot } from "@meridian/core";
+import { assignReportToIncidentInTx } from "@/server/incidents/cluster";
+
+const snapshot = IncidentReportSnapshot.parse({
+  reportId,
+  status: "verified", // or "analysed" after write-back
+  captureType: signedManifest.manifest.captureType,
+  capturedAt: signedManifest.manifest.startedAt,
+  wardId,
+  location: signedManifest.manifest.location
+    ? {
+        point: {
+          lat: signedManifest.manifest.location.lat,
+          lng: signedManifest.manifest.location.lng,
+        },
+        accuracyM: signedManifest.manifest.location.accuracyM,
+      }
+    : null,
+  observerType: body.observerType ?? null,
+  liveness: null, // fill after analyse_report writes back
+  classifier: null,
+  duress: body.duress,
+  pseudonymHash: sha256Hex(verifiedPseudonym), // hash, never the credential
+  deviceThumbprint, // stable public-key thumbprint you already store
+  mediaBlobKey,
+});
+
+await assignReportToIncidentInTx(tx, snapshot);
+```
+
+The snapshot is `.strict()`: never pass the raw pseudonym, note, IP, user agent
+or identity. `incident_reports.report_id -> incident_id` is the mapping your
+evidence packs need; do not duplicate it. If you call after the transaction
+commits, use `assignReportToIncident(db, snapshot)` instead. The schema and
+clustering policy are in `docs/demilade.md`.
+
 ### 4. Custody log (P0, by 5 Dec)
 
 - [ ] Append-only table where each entry has `prev_hash` and `hash = SHA256(prev_hash ‖ JCS(entry))`; a DB trigger or revoked UPDATE/DELETE permissions stop edits.
@@ -127,10 +170,10 @@ Demilade owns this (see his doc). Review it, since it guards your endpoints.
 | `recordAccess()`                                                                                | Demilade                              | 3 Dec |
 | Reports in the DB + `verify_media` / `analyse_report` jobs queued, device-key thumbprint stored | Demilade                              | 5 Dec |
 
-| You need                                                | From              | By           |
-| ------------------------------------------------------- | ----------------- | ------------ |
-| Incident IDs and incident → reports mapping for packs   | Demilade          | 5 Dec        |
-| `verify_media` job result (media hash matches manifest) | Demilade's worker | Done (PR #5) |
+| You need                                                | From              | By                                                 |
+| ------------------------------------------------------- | ----------------- | -------------------------------------------------- |
+| Incident IDs and incident → reports mapping for packs   | Demilade          | Built: call `assignReportToIncidentInTx` at ingest |
+| `verify_media` job result (media hash matches manifest) | Demilade's worker | Done (PR #5)                                       |
 
 ## Done means
 

@@ -1,6 +1,6 @@
 import { IncidentDetail } from "@meridian/core";
-import { describe, expect, it } from "vitest";
-import { requestAs } from "../../../../../test/helpers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { requestAs, resetIncidents } from "../../../../../test/helpers";
 import { GET } from "./route";
 
 const CONFIRMED = "00000000-0000-4000-8000-000000000001";
@@ -10,10 +10,12 @@ const DURESS = "00000000-0000-4000-8000-000000000003";
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
 
 describe("GET /api/incidents/:id", () => {
-  it("returns a fixture incident marked as mock", async () => {
+  beforeEach(resetIncidents);
+
+  it("returns a seeded incident from the database", async () => {
     const res = await GET(requestAs("volunteer", `/api/incidents/${CONFIRMED}`), params(CONFIRMED));
     expect(res.status).toBe(200);
-    expect(res.headers.get("x-meridian-mock")).toBe("1");
+    expect(res.headers.get("x-meridian-mock")).toBeNull();
     const body = IncidentDetail.parse(await res.json());
     expect(body.id).toBe(CONFIRMED);
     expect(body.reports).toHaveLength(3);
@@ -60,6 +62,7 @@ describe("GET /api/incidents/:id", () => {
 
     const duress = await GET(requestAs("volunteer", `/api/incidents/${DURESS}`), params(DURESS));
     const duressBody = IncidentDetail.parse(await duress.json());
+    expect(duressBody.duress).toBe(true);
     expect(duressBody.reports.some((r) => r.duress)).toBe(true);
   });
 

@@ -1,4 +1,5 @@
 import { DEMO_USERS } from "../src/server/db/seed/synthetic";
+import { resetIncidentFixtures } from "../src/server/db/seed/incidents";
 import { createDb } from "../src/server/db/connect";
 import { TEST_DATABASE_URL } from "./env";
 import type { Role } from "@meridian/core";
@@ -24,3 +25,8 @@ export function requestAs(role: Role | null, url: string, init: RequestInit = {}
 
 /** Route handlers take a second "segment" argument with params. */
 export const noParams = { params: Promise.resolve({}) };
+
+/** Restore the six seeded incidents after a test mutates reviews or status. */
+export async function resetIncidents() {
+  await resetIncidentFixtures(testDb());
+}

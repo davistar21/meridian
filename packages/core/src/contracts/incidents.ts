@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { CaptureType, IncidentStatus, IncidentType, ReportStatus, Verdict } from "../enums";
-import { Id, IsoDateTime, LatLng, PageQuery, page } from "../primitives";
+import { Id, IsoDateTime, LatLng, PageQuery, Sha256Hex, page } from "../primitives";
 
 /**
  * Location at the caller's precision. vetted_analyst and legal get "exact"
@@ -48,6 +48,34 @@ export const ReportSummary = z.object({
 });
 export type ReportSummary = z.infer<typeof ReportSummary>;
 
+/**
+ * Server-side handoff from ingest to incident clustering. This is not an HTTP
+ * shape: Noah calls it after a report is verified/analysed, and the incidents
+ * read model stores exactly these fields. `pseudonymHash` is SHA-256 of the
+ * verified pseudonym, never the credential itself; no note, identity or raw
+ * device key belongs here.
+ */
+export const IncidentReportSnapshot = z
+  .object({
+    reportId: Id,
+    status: ReportStatus,
+    captureType: CaptureType,
+    capturedAt: IsoDateTime,
+    wardId: Id,
+    location: z.object({ point: LatLng, accuracyM: z.number().nonnegative() }).nullable(),
+    observerType: IncidentType.nullable(),
+    liveness: LivenessResult.nullable(),
+    classifier: ClassifierResult.nullable(),
+    duress: z.boolean(),
+    pseudonymHash: Sha256Hex,
+    /** Stable device-key thumbprint (Noah stores it with each report). */
+    deviceThumbprint: z.string().min(1).max(512),
+    /** Opaque storage key; never logged and never returned to the client. */
+    mediaBlobKey: z.string().min(1).max(1024).nullable(),
+  })
+  .strict();
+export type IncidentReportSnapshot = z.infer<typeof IncidentReportSnapshot>;
+
 export const IncidentSummary = z.object({
   id: Id,
   status: IncidentStatus,
@@ -60,6 +88,8 @@ export const IncidentSummary = z.object({
   multiWitness: z.boolean(),
   /** One device key seen under 2+ pseudonyms in this incident. */
   collusionFlag: z.boolean(),
+  /** At least one report in the incident was sent with the duress flag. */
+  duress: z.boolean(),
   reportCount: z.number().int().min(1),
   firstReportAt: IsoDateTime,
   lastReportAt: IsoDateTime,
@@ -79,6 +109,7 @@ export const ListIncidentsResponse = page(IncidentSummary);
 export type ListIncidentsResponse = z.infer<typeof ListIncidentsResponse>;
 
 export const ReviewAction = z.enum(["confirm", "correct", "escalate", "dismiss"]);
+export type ReviewAction = z.infer<typeof ReviewAction>;
 
 export const IncidentReview = z.object({
   at: IsoDateTime,

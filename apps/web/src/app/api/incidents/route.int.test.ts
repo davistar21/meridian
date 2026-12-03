@@ -1,6 +1,6 @@
 import { ListIncidentsResponse } from "@meridian/core";
-import { describe, expect, it } from "vitest";
-import { noParams, requestAs, testDb } from "../../../../test/helpers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { noParams, requestAs, resetIncidents, testDb } from "../../../../test/helpers";
 import { wards } from "@/server/db/schema";
 import { GET } from "./route";
 
@@ -10,10 +10,12 @@ async function firstWard() {
 }
 
 describe("GET /api/incidents", () => {
-  it("returns fixture incidents marked as mock", async () => {
+  beforeEach(resetIncidents);
+
+  it("returns the seeded incidents from the database", async () => {
     const res = await GET(requestAs("volunteer", "/api/incidents"), noParams);
     expect(res.status).toBe(200);
-    expect(res.headers.get("x-meridian-mock")).toBe("1");
+    expect(res.headers.get("x-meridian-mock")).toBeNull();
     const body = ListIncidentsResponse.parse(await res.json());
     expect(body.items).toHaveLength(6);
     expect(body.nextCursor).toBeNull();
@@ -33,10 +35,10 @@ describe("GET /api/incidents", () => {
     const first = await GET(requestAs("volunteer", "/api/incidents?limit=2"), noParams);
     const page1 = ListIncidentsResponse.parse(await first.json());
     expect(page1.items).toHaveLength(2);
-    expect(page1.nextCursor).toBe("2");
+    expect(page1.nextCursor).not.toBeNull();
 
     const second = await GET(
-      requestAs("volunteer", `/api/incidents?limit=2&cursor=${page1.nextCursor}`),
+      requestAs("volunteer", `/api/incidents?limit=2&cursor=${page1.nextCursor!}`),
       noParams,
     );
     const page2 = ListIncidentsResponse.parse(await second.json());

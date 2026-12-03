@@ -30,6 +30,9 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U meridian -d meridian_test"
           --health-interval 2s --health-timeout 3s --health-retries 30
+      azurite:
+        image: mcr.microsoft.com/azure-storage/azurite:3.35.0
+        ports: ["10000:10000"]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

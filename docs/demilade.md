@@ -68,8 +68,8 @@ Handlers in `workers/analysis/src/meridian_worker/handlers/`:
 
 ### 6. INEC clause mapping (P1, by 6 Dec, else fine-tuning week)
 
-- [ ] Download INEC's 2026 Conduct of Elections guidelines into `docs/sources/`.
-- [ ] For each incident type, record the clause number and a one-line summary in `packages/core/src/taxonomy.ts`; the dashboard shows it. Cite it as "published by INEC", not "gazetted".
+- [x] Download INEC's 2026 Conduct of Elections guidelines into `docs/sources/`. The PDF, a searchable OCR copy, the source URL, retrieval date and SHA-256 are committed.
+- [x] For each incident type, record the clause number and a one-line summary in `packages/core/src/taxonomy.ts`; the dashboard shows it. Cite it as "published by INEC", not "gazetted". Vote buying and ballot-box snatching carry explicit caveats because the guidelines are procedural and do not create standalone offences for them.
 
 ### 7. Evaluation harness (P0: scripts by 6 Dec; run on the recorded clips in the fine-tuning week)
 

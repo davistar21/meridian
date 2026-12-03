@@ -13,7 +13,7 @@ export type Role = z.infer<typeof Role>;
 /** Roles allowed to see precise GPS. Everyone else sees ward level. */
 export const PRECISE_LOCATION_ROLES: readonly Role[] = ["vetted_analyst", "legal"];
 
-/** v0 taxonomy. Each type will cite its clause in INEC's 2026 Conduct of Elections guidelines. */
+/** v0 taxonomy. See taxonomy.ts for the INEC 2026 clause mapping. */
 export const IncidentType = z.enum([
   "late_opening",
   "bvas_failure",

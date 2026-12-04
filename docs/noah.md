@@ -93,6 +93,53 @@ whole-file SHA-256 and size, recomputes every chunk hash, and stores
 `chunksVerified`). `ok: false` is permanent and becomes your rejection reason;
 transient storage errors retry with backoff.
 
+### Worker handoff: `analyse_report` payload
+
+Enqueue this in the same transaction that calls `assignReportToIncidentInTx`,
+so the worker always finds the `incident_reports` row. If the row is missing the
+worker retries with backoff rather than dropping the analysis.
+
+```ts
+import { AnalyseReportJob } from "@meridian/core";
+
+const voiceNoteMimeType = "audio/webm"; // from the voice-note upload record
+
+await enqueue(
+  tx,
+  "analyse_report",
+  AnalyseReportJob.parse({
+    reportId,
+    captureType: signedManifest.manifest.captureType,
+    media: {
+      blobKey: mediaBlobKey,
+      mimeType: signedManifest.manifest.mimeType,
+    },
+    sensorLogBlobKey,
+    keyframeBlobKeys: [], // optional; add extracted keyframe keys later
+    note: body.note?.text,
+    voiceNote: body.note?.voiceNoteBlobKey
+      ? { blobKey: body.note.voiceNoteBlobKey, mimeType: voiceNoteMimeType }
+      : undefined,
+    observerType: body.observerType ?? null,
+    context: {
+      // Compute with PostGIS. Never put the exact point in this payload.
+      distanceToWardM,
+      capturedAt: signedManifest.manifest.startedAt,
+      electionWindow: { start: electionWindowStart, end: electionWindowEnd },
+      clockJumpMs,
+    },
+  }),
+);
+```
+
+`distanceToWardM` may be `null` when there is no GPS fix; that signal becomes
+`inconclusive`. `clockJumpMs` is the absolute difference between the manifest's
+wall-clock duration and the sensor log's monotonic duration. If a voice note is
+present and no transcript was supplied, the worker transcribes it with whisper
+when `TRANSCRIBER=whisper`. The classifier sees note, transcript and keyframes
+only, never GPS or the pseudonym. The result stored on the job is
+`AnalyseReportResult` without transcript text.
+
 ### Incident handoff: `assignReportToIncidentInTx`
 
 When a report is stored (or after analysis), pass one strict snapshot to
@@ -174,6 +221,7 @@ Demilade owns this (see his doc). Review it, since it guards your endpoints.
 | ------------------------------------------------------- | ----------------- | -------------------------------------------------- |
 | Incident IDs and incident → reports mapping for packs   | Demilade          | Built: call `assignReportToIncidentInTx` at ingest |
 | `verify_media` job result (media hash matches manifest) | Demilade's worker | Done (PR #5)                                       |
+| `analyse_report` result in `incident_reports`           | Demilade's worker | Done; enqueue after `assignReportToIncidentInTx`   |
 
 ## Done means
 

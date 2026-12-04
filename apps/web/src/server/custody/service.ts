@@ -61,7 +61,7 @@ export type CustodyVerification =
  * Walk the whole log in order and recompute every hash. Reports the first row
  * whose link to the previous row, or whose own content, doesn't match.
  */
-export async function verifyCustodyLog(db: Db): Promise<CustodyVerification> {
+export async function verifyCustodyLog(db: Db | CustodyTx): Promise<CustodyVerification> {
   const rows = await db.select().from(custodyLog).orderBy(asc(custodyLog.seq));
   let prev = GENESIS_HASH;
   for (const row of rows) {

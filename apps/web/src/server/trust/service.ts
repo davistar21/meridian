@@ -4,12 +4,17 @@ import {
   type CustodianKey,
   type Custodian,
   b64urlDecode,
+  b64urlEncode,
+  generateIssuerKey,
+  sha256Hex,
   toArrayBuffer,
+  utf8,
 } from "@meridian/core";
 import { and, eq, isNull } from "drizzle-orm";
 import type { Db } from "../db/client";
-import { custodianKeys, escrowRecords } from "../db/schema";
-import { ApiError } from "../http/errors";
+import { custodianKeys, enrolmentCodes, escrowRecords, issuerKeys, wards } from "../db/schema";
+import { ApiError, conflict, notFound } from "../http/errors";
+import { sealPrivateKey, vaultKey } from "./key-vault";
 
 // ---------------------------------------------------------------------------
 // Custodian keys
@@ -110,4 +115,112 @@ export async function registerObserver(db: Db, escrow: EscrowInput): Promise<{ e
     .returning({ id: escrowRecords.id });
   if (!row) throw new Error("escrow insert failed");
   return { escrowId: row.id };
+}
+
+// ---------------------------------------------------------------------------
+// Issuer keys (one pseudonym-signing key per ward per election date)
+// ---------------------------------------------------------------------------
+
+export type IssuerKeyRow = typeof issuerKeys.$inferSelect;
+
+/** Return the ward's key for that date, creating it on first use. Safe under concurrent officers. */
+export async function getOrCreateIssuerKey(
+  db: Db,
+  wardId: string,
+  electionDate: string,
+): Promise<IssuerKeyRow> {
+  const existing = await findIssuerKey(db, wardId, electionDate);
+  if (existing) return existing;
+
+  const id = `ik_${crypto.randomUUID()}`;
+  const pair = await generateIssuerKey();
+  const sealed = await sealPrivateKey(vaultKey(), id, pair.privateKeyPkcs8);
+  pair.privateKeyPkcs8.fill(0);
+  await db
+    .insert(issuerKeys)
+    .values({
+      id,
+      wardId,
+      electionDate,
+      publicKeySpki: b64urlEncode(pair.publicKeySpki),
+      privateKeyCiphertext: sealed.ciphertext,
+      privateKeyIv: sealed.iv,
+    })
+    .onConflictDoNothing({ target: [issuerKeys.wardId, issuerKeys.electionDate] });
+  // If another officer won the race, theirs is the one.
+  const created = await findIssuerKey(db, wardId, electionDate);
+  if (!created) throw new Error("issuer key insert failed");
+  return created;
+}
+
+async function findIssuerKey(db: Db, wardId: string, electionDate: string) {
+  const [row] = await db
+    .select()
+    .from(issuerKeys)
+    .where(and(eq(issuerKeys.wardId, wardId), eq(issuerKeys.electionDate, electionDate)));
+  return row;
+}
+
+// ---------------------------------------------------------------------------
+// Enrolment codes
+// ---------------------------------------------------------------------------
+
+export const ENROLMENT_CODE_TTL_MS = 15 * 60 * 1000;
+const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+
+/** 12 Crockford base32 characters (60 bits) as XXXX-XXXX-XXXX. */
+export function newEnrolmentCode(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  const chars = Array.from(bytes, (b) => CROCKFORD[b & 31]).join(""); // 256 % 32 == 0: no bias
+  return `${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8)}`;
+}
+
+/** Forgiving of case, dashes, spaces and look-alike letters (O→0, I/L→1). */
+export function normaliseEnrolmentCode(code: string): string {
+  return code
+    .toUpperCase()
+    .replace(/[^0-9A-Z]/g, "")
+    .replace(/O/g, "0")
+    .replace(/[IL]/g, "1");
+}
+
+export function hashEnrolmentCode(code: string): Promise<string> {
+  return sha256Hex(utf8(normaliseEnrolmentCode(code)));
+}
+
+/**
+ * Deploy an observer to one ward on one election day. One pseudonym per
+ * observer per ward per day: an unredeemed code is replaced (the old one stops
+ * working); once redeemed, no further code is issued (409).
+ */
+export async function createEnrolmentCode(
+  db: Db,
+  input: { escrowId: string; wardId: string; electionDate: string },
+): Promise<{ code: string; expiresAt: string }> {
+  const [escrow] = await db
+    .select({ id: escrowRecords.id })
+    .from(escrowRecords)
+    .where(eq(escrowRecords.id, input.escrowId));
+  if (!escrow) throw notFound("Observer");
+  const [ward] = await db.select({ id: wards.id }).from(wards).where(eq(wards.id, input.wardId));
+  if (!ward) throw notFound("Ward");
+
+  await getOrCreateIssuerKey(db, input.wardId, input.electionDate);
+
+  const code = newEnrolmentCode();
+  const codeHash = await hashEnrolmentCode(code);
+  const expiresAt = new Date(Date.now() + ENROLMENT_CODE_TTL_MS);
+  const issued = await db
+    .insert(enrolmentCodes)
+    .values({ ...input, codeHash, expiresAt })
+    .onConflictDoUpdate({
+      target: [enrolmentCodes.escrowId, enrolmentCodes.wardId, enrolmentCodes.electionDate],
+      set: { codeHash, expiresAt, createdAt: new Date() },
+      setWhere: isNull(enrolmentCodes.redeemedAt),
+    })
+    .returning({ id: enrolmentCodes.id });
+  if (issued.length === 0) {
+    throw conflict("This observer already has a pseudonym for this ward and date");
+  }
+  return { code, expiresAt: expiresAt.toISOString() };
 }

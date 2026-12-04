@@ -5,6 +5,7 @@ import {
   b64urlEncode,
   generateCustodianKey,
 } from "@meridian/core";
+import { escrowRecords, wards } from "../src/server/db/schema";
 import { registerCustodianKey } from "../src/server/trust/service";
 import { requestAs, testDb } from "./helpers";
 
@@ -49,4 +50,25 @@ export async function registerCustodians(custodians: TestCustodian[]) {
       };
     }),
   );
+}
+
+/** An escrow row with placeholder ciphertext, for tests that don't need to unseal. */
+export async function insertTestEscrow(): Promise<string> {
+  const [row] = await testDb()
+    .insert(escrowRecords)
+    .values({ schemeVersion: 1, ciphertext: "AA", iv: "AA", shares: [] })
+    .returning({ id: escrowRecords.id });
+  return row!.id;
+}
+
+/** Two seeded ward IDs. */
+export async function seededWardIds(): Promise<[string, string]> {
+  const rows = await testDb().select({ id: wards.id }).from(wards).limit(2);
+  return [rows[0]!.id, rows[1]!.id];
+}
+
+/** A unique far-future election date, so tests never share issuer keys or codes. */
+export function uniqueElectionDate(): string {
+  const day = new Date(Date.UTC(2100, 0, 1) + Math.floor(Math.random() * 3_000_000) * 86_400_000);
+  return day.toISOString().slice(0, 10);
 }

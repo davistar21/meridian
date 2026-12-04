@@ -290,3 +290,21 @@ export async function redeemPseudonym(
     };
   });
 }
+
+/** Public half of an issuer key, for phones and the offline verifier. */
+export async function getIssuerKey(
+  db: Db,
+  issuerKeyId: string,
+): Promise<{ issuerKeyId: string; wardId: string; electionDate: string; publicKeySpki: string }> {
+  const [row] = await db
+    .select({
+      issuerKeyId: issuerKeys.id,
+      wardId: issuerKeys.wardId,
+      electionDate: issuerKeys.electionDate,
+      publicKeySpki: issuerKeys.publicKeySpki,
+    })
+    .from(issuerKeys)
+    .where(eq(issuerKeys.id, issuerKeyId));
+  if (!row) throw notFound("Issuer key");
+  return row;
+}

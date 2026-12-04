@@ -2,6 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { testDb } from "../../../test/helpers";
 import { custodyLog } from "../db/schema";
+import { recordIncidentAccess } from "../incidents/audit";
 import { recordAccess, verifyCustodyLog } from "./service";
 
 const ACTOR = "00000000-0000-4000-8000-000000000003";
@@ -103,5 +104,23 @@ describe("custody log", () => {
       ),
     );
     expect(await verifyCustodyLog(testDb())).toMatchObject({ ok: true });
+  });
+
+  it("records incident views from the incidents seam", async () => {
+    const incidentId = crypto.randomUUID();
+    await recordIncidentAccess({
+      actorUserId: ACTOR,
+      action: "view_incident_media",
+      subject: { incidentId, reportId: "r-1" },
+    });
+    const [row] = await testDb()
+      .select()
+      .from(custodyLog)
+      .where(sql`${custodyLog.subject}->>'incidentId' = ${incidentId}`);
+    expect(row).toMatchObject({
+      actorUserId: ACTOR,
+      action: "view_incident_media",
+      subject: { incidentId, reportId: "r-1" },
+    });
   });
 });

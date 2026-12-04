@@ -7,10 +7,15 @@ import { custodyLog } from "../db/schema";
 export type CustodyTx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 export type CustodyAction =
-  "view_incident_location" | "view_incident_media" | "pack_certified" | "unseal";
+  | "view_incident_location"
+  | "view_incident_media"
+  | "create_user"
+  | "update_user"
+  | "pack_certified"
+  | "unseal";
 
-/** IDs only: never locations, pseudonyms, media keys or anything that identifies an observer. */
-export type CustodySubject = Record<string, string>;
+/** IDs and flags only: never locations, pseudonyms, media keys or anything that identifies an observer. */
+export type CustodySubject = Record<string, string | boolean>;
 
 export interface CustodyEvent {
   /** Null for actions with no staff member, e.g. a CLI ceremony. */

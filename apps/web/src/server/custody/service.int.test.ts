@@ -2,6 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { testDb } from "../../../test/helpers";
 import { custodyLog } from "../db/schema";
+import { recordStaffChange } from "../auth/audit";
 import { recordIncidentAccess } from "../incidents/audit";
 import { recordAccess, verifyCustodyLog } from "./service";
 
@@ -122,5 +123,28 @@ describe("custody log", () => {
       action: "view_incident_media",
       subject: { incidentId, reportId: "r-1" },
     });
+  });
+
+  it("records staff changes from the auth seam, with no names or emails", async () => {
+    const targetUserId = crypto.randomUUID();
+    await recordStaffChange({
+      actorUserId: ACTOR,
+      targetUserId,
+      action: "update_user",
+      before: { role: "volunteer", disabled: false },
+      after: { role: "vetted_analyst", disabled: false },
+    });
+    const [row] = await testDb()
+      .select()
+      .from(custodyLog)
+      .where(sql`${custodyLog.subject}->>'targetUserId' = ${targetUserId}`);
+    expect(row?.subject).toEqual({
+      targetUserId,
+      beforeRole: "volunteer",
+      beforeDisabled: false,
+      afterRole: "vetted_analyst",
+      afterDisabled: false,
+    });
+    expect(await verifyCustodyLog(testDb())).toMatchObject({ ok: true });
   });
 });

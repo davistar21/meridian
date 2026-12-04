@@ -15,9 +15,18 @@ export const ChunkEntry = z.object({
   chainHash: Sha256Hex,
 });
 
-/** Everything the device signs. Canonicalised with RFC 8785 (JCS) before signing. */
+/**
+ * Everything the device signs. Canonicalised with RFC 8785 (JCS) before signing.
+ * v2 (PRD v0.4): the observer's place and incident type are inside the
+ * signature, so neither can change after capture. An analyst's correction is
+ * stored separately and never rewrites these.
+ */
 export const CaptureManifest = z.object({
-  version: z.literal(1),
+  version: z.literal(2),
+  /** The polling unit or collation centre the report is about; must be in the pseudonym's ward. */
+  placeId: Id,
+  /** The observer's own choice from the INEC-mapped checklist. */
+  observerType: IncidentType,
   captureType: CaptureType,
   mimeType: z.string(),
   startedAt: IsoDateTime, // device wall clock
@@ -61,19 +70,35 @@ export const CreateUploadResponse = z.object({
   headers: z.record(z.string(), z.string()),
 });
 
-/** POST /api/reports   (no session; pseudonym required) */
-export const SubmitReportRequest = z.object({
-  credential: PseudonymCredential,
-  signedManifest: SignedManifest,
-  mediaBlobKey: z.string(),
-  sensorLogBlobKey: z.string(),
-  observerType: IncidentType.optional(),
-  note: z
-    .object({ text: z.string().max(2000).optional(), voiceNoteBlobKey: z.string().optional() })
-    .optional(),
-  /** Set when the report is sent while the duress PIN is active. */
-  duress: z.boolean().default(false),
-});
+/**
+ * POST /api/reports   (no session; pseudonym required)
+ * Place and type travel inside `signedManifest` (v2), not beside it.
+ * Ingest rejects with `place_outside_ward` when the place isn't in the
+ * credential's ward.
+ */
+export const SubmitReportRequest = z
+  .object({
+    credential: PseudonymCredential,
+    signedManifest: SignedManifest,
+    mediaBlobKey: z.string(),
+    sensorLogBlobKey: z.string(),
+    note: z
+      .object({
+        text: z.string().trim().min(1).max(2000).optional(),
+        voiceNoteBlobKey: z.string().optional(),
+      })
+      .optional(),
+    /** Set when the report is sent while the duress PIN is active. */
+    duress: z.boolean().default(false),
+  })
+  .refine(
+    (r) =>
+      r.signedManifest.manifest.observerType !== "other" ||
+      r.note?.text !== undefined ||
+      r.note?.voiceNoteBlobKey !== undefined,
+    { message: 'a note is required when the type is "other"', path: ["note"] },
+  );
+export type SubmitReportRequest = z.infer<typeof SubmitReportRequest>;
 export const SubmitReportResponse = z.object({
   reportId: Id,
   status: ReportStatus,

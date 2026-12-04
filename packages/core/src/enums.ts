@@ -43,8 +43,32 @@ export const ReportStatus = z.enum([
 ]);
 export type ReportStatus = z.infer<typeof ReportStatus>;
 
+/** @deprecated v0.4: an incident's state is its latest ReviewOutcome (null = needs review). */
 export const IncidentStatus = z.enum(["open", "confirmed", "escalated", "dismissed"]);
 export type IncidentStatus = z.infer<typeof IncidentStatus>;
+
+/**
+ * Where a report is about (PRD v0.4). Polling units come from INEC's list;
+ * collation centres are seeded per deployment from the CSO's plan.
+ */
+export const PlaceKind = z.enum([
+  "polling_unit",
+  "ward_collation",
+  "lga_collation",
+  "state_collation",
+]);
+export type PlaceKind = z.infer<typeof PlaceKind>;
+
+/**
+ * What happens after a review (PRD v0.4 F3.5). Exactly one per review.
+ * - escalate: passed to the CSO's INEC or security liaison (escalatedTo says who)
+ * - publish:  included in the next public statement (no detail below LGA)
+ * - legal:    queued for an evidence pack
+ * - record:   credible, no action now
+ * - dismiss:  not credible or a duplicate (comment required)
+ */
+export const ReviewOutcome = z.enum(["escalate", "publish", "legal", "record", "dismiss"]);
+export type ReviewOutcome = z.infer<typeof ReviewOutcome>;
 
 /** Escrow custodians. Real holders are chosen by each CSO (see runbook). */
 export const Custodian = z.enum(["A", "B", "C"]);

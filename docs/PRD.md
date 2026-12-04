@@ -138,11 +138,11 @@ Meridian therefore never groups reports by distance or by ward. It groups them o
    Failures are rejected with a reason.
 
 2. Workers run the liveness and recycled-media checks, plus transcription of any voice note. A GPS fix that is far from the named place is **shown as a check result** ("GPS 3.1 km from PU 012"), not used to move or regroup the report. GPS indoors is often wrong by hundreds of metres.
-3. **What an incident is.** Reports join one incident when they have **the same place, the same incident type, and the same election day**, and the incident is still open. Examples:
+3. **What an incident is.** Reports join one incident when they have **the same place, the same incident type, and the same election day**, and the incident hasn't been dismissed. Examples:
    - Two observers at PU 012 both report ballot snatching: one incident, two witnesses.
    - Ballot snatching at PU 012 and at PU 013 in the same school: **two incidents**.
    - BVAS failure and vote buying at PU 012: two incidents.
-   - Once an analyst closes an incident, a new report of the same type at that place opens a new one.
+   - A new report on an incident that was already reviewed still joins it, so corroboration keeps building, and the incident shows "1 new report since review" until someone looks again. Only a dismissed incident stops taking reports; the next one opens a fresh incident.
 
    There is no distance radius and no ward-wide merging. Analysts can merge or split incidents by hand (P1).
 
@@ -395,7 +395,7 @@ Section 84(4) contemplates a certificate signed by a person in a responsible pos
 | 10  | One pseudonym per observer per ward per day | Accepted; same-day linkability is the trade-off                                                                                                                |
 | 11  | Stack                                       | Next.js (frontend + API, one deploy), Postgres + PostGIS in Docker, Drizzle, Zod, Postgres jobs table, Python worker                                           |
 | 12  | Purpose order (4 Dec)                       | Provable evidence, then observer safety, then triage. Triage is cut first                                                                                      |
-| 13  | What is an incident (4 Dec)                 | Same place (PU or collation centre) + same type + same day, while open. No distance radius, no ward-wide merging. Replaces "same ward or 2 km / 20 min"        |
+| 13  | What is an incident (4 Dec)                 | Same place (PU or collation centre) + same type + same day, unless dismissed. No distance radius, no ward-wide merging. Replaces "same ward or 2 km / 20 min"  |
 | 14  | Who sets the type (4 Dec)                   | The observer, in the signed manifest. Analysts can correct it; the original is kept. AI only shows hints                                                       |
 | 15  | What a review is (4 Dec)                    | Credible or not; type kept or corrected; one outcome: escalate, publish, send to legal, record only, dismiss (reason required)                                 |
 | 16  | Pseudonym scope (4 Dec)                     | Stays per ward per day for a larger anonymity set; the report names its place, which must be in that ward                                                      |

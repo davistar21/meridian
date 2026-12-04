@@ -27,7 +27,7 @@ Every endpoint below exists and returns **schema-valid fixture data** from `src/
 
 The PRD now defines an incident as **one place + one type + one day** (PRD §4 F3, decisions 12–17). This changes some of what PR #8 shipped. Nothing you built is wasted: the lock, the transaction seam, the precision-by-role logic and the counts all stay.
 
-- [ ] **Clustering rule** (`server/incidents/cluster.ts`): match only when `placeId` and `type` are equal, on the same election day, and the incident is not closed. Remove `CLUSTER_RADIUS_M` and the ward/20-minute rule. Add tests:
+- [ ] **Clustering rule** (`server/incidents/cluster.ts`): match only when `placeId` and `type` are equal, on the same election day, and the incident's latest outcome isn't `dismiss`. A reviewed incident keeps taking reports; count them as `reportsSinceReview`. Remove `CLUSTER_RADIUS_M` and the ward/20-minute rule. Add tests:
   - two polling units in one school stay apart;
   - two types at one unit stay apart;
   - the same unit and type later in the day joins.

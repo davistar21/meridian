@@ -323,6 +323,9 @@ importers:
       '@cloudflare/blindrsa-ts':
         specifier: ^0.4.6
         version: 0.4.6
+      shamir-secret-sharing:
+        specifier: ^0.0.4
+        version: 0.0.4
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -4426,6 +4429,9 @@ packages:
     resolution: {integrity: sha512-ijHmN8Ji9ff2aTlI2dgOl2ZBrnmgNMv5B0wNAViWFgwCHnFAgsebHUN70fx06fe4poyqKQ6UUy5hJvj+fA986w==}
     engines: {node: '>=20.18.1'}
     hasBin: true
+
+  shamir-secret-sharing@0.0.4:
+    resolution: {integrity: sha512-ui8u/cIg2j16b9on/LH3V/glL6wHdwiTo/Iajzqx0STniBvuOzl6VYUxhrow3waF0dggovJfYiBZSWfTAN4XLQ==}
 
   sharp@0.35.5:
     resolution: {integrity: sha512-Ywn4OnzGukp7CDMrp08RQ50YKmuwG47brZgIVPTvBaaAfQlRlygrRqSrxdCiL9M+LlzLBiJ68IR1QqvzHyjC7g==}
@@ -9036,6 +9042,8 @@ snapshots:
     transitivePeerDependencies:
       - babel-plugin-macros
       - supports-color
+
+  shamir-secret-sharing@0.0.4: {}
 
   sharp@0.35.5(@types/node@26.6.11):
     dependencies:

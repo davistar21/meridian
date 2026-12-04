@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@cloudflare/blindrsa-ts": "^0.4.6",
+    "shamir-secret-sharing": "^0.0.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {

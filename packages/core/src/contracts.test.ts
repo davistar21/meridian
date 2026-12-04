@@ -9,15 +9,24 @@ import {
   LocationView,
   LoginRequest,
   PRECISE_LOCATION_ROLES,
+  Place,
   ReviewIncidentRequest,
+  ReviewOutcome,
+  SearchPlacesQuery,
+  SubmitReportRequest,
+  SubmitReviewRequest,
   VerifyMediaJob,
   VerifyMediaResult,
 } from "./index";
 
 const hex = (c: string) => c.repeat(64);
 
+const PLACE_ID = "00000000-0000-4000-8000-0000000000b1";
+
 const manifest = {
-  version: 1,
+  version: 2,
+  placeId: PLACE_ID,
+  observerType: "ballot_snatching",
   captureType: "video",
   mimeType: "video/webm",
   startedAt: "2027-01-16T10:00:00+01:00",
@@ -51,6 +60,72 @@ describe("CaptureManifest", () => {
 
   it("rejects a manifest with no chunks", () => {
     expect(CaptureManifest.safeParse({ ...manifest, chunks: [] }).success).toBe(false);
+  });
+
+  it("signs the place and the observer's type (v2)", () => {
+    const { placeId: _p, ...noPlace } = manifest;
+    const { observerType: _t, ...noType } = manifest;
+    expect(CaptureManifest.safeParse(noPlace).success).toBe(false);
+    expect(CaptureManifest.safeParse(noType).success).toBe(false);
+    expect(CaptureManifest.safeParse({ ...manifest, version: 1 }).success).toBe(false);
+  });
+});
+
+describe("SubmitReportRequest", () => {
+  const base = {
+    credential: {
+      pseudonym: "cHNldWRvbnlt",
+      signature: "c2ln",
+      issuerKeyId: "ik-demo",
+      wardId: "00000000-0000-4000-8000-0000000000a3",
+      electionDate: "2027-01-16",
+    },
+    signedManifest: { manifest, signature: "c2ln" },
+    mediaBlobKey: "evidence/m1",
+    sensorLogBlobKey: "evidence/s1",
+  };
+  const other = {
+    ...base,
+    signedManifest: { manifest: { ...manifest, observerType: "other" }, signature: "c2ln" },
+  };
+
+  it("needs a note when the type is other", () => {
+    expect(SubmitReportRequest.safeParse(other).success).toBe(false);
+    expect(
+      SubmitReportRequest.safeParse({ ...other, note: { text: "Agents fighting" } }).success,
+    ).toBe(true);
+    expect(
+      SubmitReportRequest.safeParse({ ...other, note: { voiceNoteBlobKey: "evidence/v1" } })
+        .success,
+    ).toBe(true);
+  });
+
+  it("doesn't take a type beside the manifest", () => {
+    const parsed = SubmitReportRequest.parse({ ...base, observerType: "vote_buying" });
+    expect("observerType" in parsed).toBe(false);
+  });
+});
+
+describe("Place", () => {
+  it("knows polling units and collation centres apart", () => {
+    const place = {
+      id: PLACE_ID,
+      kind: "lga_collation",
+      code: "LGA-COL-SURULERE",
+      name: "Surulere LGA collation centre",
+      wardId: "00000000-0000-4000-8000-0000000000a3",
+      location: { lat: 6.5, lng: 3.35 },
+    };
+    expect(Place.safeParse(place).success).toBe(true);
+    expect(Place.safeParse({ ...place, kind: "school" }).success).toBe(false);
+  });
+
+  it("searches places within one ward", () => {
+    expect(SearchPlacesQuery.safeParse({ q: "012" }).success).toBe(false);
+    expect(
+      SearchPlacesQuery.safeParse({ wardId: "00000000-0000-4000-8000-0000000000a3", q: " 012 " })
+        .data?.q,
+    ).toBe("012");
   });
 });
 
@@ -98,6 +173,37 @@ describe("ReviewIncidentRequest", () => {
 
   it("accepts a confirm without a type", () => {
     expect(ReviewIncidentRequest.safeParse({ action: "confirm" }).success).toBe(true);
+  });
+});
+
+describe("SubmitReviewRequest (v0.4)", () => {
+  const ok = (body: object) => SubmitReviewRequest.safeParse(body).success;
+
+  it("records one outcome for a credible incident", () => {
+    expect(ok({ credible: true, outcome: "legal" })).toBe(true);
+    expect(ok({ credible: true, outcome: "record", correctedType: "vote_buying" })).toBe(true);
+    expect(ok({ credible: true, outcome: "publish", comment: "In the 2pm statement" })).toBe(true);
+  });
+
+  it("only dismisses an incident that isn't credible", () => {
+    expect(ok({ credible: false, outcome: "escalate", escalatedTo: "INEC REC desk" })).toBe(false);
+    expect(ok({ credible: false, outcome: "dismiss", comment: "Clip from 2023" })).toBe(true);
+  });
+
+  it("says who an escalation went to, and only for escalations", () => {
+    expect(ok({ credible: true, outcome: "escalate" })).toBe(false);
+    expect(ok({ credible: true, outcome: "escalate", escalatedTo: "  " })).toBe(false);
+    expect(ok({ credible: true, outcome: "escalate", escalatedTo: "Police liaison" })).toBe(true);
+    expect(ok({ credible: true, outcome: "record", escalatedTo: "Police liaison" })).toBe(false);
+  });
+
+  it("needs a reason to dismiss", () => {
+    expect(ok({ credible: true, outcome: "dismiss" })).toBe(false);
+    expect(ok({ credible: true, outcome: "dismiss", comment: "Duplicate of PU 013" })).toBe(true);
+  });
+
+  it("has exactly the five outcomes", () => {
+    expect(ReviewOutcome.options).toEqual(["escalate", "publish", "legal", "record", "dismiss"]);
   });
 });
 

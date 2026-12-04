@@ -1,0 +1,54 @@
+import "server-only";
+import { canonicalJson, sha256Hex, utf8 } from "@meridian/core";
+import { desc, sql } from "drizzle-orm";
+import type { Db } from "../db/client";
+import { custodyLog } from "../db/schema";
+
+export type CustodyTx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+export type CustodyAction =
+  "view_incident_location" | "view_incident_media" | "pack_certified" | "unseal";
+
+/** IDs only: never locations, pseudonyms, media keys or anything that identifies an observer. */
+export type CustodySubject = Record<string, string>;
+
+export interface CustodyEvent {
+  /** Null for actions with no staff member, e.g. a CLI ceremony. */
+  actorUserId: string | null;
+  action: CustodyAction;
+  subject: CustodySubject;
+}
+
+/** prev_hash of the very first row. */
+export const GENESIS_HASH = "0".repeat(64);
+
+/** One fixed advisory-lock key so appends are serialised and the chain never forks. */
+const CUSTODY_LOCK_KEY = 0x6375_7374_6f64; // "custod"
+
+/** Append one entry to the custody log in its own transaction. */
+export async function recordAccess(db: Db, event: CustodyEvent): Promise<void> {
+  await db.transaction((tx) => recordAccessInTx(tx, event));
+}
+
+/** Append inside the caller's transaction, so the entry commits or rolls back with their work. */
+export async function recordAccessInTx(tx: CustodyTx, event: CustodyEvent): Promise<void> {
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(${CUSTODY_LOCK_KEY})`);
+  const [last] = await tx
+    .select({ hash: custodyLog.hash })
+    .from(custodyLog)
+    .orderBy(desc(custodyLog.seq))
+    .limit(1);
+  const prevHash = last?.hash ?? GENESIS_HASH;
+  const at = new Date();
+  const hash = await entryHash(prevHash, { at: at.toISOString(), ...event });
+  await tx.insert(custodyLog).values({ at, ...event, prevHash, hash });
+}
+
+/** hash = SHA256(prevHash || JCS(entry)), as lowercase hex. */
+export async function entryHash(
+  prevHash: string,
+  entry: { at: string } & CustodyEvent,
+): Promise<string> {
+  const { at, actorUserId, action, subject } = entry;
+  return sha256Hex(utf8(prevHash + canonicalJson({ at, actorUserId, action, subject })));
+}

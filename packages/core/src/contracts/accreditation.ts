@@ -39,6 +39,11 @@ export const CreateEnrolmentCodeRequest = z.object({
 export const CreateEnrolmentCodeResponse = z.object({
   code: z.string(), // short, single-use; shown as QR to the observer
   expiresAt: IsoDateTime,
+  /**
+   * The ward's issuer key. Put it in the QR with the code: the phone must fetch
+   * this public key and blind its pseudonym with it BEFORE redeeming.
+   */
+  issuerKeyId: z.string(),
 });
 
 /**

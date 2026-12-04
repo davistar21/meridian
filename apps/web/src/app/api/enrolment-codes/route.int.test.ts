@@ -34,7 +34,7 @@ describe("POST /api/enrolment-codes", () => {
       wardId: wardA,
       electionDate: uniqueElectionDate(),
     };
-    const { code, expiresAt } = await issueOk(body);
+    const { code, expiresAt, issuerKeyId } = await issueOk(body);
     const minutes = (Date.parse(expiresAt) - Date.now()) / 60_000;
     expect(minutes).toBeGreaterThan(14);
     expect(minutes).toBeLessThanOrEqual(15);
@@ -45,6 +45,9 @@ describe("POST /api/enrolment-codes", () => {
       .where(eq(enrolmentCodes.escrowId, body.escrowId));
     expect(row?.codeHash).toBe(await hashEnrolmentCode(code));
     expect(JSON.stringify(row)).not.toContain(code);
+
+    const [key] = await testDb().select().from(issuerKeys).where(eq(issuerKeys.id, issuerKeyId));
+    expect(key).toMatchObject({ wardId: body.wardId, electionDate: body.electionDate });
   });
 
   it("creates one issuer key per ward and date, shared by every observer there", async () => {

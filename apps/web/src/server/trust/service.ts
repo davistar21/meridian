@@ -199,7 +199,7 @@ export function hashEnrolmentCode(code: string): Promise<string> {
 export async function createEnrolmentCode(
   db: Db,
   input: { escrowId: string; wardId: string; electionDate: string },
-): Promise<{ code: string; expiresAt: string }> {
+): Promise<{ code: string; expiresAt: string; issuerKeyId: string }> {
   const [escrow] = await db
     .select({ id: escrowRecords.id })
     .from(escrowRecords)
@@ -208,7 +208,7 @@ export async function createEnrolmentCode(
   const [ward] = await db.select({ id: wards.id }).from(wards).where(eq(wards.id, input.wardId));
   if (!ward) throw notFound("Ward");
 
-  await getOrCreateIssuerKey(db, input.wardId, input.electionDate);
+  const issuerKey = await getOrCreateIssuerKey(db, input.wardId, input.electionDate);
 
   const code = newEnrolmentCode();
   const codeHash = await hashEnrolmentCode(code);
@@ -225,7 +225,7 @@ export async function createEnrolmentCode(
   if (issued.length === 0) {
     throw conflict("This observer already has a pseudonym for this ward and date");
   }
-  return { code, expiresAt: expiresAt.toISOString() };
+  return { code, expiresAt: expiresAt.toISOString(), issuerKeyId: issuerKey.id };
 }
 
 // ---------------------------------------------------------------------------

@@ -1,4 +1,6 @@
 import {
+  CreateEnrolmentCodeResponse,
+  IssuerKeyResponse,
   RedeemPseudonymResponse,
   b64urlDecode,
   b64urlEncode,
@@ -9,7 +11,7 @@ import {
 } from "@meridian/core";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
-import { enrolmentCodes, issuerKeys } from "@/server/db/schema";
+import { enrolmentCodes } from "@/server/db/schema";
 import { hashEnrolmentCode } from "@/server/trust/service";
 import { noParams, testDb } from "../../../../../test/helpers";
 import {
@@ -19,6 +21,7 @@ import {
   uniqueElectionDate,
 } from "../../../../../test/trust";
 import { POST as issueCode } from "../../enrolment-codes/route";
+import { GET as getIssuerKey } from "../../issuer-keys/[id]/route";
 import { POST } from "./route";
 
 let wardId: string;
@@ -33,13 +36,14 @@ async function deploy() {
     jsonRequest("accreditation_officer", "/api/enrolment-codes", "POST", body),
     noParams,
   );
-  const { code } = (await res.json()) as { code: string };
-  const [key] = await testDb()
-    .select()
-    .from(issuerKeys)
-    .where(eq(issuerKeys.wardId, wardId))
-    .then((rows) => rows.filter((r) => r.electionDate === body.electionDate));
-  return { ...body, code, issuerSpki: b64urlDecode(key!.publicKeySpki) };
+  const { code, issuerKeyId } = CreateEnrolmentCodeResponse.parse(await res.json());
+  // As the phone does: fetch the public key named in the QR, before redeeming.
+  const keyRes = await getIssuerKey(jsonRequest(null, `/api/issuer-keys/${issuerKeyId}`, "GET"), {
+    params: Promise.resolve({ id: issuerKeyId }),
+  });
+  const key = IssuerKeyResponse.parse(await keyRes.json());
+  expect(key).toMatchObject({ wardId: body.wardId, electionDate: body.electionDate });
+  return { ...body, code, issuerKeyId, issuerSpki: b64urlDecode(key.publicKeySpki) };
 }
 
 const redeem = (body: unknown) =>
@@ -54,7 +58,11 @@ describe("POST /api/pseudonyms/redeem", () => {
     const res = await redeem({ code: d.code, blindedMessage: b64urlEncode(blindedMessage) });
     expect(res.status).toBe(200);
     const out = RedeemPseudonymResponse.parse(await res.json());
-    expect(out).toMatchObject({ wardId: d.wardId, electionDate: d.electionDate });
+    expect(out).toMatchObject({
+      issuerKeyId: d.issuerKeyId,
+      wardId: d.wardId,
+      electionDate: d.electionDate,
+    });
 
     const signature = await finalize(
       pseudonym,

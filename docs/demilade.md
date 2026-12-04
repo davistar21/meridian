@@ -23,6 +23,29 @@ Read first: `docs/PRD.md` (§4 F3, §6 AI and detection), `packages/core/src/con
 
 Every endpoint below exists and returns **schema-valid fixture data** from `src/server/mocks/`, with the response header `x-meridian-mock: 1`. The dashboard gets built against these. Replace them one at a time; shape changes go into `packages/core` first.
 
+## PRD v0.4 changes (4 Dec): please read first
+
+The PRD now defines an incident as **one place + one type + one day** (PRD §4 F3, decisions 12–17). This changes some of what PR #8 shipped. Nothing you built is wasted: the lock, the transaction seam, the precision-by-role logic and the counts all stay.
+
+- [ ] **Clustering rule** (`server/incidents/cluster.ts`): match only when `placeId` and `type` are equal, on the same election day, and the incident is not closed. Remove `CLUSTER_RADIUS_M` and the ward/20-minute rule. Add tests:
+  - two polling units in one school stay apart;
+  - two types at one unit stay apart;
+  - the same unit and type later in the day joins.
+- [ ] **Places:** add `placeId` to `IncidentReportSnapshot`, `incidents` and `IncidentSummary`. A place is a polling unit (P0) or a ward, LGA or state collation centre (P1, seeded for the pilot state). `/api/geo` gains a place search by ward (name or INEC code) for the capture picker. Volunteers see the place name; only exact GPS stays role-gated.
+- [ ] **Type comes from the observer:** an incident's `type` is the reports' type (the analyst's correction once there is one), never the classifier's. The classifier result becomes a `hint`, shown only when it disagrees or the type is "other".
+- [ ] **Review contract:** replace `ReviewAction` with:
+  - `credible: boolean`;
+  - optional `type` (correction);
+  - `outcome`: `escalate | publish | legal | record | dismiss`;
+  - `escalatedTo` (free text) when the outcome is `escalate`;
+  - a `comment` required for `dismiss`.
+
+  Keep the observer's original type on each report.
+
+- [ ] **Queue order:** duress, then witness count (descending), then oldest first. Filters for place type and outcome.
+
+I'll draft the `packages/core` contract changes as a PR for you to review, so the shapes are agreed before you change the service.
+
 ## Work list
 
 ### 1. Staff auth (P0, done 1 Dec, PR #3)

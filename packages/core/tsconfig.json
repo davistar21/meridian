@@ -1,7 +1,10 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "noEmit": true
+    "noEmit": true,
+    // DOM types give us the browser's WebCrypto (crypto.subtle). No Node types on purpose:
+    // this package also runs on the observer's phone.
+    "lib": ["ES2023", "DOM"]
   },
   "include": ["src"]
 }

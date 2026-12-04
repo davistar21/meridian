@@ -69,6 +69,6 @@ export async function seededWardIds(): Promise<[string, string]> {
 
 /** A unique far-future election date, so tests never share issuer keys or codes. */
 export function uniqueElectionDate(): string {
-  const day = new Date(Date.UTC(2100, 0, 1) + Math.floor(Math.random() * 3_000_000) * 86_400_000);
+  const day = new Date(Date.UTC(2100, 0, 1) + Math.floor(Math.random() * 30_000) * 86_400_000);
   return day.toISOString().slice(0, 10);
 }

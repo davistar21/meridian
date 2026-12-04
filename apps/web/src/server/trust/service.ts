@@ -5,16 +5,17 @@ import {
   type Custodian,
   b64urlDecode,
   b64urlEncode,
+  blindSign,
   generateIssuerKey,
   sha256Hex,
   toArrayBuffer,
   utf8,
 } from "@meridian/core";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, gt, isNull } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { custodianKeys, enrolmentCodes, escrowRecords, issuerKeys, wards } from "../db/schema";
 import { ApiError, conflict, notFound } from "../http/errors";
-import { sealPrivateKey, vaultKey } from "./key-vault";
+import { openPrivateKey, sealPrivateKey, vaultKey } from "./key-vault";
 
 // ---------------------------------------------------------------------------
 // Custodian keys
@@ -121,6 +122,8 @@ export async function registerObserver(db: Db, escrow: EscrowInput): Promise<{ e
 // Issuer keys (one pseudonym-signing key per ward per election date)
 // ---------------------------------------------------------------------------
 
+export type TrustTx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
 export type IssuerKeyRow = typeof issuerKeys.$inferSelect;
 
 /** Return the ward's key for that date, creating it on first use. Safe under concurrent officers. */
@@ -153,7 +156,7 @@ export async function getOrCreateIssuerKey(
   return created;
 }
 
-async function findIssuerKey(db: Db, wardId: string, electionDate: string) {
+async function findIssuerKey(db: Db | TrustTx, wardId: string, electionDate: string) {
   const [row] = await db
     .select()
     .from(issuerKeys)
@@ -223,4 +226,67 @@ export async function createEnrolmentCode(
     throw conflict("This observer already has a pseudonym for this ward and date");
   }
   return { code, expiresAt: expiresAt.toISOString() };
+}
+
+// ---------------------------------------------------------------------------
+// Pseudonyms (blind signing)
+// ---------------------------------------------------------------------------
+
+const ISSUER_MODULUS_BYTES = 256; // 2048-bit issuer keys
+const INVALID_CODE = "This code is invalid, already used or expired";
+
+/**
+ * The observer's phone swaps an enrolment code for a blind signature on its
+ * pseudonym. The server never sees the pseudonym. One transaction: if signing
+ * fails, the code is not used up.
+ *
+ * Never log the code, the blinded message or the signature.
+ */
+export async function redeemPseudonym(
+  db: Db,
+  input: { code: string; blindedMessage: string },
+): Promise<{ blindSignature: string; issuerKeyId: string; wardId: string; electionDate: string }> {
+  const blinded = b64urlDecode(input.blindedMessage);
+  if (blinded.length !== ISSUER_MODULUS_BYTES) {
+    throw new ApiError("bad_request", `blindedMessage must be ${ISSUER_MODULUS_BYTES} bytes`);
+  }
+  const codeHash = await hashEnrolmentCode(input.code);
+
+  return db.transaction(async (tx) => {
+    const [code] = await tx
+      .update(enrolmentCodes)
+      .set({ redeemedAt: new Date() })
+      .where(
+        and(
+          eq(enrolmentCodes.codeHash, codeHash),
+          isNull(enrolmentCodes.redeemedAt),
+          gt(enrolmentCodes.expiresAt, new Date()),
+        ),
+      )
+      .returning({ wardId: enrolmentCodes.wardId, electionDate: enrolmentCodes.electionDate });
+    // Same answer for unknown, used and expired codes: a guesser learns nothing.
+    if (!code) throw new ApiError("forbidden", INVALID_CODE);
+
+    const key = await findIssuerKey(tx, code.wardId, code.electionDate);
+    if (!key) throw new Error("issuer key missing for an issued code");
+
+    const privateKey = await openPrivateKey(vaultKey(), key.id, {
+      ciphertext: key.privateKeyCiphertext,
+      iv: key.privateKeyIv,
+    });
+    let signature: Uint8Array;
+    try {
+      signature = await blindSign(privateKey, blinded);
+    } catch {
+      throw new ApiError("bad_request", "blindedMessage could not be signed");
+    } finally {
+      privateKey.fill(0);
+    }
+    return {
+      blindSignature: b64urlEncode(signature),
+      issuerKeyId: key.id,
+      wardId: code.wardId,
+      electionDate: code.electionDate,
+    };
+  });
 }

@@ -26,6 +26,17 @@ Changes to anything under `crypto/` or `trust/` need Demilade's review as well a
 
 The frontend now mocks your endpoints itself (see `docs/frontend.md`), so skip fixture endpoints and go straight to the real ones below. Never change a response shape without updating `packages/core` first and telling the frontend.
 
+## PRD v0.4 changes (4 Dec): please read first
+
+Every report now names **one place** (a polling unit or collation centre) and **one incident type**, chosen by the observer (PRD §4 F2–F3).
+
+- [ ] **Manifest:** `placeId` and `observerType` go inside the signed manifest, so neither can be changed after capture without breaking the signature. `observerType` becomes required ("other" plus a note is allowed).
+- [ ] **Ingest:** reject a report whose place is not inside the pseudonym's ward (reason `place_outside_ward`). Pass `placeId` and the type to `assignReportToIncidentInTx`.
+- [ ] **Pseudonyms stay per ward per day.** No change to your blind-signing design. Per-unit pseudonyms would shrink each observer's anonymity set to one or two people.
+- [ ] **Duress:** the flag carries the ward and last place only, never anything that links to escrow.
+
+**Status 4 Dec: nothing from this list is on GitHub yet.** Demilade is blocked on `recordAccess()`, and the capture screen is blocked on the crypto helpers. Small PRs today beat one large one on the 6th.
+
 ## Work list
 
 ### 1. Crypto helpers in `packages/core/src/crypto` (P0, by 3 Dec)

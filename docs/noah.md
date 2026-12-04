@@ -32,22 +32,22 @@ The frontend now mocks your endpoints itself (see `docs/frontend.md`), so skip f
 
 The frontend's capture screen and the officer's enrolment screen call these directly, so they must run in the **browser** (WebCrypto only, no Node APIs) as well as on the server.
 
-- [ ] `canonicalJson(value)`: RFC 8785 (JCS). Test against the RFC's published examples.
-- [ ] `chainStep(prev, mediaSha256, sensorDigest)` and `verifyChain(chunks)`, starting from 32 zero bytes (see `ChunkEntry` in contracts).
-- [ ] `sha256Hex(bytes)`, base64url encode/decode.
-- [ ] `generateDeviceKey()` (ECDSA P-256, **non-extractable**), `exportPublicJwk`, `signManifest(key, manifest)`, `verifyManifest(signed)`.
-- [ ] Blind RSA (RFC 9474) client side: `blind(message, issuerPublicKey)`, `finalize(...)`; server side: `blindSign`, `verify`. Pick a maintained library (e.g. Cloudflare's `@cloudflare/blindrsa-ts`); check it's still maintained and record the choice in an ADR.
-- [ ] Escrow (officer's browser): `sealIdentity(identityJson, custodianPublicKeys)` → AES-256-GCM ciphertext + 2-of-3 Shamir shares, each encrypted to its custodian. And `unsealIdentity(ciphertext, twoDecryptedShares)` for the CLI.
-- [ ] Every function has unit tests, including tampering tests (flip one byte → verification fails).
+- [x] `canonicalJson(value)`: RFC 8785 (JCS). Test against the RFC's published examples.
+- [x] `chainStep(prev, mediaSha256, sensorDigest)` and `verifyChain(chunks)`, starting from 32 zero bytes (see `ChunkEntry` in contracts).
+- [x] `sha256Hex(bytes)`, base64url encode/decode.
+- [x] `generateDeviceKey()` (ECDSA P-256, **non-extractable**), `exportPublicJwk`, `signManifest(key, manifest)`, `verifyManifest(signed)`.
+- [x] Blind RSA (RFC 9474) client side: `blind(message, issuerPublicKey)`, `finalize(...)`; server side: `blindSign`, `verify`. Pick a maintained library (e.g. Cloudflare's `@cloudflare/blindrsa-ts`); check it's still maintained and record the choice in an ADR.
+- [x] Escrow (officer's browser): `sealIdentity(identityJson, custodianPublicKeys)` → AES-256-GCM ciphertext + 2-of-3 Shamir shares, each encrypted to its custodian. And `unsealIdentity(ciphertext, twoDecryptedShares)` for the CLI.
+- [x] Every function has unit tests, including tampering tests (flip one byte → verification fails).
 
 ### 2. Accreditation and pseudonyms (P0, by 4 Dec)
 
-- [ ] Tables: `escrow_records`, `custodian_keys`, `issuer_keys` (one RSA key pair per ward per election date; private key encrypted at rest with a key from env), `enrolment_codes` (single use, expiring, **unique on escrow + ward + date**).
-- [ ] `POST /api/observers` (accreditation_officer): store the sealed record, return `escrowId`. Server never sees plaintext.
-- [ ] `POST /api/enrolment-codes` (accreditation_officer): refuse a second code for the same observer, ward and date (409).
-- [ ] `POST /api/pseudonyms/redeem` (no session): consume the code, blind-sign. Never log the blinded message.
-- [ ] `GET /api/issuer-keys/:id` (public).
-- [ ] Custodian key registration (admin): register the three custodians' public keys.
+- [x] Tables: `escrow_records`, `custodian_keys`, `issuer_keys` (one RSA key pair per ward per election date; private key encrypted at rest with a key from env), `enrolment_codes` (single use, expiring, **unique on escrow + ward + date**).
+- [x] `POST /api/observers` (accreditation_officer): store the sealed record, return `escrowId`. Server never sees plaintext.
+- [x] `POST /api/enrolment-codes` (accreditation_officer): refuse a second code for the same observer, ward and date (409).
+- [x] `POST /api/pseudonyms/redeem` (no session): consume the code, blind-sign. Never log the blinded message.
+- [x] `GET /api/issuer-keys/:id` (public).
+- [x] Custodian key registration (admin): register the three custodians' public keys.
 
 ### 3. Ingest (P0, by 5 Dec)
 
@@ -138,9 +138,9 @@ clustering policy are in `docs/demilade.md`.
 
 ### 4. Custody log (P0, by 5 Dec)
 
-- [ ] Append-only table where each entry has `prev_hash` and `hash = SHA256(prev_hash ‖ JCS(entry))`; a DB trigger or revoked UPDATE/DELETE permissions stop edits.
-- [ ] `recordAccess(db, { actorUserId, action, subject })`: Demilade calls this whenever someone views a precise location or media. Expose it early (by 3 Dec) even if storage is simple, so he isn't blocked.
-- [ ] `verifyCustodyLog()` plus a test that tampering breaks it.
+- [x] Append-only table where each entry has `prev_hash` and `hash = SHA256(prev_hash ‖ JCS(entry))`; a DB trigger or revoked UPDATE/DELETE permissions stop edits.
+- [x] `recordAccess(db, { actorUserId, action, subject })`: Demilade calls this whenever someone views a precise location or media. Expose it early (by 3 Dec) even if storage is simple, so he isn't blocked.
+- [x] `verifyCustodyLog()` plus a test that tampering breaks it.
 
 ### 5. Evidence packs (P0, by 6 Dec)
 

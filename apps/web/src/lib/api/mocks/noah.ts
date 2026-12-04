@@ -32,7 +32,7 @@ export function registerObserver() {
 }
 
 export function createEnrolmentCode(_req: Req<typeof CreateEnrolmentCodeRequest>) {
-  return { code: "K7Q-4MXD-29", expiresAt: inMinutes(15) };
+  return { code: "K7Q4-MXD2-9ABC", expiresAt: inMinutes(15), issuerKeyId: DEMO_ISSUER_KEY };
 }
 
 export function redeemPseudonym(_req: Req<typeof RedeemPseudonymRequest>) {

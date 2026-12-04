@@ -39,6 +39,11 @@ export const CreateEnrolmentCodeRequest = z.object({
 export const CreateEnrolmentCodeResponse = z.object({
   code: z.string(), // short, single-use; shown as QR to the observer
   expiresAt: IsoDateTime,
+  /**
+   * The ward's issuer key. Put it in the QR with the code: the phone must fetch
+   * this public key and blind its pseudonym with it BEFORE redeeming.
+   */
+  issuerKeyId: z.string(),
 });
 
 /**
@@ -76,3 +81,26 @@ export const PseudonymCredential = z.object({
   electionDate: ElectionDate,
 });
 export type PseudonymCredential = z.infer<typeof PseudonymCredential>;
+
+/**
+ * Custodian (escrow keyholder) public keys. Each custodian makes an RSA-OAEP
+ * SHA-256 key pair (3072-bit) offline and keeps the private half; an admin
+ * uploads only the public half. Registering a new key for a custodian retires
+ * their old one. The officer's browser fetches the current three to seal identities.
+ *
+ * POST /api/custodian-keys   (role: admin)
+ * GET  /api/custodian-keys   (roles: accreditation_officer, admin)
+ */
+export const CustodianKey = z.object({
+  custodian: Custodian,
+  custodianKeyId: z.string(),
+  publicKeySpki: Base64Url,
+});
+export type CustodianKey = z.infer<typeof CustodianKey>;
+
+export const RegisterCustodianKeyRequest = z.object({
+  custodian: Custodian,
+  publicKeySpki: Base64Url,
+});
+export const RegisterCustodianKeyResponse = CustodianKey;
+export const ListCustodianKeysResponse = z.object({ items: z.array(CustodianKey) });

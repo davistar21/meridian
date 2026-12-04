@@ -1,4 +1,6 @@
 import "server-only";
+import { recordAccess } from "../custody/service";
+import { getDb } from "../db/client";
 
 /** No locations, media keys, pseudonyms or other PII in the custody event. */
 export interface IncidentAccessEvent {
@@ -8,14 +10,14 @@ export interface IncidentAccessEvent {
 }
 
 /**
- * CUSTODY SEAM. Every precise incident location and every media URL is a
- * privileged view, so the call sites are correct before Noah's append-only
- * `recordAccess()` lands (docs/noah.md, due 3 Dec). Until then this is a
- * deliberate no-op rather than a second ad-hoc audit trail.
- *
- * TODO(custody): replace the body with Noah's recordAccess() and remove this
- * note. Tracked in docs/demilade.md.
+ * Every precise incident location and every media URL is a privileged view,
+ * so each one is written to the append-only custody log.
  */
 export async function recordIncidentAccess(event: IncidentAccessEvent): Promise<void> {
-  void event;
+  const { incidentId, reportId } = event.subject;
+  await recordAccess(getDb(), {
+    actorUserId: event.actorUserId,
+    action: event.action,
+    subject: reportId === undefined ? { incidentId } : { incidentId, reportId },
+  });
 }

@@ -38,7 +38,7 @@ The dev cookie in `server/auth/session.ts` is a placeholder. Replace it behind t
 ### 2. User admin (P0, done 1 Dec, PR #4; audit hook waits on Noah)
 
 - [x] `GET/POST /api/users`, `PATCH /api/users/:id` (role change, disable), admin only.
-- [ ] Every change writes to Noah's custody log via `recordAccess()`. **Blocked:** the seam is `server/auth/audit.ts`; swap its no-op body for Noah's `recordAccess()` when it lands (due 3 Dec). Self-disable, self-demote and last-admin guards plus immediate session revocation are already in place.
+- [x] Every change writes to Noah's custody log via `recordAccess()` (wired in `server/auth/audit.ts`). Self-disable, self-demote and last-admin guards plus immediate session revocation are already in place.
 
 ### 3. Geography (P0, done 28 Nov, PR #1)
 
@@ -55,7 +55,7 @@ The dev cookie in `server/auth/session.ts` is a placeholder. Replace it behind t
 - [x] Media URLs: short-lived BlobStore download URLs only for `vetted_analyst` and `legal`; each signed URL is passed to the same custody seam. A storage outage returns `null` rather than hiding the incident.
 - [x] `POST /api/incidents/:id/reviews`: confirm, correct (type required), escalate, dismiss, persisted with the update.
 - [x] Duress: reports with `duress: true` raise the visible `duress` flag on the incident.
-- [ ] Wire the custody seam to Noah's real `recordAccess()` when it lands (tracked in Handoffs).
+- [x] Wire the custody seam to Noah's real `recordAccess()` (done in `server/incidents/audit.ts`).
 - [ ] `analyse_report` write-back into `incident_reports` once Noah's report/analysis shape is fixed (next section).
 
 ### 5. Analysis worker (P0, by 6 Dec; `verify_media` done in PR #5)

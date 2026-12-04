@@ -18,10 +18,19 @@ const EnvSchema = z
     BLOB_CONTAINER: z.string().min(3).default("evidence"),
     CLASSIFIER_PROVIDER: z.enum(["mock", "claude"]).default("mock"),
     AUTH_DEV_LOGIN: booleanString,
+    /** 32 bytes, base64url. Encrypts issuer (pseudonym-signing) private keys at rest. */
+    ISSUER_KEY_ENC_KEY: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{43}$/, "must be 32 bytes as unpadded base64url")
+      .optional(),
   })
   .refine((e) => !(e.NODE_ENV === "production" && e.AUTH_DEV_LOGIN), {
     message: "AUTH_DEV_LOGIN must be false in production",
     path: ["AUTH_DEV_LOGIN"],
+  })
+  .refine((e) => e.NODE_ENV !== "production" || e.ISSUER_KEY_ENC_KEY !== undefined, {
+    message: "ISSUER_KEY_ENC_KEY is required in production",
+    path: ["ISSUER_KEY_ENC_KEY"],
   });
 
 export type Env = z.infer<typeof EnvSchema>;

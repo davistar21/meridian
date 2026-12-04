@@ -1,6 +1,12 @@
-import { type Custodian, b64urlEncode, generateCustodianKey } from "@meridian/core";
-import { requestAs } from "./helpers";
-import type { Role } from "@meridian/core";
+import {
+  type Custodian,
+  type Role,
+  b64urlDecode,
+  b64urlEncode,
+  generateCustodianKey,
+} from "@meridian/core";
+import { registerCustodianKey } from "../src/server/trust/service";
+import { requestAs, testDb } from "./helpers";
 
 export interface TestCustodian {
   custodian: Custodian;
@@ -29,4 +35,18 @@ export function jsonRequest(role: Role | null, url: string, method: string, body
     headers: { "content-type": "application/json" },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
+}
+
+/** Register the custodians' keys and return them as `sealIdentity` expects. */
+export async function registerCustodians(custodians: TestCustodian[]) {
+  return Promise.all(
+    custodians.map(async (c) => {
+      const key = await registerCustodianKey(testDb(), c);
+      return {
+        custodian: c.custodian,
+        custodianKeyId: key.custodianKeyId,
+        publicKeySpki: b64urlDecode(c.publicKeySpki),
+      };
+    }),
+  );
 }

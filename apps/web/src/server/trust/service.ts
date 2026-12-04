@@ -8,7 +8,7 @@ import {
 } from "@meridian/core";
 import { and, eq, isNull } from "drizzle-orm";
 import type { Db } from "../db/client";
-import { custodianKeys } from "../db/schema";
+import { custodianKeys, escrowRecords } from "../db/schema";
 import { ApiError } from "../http/errors";
 
 // ---------------------------------------------------------------------------
@@ -67,4 +67,47 @@ async function assertCustodianPublicKey(spki: string): Promise<void> {
       `Custodian keys must be at least ${CUSTODIAN_MODULUS_BITS}-bit`,
     );
   }
+}
+
+// ---------------------------------------------------------------------------
+// Observers (identity escrow)
+// ---------------------------------------------------------------------------
+
+export interface EscrowInput {
+  schemeVersion: 1;
+  ciphertext: string;
+  iv: string;
+  shares: { custodian: Custodian; custodianKeyId: string; encryptedShare: string }[];
+}
+
+/**
+ * Store a sealed identity sealed in the officer's browser. The server can't
+ * open it; it only checks the three shares are sealed to the current A, B and
+ * C keys, so the record can actually be unsealed later.
+ */
+export async function registerObserver(db: Db, escrow: EscrowInput): Promise<{ escrowId: string }> {
+  const current = new Map(
+    (await listCustodianKeys(db)).map((k) => [k.custodian, k.custodianKeyId]),
+  );
+  const custodians = escrow.shares.map((s) => s.custodian).sort();
+  const sealedToCurrentKeys =
+    custodians.join() === "A,B,C" &&
+    escrow.shares.every((s) => current.get(s.custodian) === s.custodianKeyId);
+  if (!sealedToCurrentKeys) {
+    throw new ApiError(
+      "bad_request",
+      "Escrow must be sealed to the current keys of custodians A, B and C",
+    );
+  }
+  const [row] = await db
+    .insert(escrowRecords)
+    .values({
+      schemeVersion: escrow.schemeVersion,
+      ciphertext: escrow.ciphertext,
+      iv: escrow.iv,
+      shares: escrow.shares,
+    })
+    .returning({ id: escrowRecords.id });
+  if (!row) throw new Error("escrow insert failed");
+  return { escrowId: row.id };
 }

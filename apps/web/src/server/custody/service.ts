@@ -1,6 +1,6 @@
 import "server-only";
 import { canonicalJson, sha256Hex, utf8 } from "@meridian/core";
-import { desc, sql } from "drizzle-orm";
+import { asc, desc, sql } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { custodyLog } from "../db/schema";
 
@@ -51,4 +51,29 @@ export async function entryHash(
 ): Promise<string> {
   const { at, actorUserId, action, subject } = entry;
   return sha256Hex(utf8(prevHash + canonicalJson({ at, actorUserId, action, subject })));
+}
+
+export type CustodyVerification =
+  | { ok: true; entries: number; head: string }
+  | { ok: false; failedSeq: number; reason: "broken_link" | "hash_mismatch" };
+
+/**
+ * Walk the whole log in order and recompute every hash. Reports the first row
+ * whose link to the previous row, or whose own content, doesn't match.
+ */
+export async function verifyCustodyLog(db: Db): Promise<CustodyVerification> {
+  const rows = await db.select().from(custodyLog).orderBy(asc(custodyLog.seq));
+  let prev = GENESIS_HASH;
+  for (const row of rows) {
+    if (row.prevHash !== prev) return { ok: false, failedSeq: row.seq, reason: "broken_link" };
+    const expected = await entryHash(prev, {
+      at: row.at.toISOString(),
+      actorUserId: row.actorUserId,
+      action: row.action as CustodyAction,
+      subject: row.subject as CustodySubject,
+    });
+    if (row.hash !== expected) return { ok: false, failedSeq: row.seq, reason: "hash_mismatch" };
+    prev = row.hash;
+  }
+  return { ok: true, entries: rows.length, head: prev };
 }

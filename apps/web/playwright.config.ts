@@ -36,6 +36,9 @@ export default defineConfig({
       ENABLE_UI_PREVIEW: "true",
       NEXT_PUBLIC_API_MOCKS: process.env.E2E_API_MOCKS ?? "all",
       ALLOW_MOCKS_IN_PRODUCTION: "true",
+      // .env.local turns dev login on, which a production server refuses to
+      // start with. Tests never use it, so the build always runs without it.
+      AUTH_DEV_LOGIN: "false",
     },
   },
 });

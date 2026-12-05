@@ -2,7 +2,7 @@
 
 import { LoginRequest } from "@meridian/core";
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Banner } from "@/components/meridian";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -14,6 +14,7 @@ import { ApiRequestError } from "@/lib/api/client";
 import { getMessages } from "@/messages";
 
 const t = getMessages().signIn;
+const noopSubscribe = () => () => {};
 
 type FieldName = "email" | "password" | "totp";
 type FieldErrors = Partial<Record<FieldName, string>>;
@@ -46,6 +47,13 @@ export function SignInForm({ showMockHint = false }: { showMockHint?: boolean })
   const [errors, setErrors] = useState<FieldErrors>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  // False in the server HTML and until React hydrates. Until then the button
+  // stays disabled, so the browser can never fall back to a native submit.
+  const ready = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -85,7 +93,16 @@ export function SignInForm({ showMockHint = false }: { showMockHint?: boolean })
   }
 
   return (
-    <form ref={formRef} onSubmit={onSubmit} noValidate aria-busy={pending}>
+    // method="post": if a native submit ever happens, credentials go in a
+    // body, never in the URL (history, logs, Referer).
+    <form
+      ref={formRef}
+      method="post"
+      onSubmit={onSubmit}
+      noValidate
+      aria-busy={pending}
+      data-ready={ready || undefined}
+    >
       <FieldGroup>
         {failure && <Banner tone="error">{failure}</Banner>}
         {showMockHint && <Banner tone="mock">{t.mockHint}</Banner>}
@@ -148,7 +165,7 @@ export function SignInForm({ showMockHint = false }: { showMockHint?: boolean })
           {errors.totp && <FieldError>{errors.totp}</FieldError>}
         </Field>
 
-        <Button type="submit" size="lg" disabled={pending} className="w-full">
+        <Button type="submit" size="lg" disabled={pending || !ready} className="w-full">
           {pending && <Spinner />}
           {pending ? t.submitting : t.submit}
         </Button>

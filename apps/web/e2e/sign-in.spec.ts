@@ -17,6 +17,7 @@ test("the situation room sends signed-out visitors to sign in", async ({ page })
 
 test("a wrong code shows one vague error and clears the code", async ({ page }) => {
   await page.goto("/sign-in");
+  await expect(page.locator("form[data-ready]")).toBeVisible();
   await page.getByLabel("Work email").fill(GOOD.email);
   await page.getByLabel("Password").fill(GOOD.password);
   await page.getByLabel("Authenticator code").fill("000000");
@@ -30,6 +31,7 @@ test("a wrong code shows one vague error and clears the code", async ({ page }) 
 
 test("signs in when the sixth digit is typed, then signs out", async ({ page }) => {
   await page.goto("/sign-in");
+  await expect(page.locator("form[data-ready]")).toBeVisible();
   await page.getByLabel("Work email").fill(GOOD.email);
   await page.getByLabel("Password").fill(GOOD.password);
   await page.getByLabel("Authenticator code").fill(GOOD.code);
@@ -46,6 +48,7 @@ test("signs in when the sixth digit is typed, then signs out", async ({ page }) 
 
 test("empty fields are explained next to each field", async ({ page }) => {
   await page.goto("/sign-in");
+  await expect(page.locator("form[data-ready]")).toBeVisible();
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByText("Enter your work email.")).toBeVisible();
   await expect(page.getByText("Enter your password.")).toBeVisible();
@@ -62,6 +65,7 @@ test("sign-in has no CSP violations or detectable accessibility problems", async
   page.on("pageerror", (err) => problems.push(err.message));
 
   await page.goto("/sign-in");
+  await expect(page.locator("form[data-ready]")).toBeVisible();
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByText("Enter all six digits.")).toBeVisible();
 

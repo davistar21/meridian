@@ -98,11 +98,21 @@ Goal: everything later stages build on, so each screen afterwards is mostly asse
 
 If the day runs short, cut: the map (the list is enough for the demo), the access log, and the session-timeout warning (expiry still works server-side).
 
-- [ ] **Sign in** (real): email, password, TOTP step; error messages from the envelope; redirect by role.
-- [ ] **Session handling:** `useSession()` from `/api/auth/me`, idle-timeout warning, sign out.
-- [ ] **Incidents** (real backend, seeded demo data): table with filters (status, type, LGA, since), "flagged first" and duress pinned to the top, cursor pagination, refresh every 15 s with a visible "updated 10:44" (no websockets needed).
-- [ ] **Map:** our own ward polygons and incident markers drawn with SVG from the geo API; colour + shape by status, keyboard focusable markers, list ↔ map selection kept in sync.
-- [ ] **Incident detail** (real backend, seeded demo data): report tabs, media player using short-lived download URLs, chunk timeline, liveness signals, AI suggestion labelled decision support, provenance, review form (confirm, correct with type, escalate, dismiss), history. Exact location only when the API returns it, with "this view is logged".
+PRD v0.4 (4 Dec) reshapes this stage: an incident is one place + one type + one day, and a review is three questions with one outcome. Build to v0.4, not to the 3 Dec shapes.
+
+- [x] **Sign in** (real, PR #9): email, password and code in one step; our own error copy; server-side guard on every page.
+- [ ] **Session handling:** idle-timeout warning (sign out is done).
+- [ ] **Incident queue** (real backend): one row per incident showing place name and INEC code, type, witness count, check results and time. Order: duress, then witnesses, then oldest. Filters: state, LGA, ward, place type, incident type, outcome. Refresh every 15 s with a visible "updated 10:44".
+- [ ] **Map (2D):** markers per place, not per ward. Colour + shape by status, keyboard-focusable markers, list ↔ map selection kept in sync.
+- [ ] **Review screen** (real backend):
+  - the media, and the checks in plain words (signed, live capture, on election day, GPS distance to the place, independent witnesses);
+  - the observer's type, with a classifier hint only when it disagrees;
+  - the three questions: credible?, type (keep or correct)?, one outcome (escalate with "escalated to", publish, send to legal, record only, dismiss with reason);
+  - history.
+
+  Exact location only when the API returns it, with "this view is logged".
+
+- [ ] **3D overview** (P1, fine-tuning week if needed): incident counts per place as columns over the state. Pick a WebGL map library that runs under our CSP (no `unsafe-eval`; worker from our own origin).
 - [ ] **Users and roles** (real): list, invite, change role, disable, with confirmation dialogs.
 - [ ] **Access log** (our mock until Noah).
 - [ ] States for every screen: loading skeleton, empty, error with retry, offline banner.
@@ -134,7 +144,11 @@ The temporary implementation does real SHA-256 chaining and real ECDSA signing w
 - [ ] **Enrol** (our mock): scan the QR with the browser's `BarcodeDetector` (Android Chrome), typed-code fallback, stores the credential encrypted.
 - [ ] **Home:** ward and day, nearest polling unit (real `/api/geo/locate`), record and photo buttons, outbox summary, offline banner.
 - [ ] **Live capture:** `getUserMedia` (rear camera, 480p), `MediaRecorder` with 2 s chunks, each chunk hashed into the chain as it arrives (in a Web Worker so recording never stutters), motion and GPS sampled alongside, sealed-chunk progress bar, dim-screen button. Photo mode = one chunk plus a 1 s motion burst.
-- [ ] **Describe and send:** incident type, note, optional voice note; sign the manifest; queue.
+- [ ] **Describe and send:**
+  - **place**: deployed polling unit preselected; search other units and collation centres in the ward by name or INEC code;
+  - **incident type** from the INEC-mapped checklist (required; "Other" needs a note);
+  - note and optional voice note;
+  - sign the manifest (place and type inside it), then queue.
 - [ ] **Outbox** (our mock for uploads and reports): encrypted IndexedDB queue, resumable uploads, Background Sync on Android, manual retry, statuses waiting → uploading → sent / rejected with reason; wipe on confirmed receipt.
 - [ ] **Duress decoy:** duress PIN opens the working calculator; uploads continue while the app is open; optional silent flag on the next report.
 - [ ] **PWA:** manifest with neutral name "Notes" and plain icon, Serwist service worker scoped to `/capture`, static assets only.

@@ -1,7 +1,7 @@
 export interface CspOptions {
   nonce: string;
   isDev: boolean;
-  /** Origin phones upload evidence to (Azure Blob / Azurite). Empty if unset. */
+  /** Blob storage origin: phones upload evidence there, staff view it from there. Empty if unset. */
   blobOrigin?: string | undefined;
 }
 
@@ -16,13 +16,15 @@ export interface CspOptions {
  */
 export function buildCsp({ nonce, isDev, blobOrigin }: CspOptions): string {
   const connect = ["'self'", blobOrigin].filter(Boolean).join(" ");
+  // Evidence media is served from blob storage by short-lived signed URLs.
+  const blob = blobOrigin ? ` ${blobOrigin}` : "";
   const directives = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
     `style-src-elem 'self' ${isDev ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
     "style-src-attr 'unsafe-inline'",
-    "img-src 'self' blob: data:",
-    "media-src 'self' blob:",
+    `img-src 'self' blob: data:${blob}`,
+    `media-src 'self' blob:${blob}`,
     "font-src 'self'",
     `connect-src ${connect}`,
     "worker-src 'self' blob:",

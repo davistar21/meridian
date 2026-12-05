@@ -1,4 +1,4 @@
-import type { LoginRequest, StaffUser } from "@meridian/core";
+import { Role, type LoginRequest, type StaffUser } from "@meridian/core";
 import type { z } from "zod";
 import { ApiRequestError } from "../client";
 
@@ -27,6 +27,17 @@ export const MOCK_STAFF: StaffUser = {
   createdAt: "2026-11-28T09:00:00.000Z",
   disabledAt: null,
 };
+
+/**
+ * The mock signed-in user. Sign-in sets the cookie to "1" (the admin); tests
+ * can set it to a role name, e.g. "vetted_analyst", to act as that role.
+ */
+export function mockStaffFor(cookieValue: string | undefined): StaffUser | null {
+  if (cookieValue === undefined) return null;
+  const role = Role.safeParse(cookieValue);
+  if (!role.success) return MOCK_STAFF;
+  return { ...MOCK_STAFF, role: role.data, displayName: `Demo ${role.data.replace(/_/g, " ")}` };
+}
 
 export function mockLogin(body: z.input<typeof LoginRequest>) {
   const ok =

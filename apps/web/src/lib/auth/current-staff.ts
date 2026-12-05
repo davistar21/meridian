@@ -2,7 +2,7 @@ import type { StaffUser } from "@meridian/core";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { isMocked } from "@/lib/api/mode";
-import { MOCK_SESSION_COOKIE, MOCK_STAFF } from "@/lib/api/mocks/auth";
+import { MOCK_SESSION_COOKIE, mockStaffFor } from "@/lib/api/mocks/auth";
 
 /**
  * The signed-in staff member for a server component, or null. Validates the
@@ -12,7 +12,7 @@ import { MOCK_SESSION_COOKIE, MOCK_STAFF } from "@/lib/api/mocks/auth";
  */
 export async function getCurrentStaff(): Promise<StaffUser | null> {
   if (isMocked("auth.me")) {
-    return (await cookies()).has(MOCK_SESSION_COOKIE) ? MOCK_STAFF : null;
+    return mockStaffFor((await cookies()).get(MOCK_SESSION_COOKIE)?.value);
   }
 
   const cookie = (await headers()).get("cookie");

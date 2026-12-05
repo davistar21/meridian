@@ -10,6 +10,8 @@ import {
   LoginRequest,
   PRECISE_LOCATION_ROLES,
   Place,
+  AnalyseReportJob,
+  AnalyseReportResult,
   ReviewIncidentRequest,
   ReviewOutcome,
   SearchPlacesQuery,
@@ -360,5 +362,124 @@ describe("VerifyMediaResult", () => {
     });
     expect(parsed.ok).toBe(false);
     expect(parsed.reason).toContain("mismatch");
+  });
+});
+
+describe("AnalyseReportJob", () => {
+  const job = {
+    reportId: "00000000-0000-4000-8000-000000000001",
+    captureType: "photo",
+    media: { blobKey: "evidence/r1", mimeType: "image/jpeg" },
+    observerType: "vote_buying",
+    context: {
+      distanceToWardM: 120,
+      capturedAt: "2027-01-16T10:00:00+00:00",
+      electionWindow: {
+        start: "2027-01-16T07:00:00+00:00",
+        end: "2027-01-16T18:00:00+00:00",
+      },
+      clockJumpMs: 100,
+    },
+  } as const;
+
+  it("accepts a job without content or keyframes", () => {
+    expect(AnalyseReportJob.safeParse(job).success).toBe(true);
+  });
+
+  it("accepts note, transcript, voice note and keyframe keys", () => {
+    expect(
+      AnalyseReportJob.safeParse({
+        ...job,
+        note: "They bribed voters.",
+        transcript: "A voice describes cash changing hands.",
+        voiceNote: { blobKey: "evidence/v1", mimeType: "audio/webm" },
+        keyframeBlobKeys: ["evidence/k1"],
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects exact location and pseudonym fields", () => {
+    expect(AnalyseReportJob.safeParse({ ...job, location: { lat: 6.5, lng: 3.3 } }).success).toBe(
+      false,
+    );
+    expect(AnalyseReportJob.safeParse({ ...job, pseudonymHash: hex("a") }).success).toBe(false);
+  });
+
+  it("rejects exact GPS inside the context block", () => {
+    expect(
+      AnalyseReportJob.safeParse({
+        ...job,
+        context: { ...job.context, lat: 6.5, lng: 3.3 },
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejects a negative distance and an unknown observer type", () => {
+    expect(
+      AnalyseReportJob.safeParse({
+        ...job,
+        context: { ...job.context, distanceToWardM: -1 },
+      }).success,
+    ).toBe(false);
+    expect(AnalyseReportJob.safeParse({ ...job, observerType: "invented" }).success).toBe(false);
+  });
+
+  it("rejects an election window that ends before it starts", () => {
+    expect(
+      AnalyseReportJob.safeParse({
+        ...job,
+        context: {
+          ...job.context,
+          electionWindow: {
+            start: "2027-01-16T18:00:00+00:00",
+            end: "2027-01-16T07:00:00+00:00",
+          },
+        },
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("AnalyseReportResult", () => {
+  it("parses the worker result without transcript text", () => {
+    const result = {
+      liveness: {
+        verdict: "pass",
+        signals: [
+          {
+            name: "context",
+            verdict: "pass",
+            score: 1,
+            detail: "Capture is inside the ward and election window.",
+          },
+        ],
+      },
+      classifier: {
+        provider: "mock",
+        type: "vote_buying",
+        confidence: 0.6,
+        reason: "Mock classifier used the observer category.",
+      },
+      transcribed: true,
+      writtenBack: true,
+    };
+    expect(AnalyseReportResult.parse(result)).toEqual(result);
+  });
+
+  it("rejects transcript text in the result", () => {
+    expect(
+      AnalyseReportResult.safeParse({
+        liveness: { verdict: "inconclusive", signals: [] },
+        classifier: {
+          provider: "mock",
+          type: "other",
+          confidence: 0.2,
+          reason: "No signal.",
+        },
+        transcribed: true,
+        writtenBack: true,
+        transcript: "sensitive text",
+      }).success,
+    ).toBe(false);
   });
 });

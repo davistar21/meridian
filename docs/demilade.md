@@ -56,17 +56,19 @@ The dev cookie in `server/auth/session.ts` is a placeholder. Replace it behind t
 - [x] `POST /api/incidents/:id/reviews`: confirm, correct (type required), escalate, dismiss, persisted with the update.
 - [x] Duress: reports with `duress: true` raise the visible `duress` flag on the incident.
 - [ ] Wire the custody seam to Noah's real `recordAccess()` when it lands (tracked in Handoffs).
-- [ ] `analyse_report` write-back into `incident_reports` once Noah's report/analysis shape is fixed (next section).
+- [x] `analyse_report` writes `liveness` and `classifier` into `incident_reports` by `report_id`. A missing row means ingest has not clustered the report yet, so the job retries rather than dropping the result.
 
 ### 5. Analysis worker (P0, by 6 Dec; `verify_media` done in PR #5)
 
 Handlers in `workers/analysis/src/meridian_worker/handlers/`:
 
 - [x] `verify_media`: download the blob, check its SHA-256 and size against the manifest, and recompute chunk hashes where possible. Noah's ingest depends on this result. The payload is the strict, PII-free `VerifyMediaJob` contract; permanent mismatches return `ok: false` so the job completes, while transient storage errors retry.
-- [ ] `analyse_report`: run the three steps below and write `liveness` and `classifier` results back.
-- [ ] **Liveness** (no AI, no cost): optical flow vs gyroscope correlation; FFT screen-artefact check (Moiré, banding); context checks (GPS inside or near the ward, timestamps in the election window, no clock jumps). Each signal returns `pass | flag | inconclusive` with a score and a one-line reason.
-- [ ] **Transcription:** faster-whisper on CPU for voice notes.
-- [ ] **Classifier:** an interface with `mock` (default: returns the observer's chosen type, or a keyword guess, labelled `mock`) and `claude` (Claude Opus 5.5 via the Anthropic SDK, structured output into our taxonomy, keyframes + note + transcript only, never GPS or pseudonym). Selected by `CLASSIFIER_PROVIDER`. Tests use `mock` only; no paid calls in CI.
+- [x] `analyse_report`: strict `AnalyseReportJob`, orchestration, and write-back into `incident_reports`. The job carries a coarse `distanceToWardM`, never exact GPS, and never a pseudonym.
+- [x] **Liveness signal maths** (no AI, no cost): motion/gyroscope correlation, a stdlib FFT-style screen-periodicity check (Moiré, banding); context checks (distance to ward, timestamps in the election window, no clock jumps). Each signal returns `pass | flag | inconclusive` with a score and a one-line reason. Missing features stay `inconclusive`.
+- [x] **Transcription seam:** payload transcript by default; with `TRANSCRIBER=whisper`, voice notes (or video audio) are transcribed on CPU. Tests never download a model.
+- [x] **Classifier:** `mock` is the default (observer's chosen type, then a transparent keyword guess, labelled `mock`); `claude` is an opt-in adapter selected by `CLASSIFIER_PROVIDER`, with keyframes + note + transcript only, never GPS or pseudonym. Tests use `mock` only; no paid calls in CI.
+- [x] **Feature seam:** `FeatureProvider` supplies the derived motion, gyroscope and luminance series. The default provider is context-only until the real optical-flow/sensor-log extractor lands in fine-tuning week.
+- [ ] Real video/sensor feature extraction and threshold calibration on the recorded clips (fine-tuning week).
 
 ### 6. INEC clause mapping (P1, by 6 Dec, else fine-tuning week)
 
@@ -92,6 +94,7 @@ Handlers in `workers/analysis/src/meridian_worker/handlers/`:
 | Real auth behind the same seam              | Everyone              | Done                                                     |
 | Incident IDs and incident → reports mapping | Noah (evidence packs) | Built; Noah calls `assignReportToIncidentInTx` at ingest |
 | `verify_media` results                      | Noah (ingest)         | Done                                                     |
+| `analyse_report` write-back                 | Noah (ingest)         | Done; enqueue after `assignReportToIncidentInTx`         |
 
 | You need                                                              | From | By    |
 | --------------------------------------------------------------------- | ---- | ----- |

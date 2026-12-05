@@ -1,14 +1,15 @@
-import type { VerifyMediaJob } from "@meridian/core";
+import type { AnalyseReportJob, VerifyMediaJob } from "@meridian/core";
 import { eq } from "drizzle-orm";
 import type { Db } from "../db/connect";
 import { jobs } from "../db/schema";
 
 /** Job types the Python worker knows. Keep in sync with workers/analysis/.../handlers. */
-export type JobType = "echo" | "verify_media";
+export type JobType = "echo" | "verify_media" | "analyse_report";
 
 interface JobPayloads {
   echo: Record<string, unknown>;
   verify_media: VerifyMediaJob;
+  analyse_report: AnalyseReportJob;
 }
 
 /**

@@ -77,9 +77,9 @@ Handlers in `workers/analysis/src/meridian_worker/handlers/`:
 
 ### 7. Evaluation harness (P0: scripts by 6 Dec; run on the recorded clips in the fine-tuning week)
 
-- [ ] `eval/liveness`: run the liveness signals over the recorded clip set (about 60 real, 60 screen-replay) and output precision, recall and inconclusive rate per signal and combined.
-- [ ] `eval/classifier`: run about 100 labelled scripted reports through the real classifier **once** (budget: a few dollars), output per-class accuracy and a confusion matrix.
-- [ ] These numbers go straight into the evaluation doc. Report them honestly, failures included.
+- [x] `eval/liveness`: reads a JSONL set of derived-feature cases (`real` / `screen`), runs the liveness signals, and outputs precision, recall, inconclusive rate and a confusion matrix per signal and combined. The feature extractor that fills the JSONL from recorded clips is the remaining fine-tuning item.
+- [x] `eval/classifier`: reads labelled scripted-report JSONL, runs the deterministic mock classifier by default or the real Claude classifier once with `--provider claude`, and outputs accuracy, macro F1, per-class metrics and a confusion matrix. It never prints note or transcript text.
+- [ ] Run both on the recorded clips / labelled set and put the numbers straight into the evaluation doc. Report them honestly, failures included.
 
 ### 8. Public aggregate view (P2)
 

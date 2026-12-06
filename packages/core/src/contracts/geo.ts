@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PlaceKind } from "../enums";
 import { Id, LatLng } from "../primitives";
 
 export const State = z.object({ id: Id, code: z.string(), name: z.string() });
@@ -36,6 +37,35 @@ export const ListWardsResponse = z.object({ items: z.array(Ward) });
 /** GET /api/geo/polling-units?wardId= */
 export const ListPollingUnitsQuery = z.object({ wardId: Id });
 export const ListPollingUnitsResponse = z.object({ items: z.array(PollingUnit) });
+
+/**
+ * A place a report can be about (PRD v0.4): a polling unit or a collation
+ * centre. `code` is INEC's code for polling units ("24-15-03-012") and the
+ * CSO's own code for collation centres.
+ */
+export const Place = z.object({
+  id: Id,
+  kind: PlaceKind,
+  code: z.string().min(1),
+  name: z.string().min(1),
+  wardId: Id,
+  location: LatLng,
+});
+export type Place = z.infer<typeof Place>;
+
+/**
+ * GET /api/geo/places?wardId=&q=&kind=
+ * The capture screen's place picker: places inside one ward, searchable by
+ * name or code. Public (no session): place names are public INEC data.
+ */
+export const SearchPlacesQuery = z.object({
+  wardId: Id,
+  q: z.string().trim().min(1).max(80).optional(),
+  kind: PlaceKind.optional(),
+});
+export type SearchPlacesQuery = z.infer<typeof SearchPlacesQuery>;
+export const SearchPlacesResponse = z.object({ items: z.array(Place) });
+export type SearchPlacesResponse = z.infer<typeof SearchPlacesResponse>;
 
 /**
  * GET /api/geo/locate?lat=&lng=

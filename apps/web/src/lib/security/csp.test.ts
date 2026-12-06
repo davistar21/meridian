@@ -23,6 +23,13 @@ describe("buildCsp", () => {
     expect(prod).toContain("connect-src 'self' https://store.example.net");
   });
 
+  it("shows evidence images and video from blob storage only", () => {
+    expect(prod).toContain("img-src 'self' blob: data: https://store.example.net");
+    expect(prod).toContain("media-src 'self' blob: https://store.example.net");
+    const none = buildCsp({ nonce: "n", isDev: false });
+    expect(none).toContain("img-src 'self' blob: data:;");
+  });
+
   it("requires the nonce for stylesheets in production", () => {
     expect(prod).toContain("style-src-elem 'self' 'nonce-abc123'");
   });

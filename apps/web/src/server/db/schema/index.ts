@@ -1,4 +1,5 @@
 export * from "./custody";
+export * from "./evidence";
 export * from "./geo";
 export * from "./incidents";
 export * from "./ingest";

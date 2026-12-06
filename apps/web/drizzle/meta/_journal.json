@@ -71,6 +71,13 @@
       "when": 1796581967619,
       "tag": "0009_report_manifest_hash",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796585740032,
+      "tag": "0010_evidence_packs",
+      "breakpoints": true
     }
   ]
 }

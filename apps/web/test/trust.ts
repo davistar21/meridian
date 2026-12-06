@@ -3,10 +3,15 @@ import {
   type Role,
   b64urlDecode,
   b64urlEncode,
+  blind,
+  blindSign,
+  finalize,
   generateCustodianKey,
+  generatePseudonym,
 } from "@meridian/core";
 import { escrowRecords, wards } from "../src/server/db/schema";
-import { registerCustodianKey } from "../src/server/trust/service";
+import { openPrivateKey, vaultKey } from "../src/server/trust/key-vault";
+import { getOrCreateIssuerKey, registerCustodianKey } from "../src/server/trust/service";
 import { requestAs, testDb } from "./helpers";
 
 export interface TestCustodian {
@@ -71,4 +76,34 @@ export async function seededWardIds(): Promise<[string, string]> {
 export function uniqueElectionDate(): string {
   const day = new Date(Date.UTC(2100, 0, 1) + Math.floor(Math.random() * 30_000) * 86_400_000);
   return day.toISOString().slice(0, 10);
+}
+
+/** A genuine pseudonym credential for a ward and date, issued through the real blind-signing flow. */
+export async function issueCredential(wardId: string, electionDate: string) {
+  const key = await getOrCreateIssuerKey(testDb(), wardId, electionDate);
+  const spki = b64urlDecode(key.publicKeySpki);
+  const pseudonym = generatePseudonym();
+  const { blindedMessage, inv } = await blind(pseudonym, spki);
+  const privateKey = await openPrivateKey(vaultKey(), key.id, {
+    ciphertext: key.privateKeyCiphertext,
+    iv: key.privateKeyIv,
+  });
+  const signature = await finalize(
+    pseudonym,
+    spki,
+    await blindSign(privateKey, blindedMessage),
+    inv,
+  );
+  return {
+    pseudonym: b64urlEncode(pseudonym),
+    signature: b64urlEncode(signature),
+    issuerKeyId: key.id,
+    wardId,
+    electionDate,
+  };
+}
+
+/** Noon, Nigeria time, on the given election date: inside the default window. */
+export function middayOf(electionDate: string): Date {
+  return new Date(`${electionDate}T12:00:00+01:00`);
 }

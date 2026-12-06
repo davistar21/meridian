@@ -107,3 +107,12 @@ export async function issueCredential(wardId: string, electionDate: string) {
 export function middayOf(electionDate: string): Date {
   return new Date(`${electionDate}T12:00:00+01:00`);
 }
+
+/**
+ * An election date whose window contains "now" at any hour: yesterday in
+ * Nigeria time (window runs 06:00 yesterday to 23:59 today by default).
+ */
+export function electionDateCoveringNow(): string {
+  const watNow = new Date(Date.now() + 60 * 60 * 1000);
+  return new Date(watNow.getTime() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}

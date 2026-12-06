@@ -9,6 +9,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { wards } from "./geo";
@@ -68,6 +69,8 @@ export const reports = pgTable(
     deviceThumbprint: text("device_thumbprint").notNull(),
     /** The manifest and device signature exactly as received. */
     signedManifest: jsonb("signed_manifest").$type<SignedManifest>().notNull(),
+    /** SHA-256 of JCS(manifest). Unique: a re-sent copy of the same report returns the first result. */
+    manifestHash: text("manifest_hash").notNull(),
     mediaBlobKey: text("media_blob_key").notNull(),
     sensorLogBlobKey: text("sensor_log_blob_key").notNull(),
     voiceNoteBlobKey: text("voice_note_blob_key"),
@@ -80,6 +83,7 @@ export const reports = pgTable(
   },
   (t) => [
     index("reports_pseudonym_idx").on(t.pseudonymHash),
+    uniqueIndex("reports_manifest_hash_unique").on(t.manifestHash),
     index("reports_status_idx").on(t.status),
   ],
 );

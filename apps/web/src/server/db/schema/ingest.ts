@@ -83,3 +83,20 @@ export const reports = pgTable(
     index("reports_status_idx").on(t.status),
   ],
 );
+
+/**
+ * A small record of every refused submission (decided 6 Dec 2026): the reason,
+ * an optional short detail such as the failing chunk index, the time, and the
+ * pseudonym hash when one could be computed. Never the manifest, note or media.
+ */
+export const reportRejections = pgTable(
+  "report_rejections",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    reason: text("reason").notNull(),
+    detail: text("detail"),
+    pseudonymHash: text("pseudonym_hash"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("report_rejections_pseudonym_idx").on(t.pseudonymHash)],
+);

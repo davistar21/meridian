@@ -30,10 +30,10 @@ The frontend now mocks your endpoints itself (see `docs/frontend.md`), so skip f
 
 Every report now names **one place** (a polling unit or collation centre) and **one incident type**, chosen by the observer (PRD §4 F2–F3).
 
-- [ ] **Manifest:** `placeId` and `observerType` go inside the signed manifest, so neither can be changed after capture without breaking the signature. `observerType` becomes required ("other" plus a note is allowed).
-- [ ] **Ingest:** reject a report whose place is not inside the pseudonym's ward (reason `place_outside_ward`). Pass `placeId` and the type to `assignReportToIncidentInTx`.
-- [ ] **Pseudonyms stay per ward per day.** No change to your blind-signing design. Per-unit pseudonyms would shrink each observer's anonymity set to one or two people.
-- [ ] **Duress:** the flag carries the ward and last place only, never anything that links to escrow.
+- [x] **Manifest:** `placeId` and `observerType` go inside the signed manifest, so neither can be changed after capture without breaking the signature. `observerType` becomes required ("other" plus a note is allowed).
+- [x] **Ingest:** reject a report whose place is not inside the pseudonym's ward (reason `place_outside_ward`). Pass `placeId` and the type to `assignReportToIncidentInTx`.
+- [x] **Pseudonyms stay per ward per day.** No change to your blind-signing design. Per-unit pseudonyms would shrink each observer's anonymity set to one or two people.
+- [x] **Duress:** the flag carries the ward and last place only, never anything that links to escrow.
 
 **Status 4 Dec: nothing from this list is on GitHub yet.** Demilade is blocked on `recordAccess()`, and the capture screen is blocked on the crypto helpers. Small PRs today beat one large one on the 6th.
 
@@ -62,11 +62,11 @@ The frontend's capture screen and the officer's enrolment screen call these dire
 
 ### 3. Ingest (P0, by 5 Dec)
 
-- [ ] `POST /api/uploads` (pseudonym credential): verify the credential, then return a write-only upload URL from `BlobStore`. Blob keys must not contain anything identifying.
-- [ ] `POST /api/reports` (pseudonym credential): verify pseudonym signature, ward and date match the issuer key, device signature over JCS(manifest), chain consistency, timestamps within the election window, and that the blobs exist with the declared size. On success store the report and enqueue `verify_media` and `analyse_report` jobs for Demilade's worker; on failure return `rejectionReason`.
-- [ ] Rate limit: 50 reports per pseudonym per day (B8), returning `rate_limited`.
-- [ ] Store the device public key's thumbprint with each report. Demilade's collusion flag uses it.
-- [ ] Never store or log IP, user agent or the raw credential beyond what verification needs. The privacy guard test must stay green.
+- [x] `POST /api/uploads` (pseudonym credential): verify the credential, then return a write-only upload URL from `BlobStore`. Blob keys must not contain anything identifying.
+- [x] `POST /api/reports` (pseudonym credential): verify pseudonym signature, ward and date match the issuer key, device signature over JCS(manifest), chain consistency, timestamps within the election window, and that the blobs exist with the declared size. On success store the report and enqueue `verify_media` and `analyse_report` jobs for Demilade's worker; on failure return `rejectionReason`.
+- [x] Rate limit: 50 reports per pseudonym per day (B8), returning `rate_limited`.
+- [x] Store the device public key's thumbprint with each report. Demilade's collusion flag uses it.
+- [x] Never store or log IP, user agent or the raw credential beyond what verification needs. The privacy guard test must stay green.
 
 ### Worker handoff: `verify_media` payload
 

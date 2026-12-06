@@ -1,0 +1,252 @@
+"use client";
+
+import {
+  IncidentType,
+  ReviewOutcome,
+  type IncidentSummary,
+  type ListIncidentsQuery,
+} from "@meridian/core";
+import { RefreshCwIcon } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useId, useState } from "react";
+import { Banner, StatusBadge } from "@/components/meridian";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { ApiRequestError } from "@/lib/api/client";
+import { api } from "@/lib/api/endpoints";
+import { fill, formatDateTime, formatTime, needsReview } from "@/lib/incidents/format";
+import { getMessages } from "@/messages";
+
+const m = getMessages();
+const t = m.queue;
+const REFRESH_MS = 15_000;
+
+type ReviewFilter = NonNullable<ListIncidentsQuery["review"]> | "all";
+type TypeFilter = IncidentType | "all";
+
+type State =
+  | { kind: "loading" }
+  | { kind: "error"; message: string }
+  | { kind: "ready"; items: IncidentSummary[]; mocked: boolean; at: Date };
+
+/**
+ * The situation room's work list. Refreshes every 15 seconds while the tab is
+ * visible; the server sets the order (duress, witnesses, oldest).
+ */
+export function IncidentQueue() {
+  const ids = { review: useId(), type: useId() };
+  const [review, setReview] = useState<ReviewFilter>("needs_review");
+  const [type, setType] = useState<TypeFilter>("all");
+  const [state, setState] = useState<State>({ kind: "loading" });
+
+  // Bumped by the refresh and retry buttons to load again now.
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    let current = true;
+    async function load() {
+      try {
+        const res = await api.incidents.list({
+          review: review === "all" ? undefined : review,
+          type: type === "all" ? undefined : type,
+          limit: 100,
+        });
+        if (!current) return;
+        setState({ kind: "ready", items: res.data.items, mocked: res.mocked, at: new Date() });
+      } catch (err) {
+        if (!current) return;
+        const message =
+          err instanceof ApiRequestError && err.kind === "contract"
+            ? t.contractFailed
+            : t.loadFailed;
+        // Keep showing the last good list when a background refresh fails.
+        setState((prev) => (prev.kind === "ready" ? prev : { kind: "error", message }));
+      }
+    }
+    void load();
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, REFRESH_MS);
+    return () => {
+      current = false;
+      clearInterval(timer);
+    };
+  }, [review, type, tick]);
+
+  function changeFilter(apply: () => void) {
+    apply();
+    setState({ kind: "loading" });
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end gap-4">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={ids.review}>{t.filterReview}</Label>
+          <Select
+            value={review}
+            onValueChange={(v) => changeFilter(() => setReview(v as ReviewFilter))}
+          >
+            <SelectTrigger id={ids.review} className="w-48">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="needs_review">{t.needsReview}</SelectItem>
+              <SelectItem value="all">{t.all}</SelectItem>
+              <SelectSeparator />
+              {ReviewOutcome.options.map((o) => (
+                <SelectItem key={o} value={o}>
+                  {m.outcomes[o]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={ids.type}>{t.filterType}</Label>
+          <Select value={type} onValueChange={(v) => changeFilter(() => setType(v as TypeFilter))}>
+            <SelectTrigger id={ids.type} className="w-56">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t.allTypes}</SelectItem>
+              <SelectSeparator />
+              {IncidentType.options.map((o) => (
+                <SelectItem key={o} value={o}>
+                  {m.incidentTypes[o]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="ml-auto flex items-center gap-3 text-sm text-ink-2">
+          {state.kind === "ready" && state.mocked && <StatusBadge kind="mock" />}
+          {state.kind === "ready" && (
+            <span aria-live="polite">{fill(t.updated, { time: formatTime(state.at) })}</span>
+          )}
+          <Button variant="outline" size="sm" onClick={() => setTick((n) => n + 1)}>
+            <RefreshCwIcon aria-hidden="true" />
+            {t.refresh}
+          </Button>
+        </div>
+      </div>
+
+      {state.kind === "error" && (
+        <Banner tone="error">
+          {state.message}{" "}
+          <button
+            type="button"
+            className="font-semibold underline"
+            onClick={() => {
+              setState({ kind: "loading" });
+              setTick((n) => n + 1);
+            }}
+          >
+            {m.common.retry}
+          </button>
+        </Banner>
+      )}
+
+      {state.kind === "ready" && state.items.length === 0 ? (
+        <Empty className="border border-dashed border-line">
+          <EmptyHeader>
+            <EmptyTitle>{t.emptyTitle}</EmptyTitle>
+            <EmptyDescription>
+              {review === "needs_review" && type === "all" ? t.emptyNeedsReview : t.emptyFiltered}
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        state.kind !== "error" && (
+          <Table aria-label={t.tableLabel} aria-busy={state.kind === "loading"}>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t.place}</TableHead>
+                <TableHead>{t.type}</TableHead>
+                <TableHead className="text-right">{t.witnesses}</TableHead>
+                <TableHead>{t.flags}</TableHead>
+                <TableHead>{t.review}</TableHead>
+                <TableHead className="text-right">{t.lastReport}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {state.kind === "loading"
+                ? [0, 1, 2, 3].map((i) => (
+                    <TableRow key={i}>
+                      {[0, 1, 2, 3, 4, 5].map((c) => (
+                        <TableCell key={c}>
+                          <Skeleton className="h-5 w-full" />
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))
+                : state.items.map((i) => <QueueRow key={i.id} incident={i} />)}
+            </TableBody>
+          </Table>
+        )
+      )}
+    </div>
+  );
+}
+
+function QueueRow({ incident: i }: { incident: IncidentSummary }) {
+  const pending = needsReview(i);
+  return (
+    <TableRow data-testid="incident-row" data-duress={i.duress || undefined}>
+      <TableCell className="max-w-72">
+        <Link
+          href={`/dashboard/incidents/${i.id}`}
+          className="font-semibold text-primary-700 underline-offset-4 hover:underline"
+        >
+          {i.place?.name ?? t.noPlace}
+        </Link>
+        {i.place && (
+          <div className="text-xs text-ink-2">
+            {m.placeKinds[i.place.kind]} · {i.place.code}
+          </div>
+        )}
+      </TableCell>
+      <TableCell>{m.incidentTypes[i.type]}</TableCell>
+      <TableCell className="text-right tabular-nums">{i.witnessCount}</TableCell>
+      <TableCell>
+        <div className="flex flex-wrap gap-1.5">
+          {i.duress && <StatusBadge kind="duress" />}
+          {i.multiWitness && <StatusBadge kind="multiWitness" />}
+          {i.collusionFlag && <StatusBadge kind="flag">{t.collusion}</StatusBadge>}
+        </div>
+      </TableCell>
+      <TableCell>
+        {pending ? (
+          <Badge variant="default">{t.needsReview}</Badge>
+        ) : (
+          <Badge variant="outline">{i.latestReview && m.outcomes[i.latestReview.outcome]}</Badge>
+        )}
+        {(i.reportsSinceReview ?? 0) > 0 && i.latestReview && (
+          <div className="mt-1 text-xs text-ink-2">
+            {fill(t.newSince, { n: i.reportsSinceReview ?? 0 })}
+          </div>
+        )}
+      </TableCell>
+      <TableCell className="text-right tabular-nums">{formatDateTime(i.lastReportAt)}</TableCell>
+    </TableRow>
+  );
+}

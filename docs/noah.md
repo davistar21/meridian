@@ -216,7 +216,8 @@ clustering policy are in `docs/demilade.md`.
 
 ### 7. Unseal CLI (P1, by 6 Dec, else fine-tuning week)
 
-- [ ] `pnpm unseal <escrowId>`: prompts for two custodians' private keys, decrypts locally, prints the identity, and writes an `unseal` entry to the custody log. No web endpoint, ever.
+- [x] `pnpm unseal <escrowId>`: prompts for two custodians' private keys, decrypts locally, prints the identity, and writes an `unseal` entry to the custody log. No web endpoint, ever.
+- [x] `pnpm custodian-key <A|B|C>`: each keyholder makes their key pair on their own computer; private half saved to a plain file (by decision), public half printed for the admin.
 
 ### 8. Real staff auth (P1, after Demo Day unless time allows)
 

@@ -37,7 +37,7 @@ export const en = {
       confirm: "Type the PIN again",
       duress: "Safety PIN",
       duressHint:
-        "A different PIN. If someone makes you open the app, type this one: it shows a calculator, keeps sending in the background, and quietly marks your next report.",
+        "A different PIN. If someone makes you open the app, type this one: it shows a calculator and keeps sending your reports in the background.",
       save: "Save PINs",
       saving: "Locking",
       invalid: "Use 4 to 8 digits.",

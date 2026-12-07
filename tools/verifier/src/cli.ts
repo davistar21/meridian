@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { formatReport } from "./format";
 import { verifyPack, type OfficialKey } from "./verify";
 
@@ -29,11 +30,14 @@ async function main(args: string[]): Promise<number> {
     return 2;
   }
 
+  // pnpm runs scripts inside the package folder; resolve paths from where the user typed the command.
+  const from = process.env.INIT_CWD ?? process.cwd();
   let zip: Uint8Array;
   let officialKeys: OfficialKey[] | undefined;
   try {
-    zip = new Uint8Array(await readFile(packPath));
-    if (keysPath) officialKeys = JSON.parse(await readFile(keysPath, "utf8")) as OfficialKey[];
+    zip = new Uint8Array(await readFile(resolve(from, packPath)));
+    if (keysPath)
+      officialKeys = JSON.parse(await readFile(resolve(from, keysPath), "utf8")) as OfficialKey[];
   } catch (err) {
     process.stderr.write(`Could not read input: ${(err as Error).message}\n`);
     return 2;

@@ -23,7 +23,8 @@
     "db:migrate": "pnpm --filter @meridian/web db:migrate",
     "db:seed": "pnpm --filter @meridian/web db:seed",
     "db:reset": "pnpm --filter @meridian/web db:reset",
-    "test:e2e": "pnpm --filter @meridian/web test:e2e"
+    "test:e2e": "pnpm --filter @meridian/web test:e2e",
+    "verify": "pnpm --silent --filter @meridian/verifier verify"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -1,20 +1,32 @@
 # Meridian PRD
 
-|                   |                                                                                                                          |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Status            | **Draft v0.3** (28 Nov 2026). Selected team. Building for real use in the Jan/Feb 2027 elections, not only for Demo Day. |
-| Team              | You (setup + frontend), Noah and Demilade (backend: everything the frontend needs)                                       |
-| Event             | #AI4Elections Hackathon. Tracks 5 (Observation & Citizen Accountability) and 4 (Cybersecurity & Resilience)              |
-| Build sprint      | 28 Nov – 13 Dec 2026 (16 days)                                                                                           |
-| Demo Day / Finale | 15–16 Dec 2026, Lagos                                                                                                    |
+|                   |                                                                                                                         |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Status            | **Draft v0.4** (4 Dec 2026). Selected team. Building for real use in the Jan/Feb 2027 elections, not only for Demo Day. |
+| Team              | David (setup + frontend), Noah and Demilade (backend: everything the frontend needs)                                    |
+| Event             | #AI4Elections Hackathon. Tracks 5 (Observation & Citizen Accountability) and 4 (Cybersecurity & Resilience)             |
+| Build sprint      | 28 Nov – 6 Dec 2026 (team deadline); 7–14 Dec fine-tuning                                                               |
+| Demo Day / Finale | 15–16 Dec 2026, Lagos                                                                                                   |
+
+**What changed in v0.4** (see §13, decisions 12–17):
+
+1. Purpose stated in priority order: provable evidence first, observer safety second, triage third.
+2. An incident is tied to **one place** (a polling unit or a collation centre) **and one incident type**, not a ward or a 2 km radius.
+3. The observer chooses the incident type. AI is a helper, never the source of the type.
+4. A review is defined: three questions and one recorded outcome.
+5. Collation centres are places in their own right.
+6. A 3D overview map for the situation room.
 
 **[DECIDE]** marks a call the team still has to make; **[VERIFY]** marks a fact to check before we rely on it.
 
 ### Glossary
 
 - **CSO:** civil society organisation. Non-profits such as Yiaga Africa, The ICIR and KDI that recruit, train and deploy election observers and run situation rooms. They are Meridian's customers.
-- **Situation room:** the CSO's operations centre where reports arrive and analysts decide what to escalate.
-- **Observer:** a CSO volunteer, NYSC corps member or journalist reporting from a polling unit (PU) or collation centre.
+- **Situation room:** the CSO's operations centre on election day. Reports arrive, staff check them, and decide what to escalate to INEC or security, what to put in public statements, and what to keep for court.
+- **Observer:** an INEC-accredited observer deployed by a CSO to a **specific polling unit (PU) or collation centre**. (Journalists can be added later; the trust model is built around accredited observers.)
+- **Place:** where a report is about: a polling unit, or a ward, LGA or state collation centre. Every report names exactly one place.
+- **Incident:** one problem of one type at one place on one election day, backed by one or more reports. See F3.
+- **Review:** a staff member answers three questions about an incident (is it real, is the type right, what happens next) and records one outcome. See F3.
 - **Escrow:** a locked box no single person can open (see F1).
 - **Pseudonym:** an anonymous, CSO-signed ID an observer uses for one ward on one election day (see F1).
 
@@ -27,7 +39,24 @@ Observers witness ballot snatching, prefilled result sheets, BVAS failures and c
 1. **Their evidence is weak.** Videos have no provenance, recycled clips from past elections flood situation rooms, and tribunals reject electronic evidence that lacks a Section 84 Evidence Act foundation.
 2. **They are exposed.** Tools that tie a report to a name and phone number put the reporter in physical danger.
 
-Meridian gives them **evidence that can be trusted, from a reporter who cannot be identified**, plus a situation-room dashboard that turns a flood of reports into corroborated incidents.
+### What already exists, and what Meridian adds
+
+Independent observation already works in Nigeria. CSOs such as Yiaga Africa, CDD and TMG deploy trained, INEC-accredited observers to sampled polling units. They collect structured checklists, mostly by coded SMS, and run situation rooms that issue statements and escalate to INEC and the police. **Meridian does not replace that reporting and must never claim to.** It handles the reports that come with a photo or video. In priority order:
+
+1. **Provable evidence (the core).** A photo or video that can be shown to have been captured live, on this phone, at this place, on this day, and not altered since. It is packaged so a CSO's lawyers can lay a Section 84 foundation.
+2. **Observer safety.** The observer's identity is never attached to the footage, never on the server, and never on the phone in a way a seized phone reveals.
+3. **Triage.** Sorting reports into incidents, so staff look at each problem once rather than at every report. Useful, but the least new part, and the first to cut.
+
+The pitch is point 1. The situation room is where that evidence gets used.
+
+### Polling units are not uniform
+
+- A ward contains many polling units, and one school compound often holds several of them metres apart.
+- Units range from a few hundred registered voters to several thousand.
+- Many have no mobile signal.
+- Serious problems often happen at **collation centres** (ward, LGA, state), not at polling units.
+
+Meridian therefore never groups reports by distance or by ward. It groups them only by the named place and the type of problem.
 
 ## 2. Goals and non-goals
 
@@ -36,7 +65,7 @@ Meridian gives them **evidence that can be trusted, from a reporter who cannot b
 - G1. Capture a photo or video live on a low-end Android phone, offline if necessary, with a tamper-evident hash chain and a device signature.
 - G2. Prove a report came from an observer accredited for that ward without the server learning which observer.
 - G3. Flag likely recycled or screen-filmed footage, with an honest confidence.
-- G4. Triage and cluster reports in a dashboard; a human confirms every AI suggestion.
+- G4. Group reports into incidents by place and type, and let staff review each incident (is it real, is the type right, what happens next). The observer sets the type; a person makes every decision.
 - G5. Export an evidence pack with a **draft** Section 84 certificate for the CSO's responsible officer to sign.
 - G6. Ship the required deliverables: working prototype, methodology doc, evaluation with honest limitations, privacy/security note, 2-minute video.
 
@@ -54,6 +83,9 @@ Meridian gives them **evidence that can be trusted, from a reporter who cannot b
 - No result tallying or EC8A OCR.
 - No public, precise incident map.
 - No claim that our output is "admissible". Only a court decides that. We say _built to support a Section 84 foundation_.
+- Not a replacement for a CSO's checklist or PVT reporting. Meridian carries the reports that come with media.
+- AI never sets an incident's type, never decides whether an incident is real, and never publishes anything.
+- No automatic detection of danger. Meridian only knows an observer is at risk if the observer says so (duress PIN, or a panic action).
 
 ## 3. Users
 
@@ -61,8 +93,8 @@ Meridian gives them **evidence that can be trusted, from a reporter who cannot b
 | -------------------------------- | -------------------------------------------------------------------------- | ---------------------- |
 | **Field observer**               | Report fast, stay anonymous, work with no signal, hide the app if searched | Capture (PWA)          |
 | **CSO accreditation officer**    | Enrol vetted observers and issue pseudonyms per ward                       | Admin                  |
-| **Vetted analyst**               | See incidents with precise location, check corroboration, escalate         | Dashboard              |
-| **Situation-room volunteer**     | Help triage without seeing precise locations                               | Dashboard (restricted) |
+| **Vetted analyst**               | Review incidents (real? right type? what next?) and escalate               | Dashboard              |
+| **Situation-room volunteer**     | Help review without seeing precise locations                               | Dashboard (restricted) |
 | **CSO legal officer**            | Produce and sign evidence packs                                            | Export                 |
 | **Escrow custodians**            | Unmask an identity only on a court order                                   | Unseal CLI             |
 | **Verifier** (judge, journalist) | Check a pack hasn't been altered                                           | Offline verifier       |
@@ -78,27 +110,73 @@ Meridian gives them **evidence that can be trusted, from a reporter who cannot b
    - **C:** a sealed offline backup in the CSO's safe
 3. The phone generates a **device key** (WebCrypto ECDSA P-256, non-extractable) for signing captures.
 4. **Pseudonyms.** For each ward and election day the observer is deployed to, the phone generates a random pseudonym, and the CSO **blind-signs** it with that ward's issuer key (RSA blind signatures, RFC 9474). The CSO enforces **one pseudonym per observer per ward per day**, so it knows _that_ Ada got one for Ward 04 on 16 Jan, but never _which_ one.
+5. **Pseudonyms stay per ward, not per polling unit.** A polling unit usually has one or two observers from a given CSO, so a per-unit pseudonym would all but name them. A ward holds dozens of observers, which is the crowd each one hides in. The place each report is about is chosen at capture time (F2), and it must be inside the pseudonym's ward. An observer posted to an LGA or state collation centre gets a pseudonym for that centre's ward.
 
 ### F2. Capture (election day)
 
 1. The observer opens the app and takes a **photo or video**. Only the live camera is used; there is no file picker anywhere.
 2. **Video:** MediaRecorder emits a chunk every 2 s, each hashed into a chain: `h_i = SHA256(h_{i-1} ‖ SHA256(chunk_i) ‖ sensor_digest_i)`. **Photo:** treated as a single chunk, with about 1 s of motion data around the shutter.
 3. Sensor telemetry is recorded alongside: GPS, accelerometer and gyroscope at about 60 Hz, a monotonic clock.
-4. On stop, the device key signs the chain head and a manifest. The observer may pick an incident type and add a voice or text note.
+4. On stop, the observer:
+   - **confirms the place**: their deployed polling unit is preselected, they can pick another unit or a collation centre in the same ward, and the list is searchable by name and INEC code;
+   - **picks the incident type** from the INEC-mapped checklist (required; "Other" needs a short note);
+   - optionally adds a voice or text note.
+
+   The device key then signs the chain head and a manifest that includes the place and type, so neither can be changed later without breaking the signature.
+
 5. The package is encrypted into IndexedDB and uploaded when there's signal. Media goes **directly to blob storage** through a short-lived upload URL; the API receives only the manifest. The report carries the pseudonym and its signature.
-6. **Duress mode.** A second PIN opens a believable decoy (a calculator or an empty notes app) with no reports or camera. Queued uploads continue while the app is open; optionally a silent "observer may be at risk" flag goes to the situation room and local copies are wiped after upload. The installed app uses a **neutral name and icon** because a PWA cannot hide or change its icon later.
+6. **Duress mode.** A second PIN opens a believable decoy (a calculator or an empty notes app) with no reports or camera. Queued uploads continue while the app is open; optionally a silent "observer may be at risk" flag goes to the situation room and local copies are wiped after upload. **This is the only way the situation room learns an observer may be at risk: the observer tells it.** The flag carries the pseudonym's ward and last place, never an identity. The CSO's security desk contacts the observer's field coordinator through its own channels, as it does today. Meridian's job is to get the signal out quietly and keep the footage safe. The installed app uses a **neutral name and icon** because a PWA cannot hide or change its icon later.
 
 ### F3. Triage (situation room)
 
-1. Ingest verifies the pseudonym signature, the ward match, the device signature and the hash chain. Failures are rejected with a reason.
-2. Workers run the liveness/spoof checks, transcription and classification, attaching a suggested type, a confidence and a reason.
-3. Reports cluster into an incident when they are in the same ward, or within 2 km and 20 min of each other.
+1. Ingest verifies:
+   - the pseudonym signature;
+   - that the report's place is inside the pseudonym's ward;
+   - the device signature;
+   - the hash chain.
+
+   Failures are rejected with a reason.
+
+2. Workers run the liveness and recycled-media checks, plus transcription of any voice note. A GPS fix that is far from the named place is **shown as a check result** ("GPS 3.1 km from PU 012"), not used to move or regroup the report. GPS indoors is often wrong by hundreds of metres.
+3. **What an incident is.** Reports join one incident when they have **the same place, the same incident type, and the same election day**, and the incident hasn't been dismissed. Examples:
+   - Two observers at PU 012 both report ballot snatching: one incident, two witnesses.
+   - Ballot snatching at PU 012 and at PU 013 in the same school: **two incidents**.
+   - BVAS failure and vote buying at PU 012: two incidents.
+   - A new report on an incident that was already reviewed still joins it, so corroboration keeps building, and the incident shows "1 new report since review" until someone looks again. Only a dismissed incident stops taking reports; the next one opens a fresh incident.
+
+   There is no distance radius and no ward-wide merging. Analysts can merge or split incidents by hand (P1).
+
 4. **Independence rule (hybrid):**
    - **Strict gate:** a cluster counts its witnesses as the number of **distinct valid pseudonyms**. "Multi-witness" needs at least 3. One person cannot fake this, because they can only get one signed pseudonym per ward per day.
    - **Collusion flag:** if one device key appears under two or more pseudonyms (one phone used by several "observers"), those pseudonyms count as one and the analyst sees a flag.
    - **Soft signals, shown but not required:** capture-time spread, different camera angles, liveness passes. No minimum distance: genuine witnesses at the same PU stand metres apart, so a distance rule would reject real corroboration.
    - **Honest limit:** cryptography cannot stop several real observers who agree to lie. Analysts judge that.
-5. An analyst confirms or corrects the type and escalates. Nothing is auto-published.
+5. **What a review is.** A vetted analyst (or a volunteer, at ward-level detail) opens an incident and answers three questions:
+   1. **Is it real?** Meridian answers most of this:
+      - signatures and chain valid;
+      - captured live, not a screen replay (pass / flag / inconclusive);
+      - captured on election day;
+      - GPS consistent with the place;
+      - how many independent witnesses.
+
+      The analyst watches the media and decides: credible, or not credible.
+
+   2. **Is the type right?** It starts as the observer's choice. The analyst keeps it or corrects it. The observer's original signed choice is always kept and shown.
+   3. **What happens now?** Exactly one outcome is recorded:
+      - **Escalate**: passed to the CSO's INEC or security liaison. Who it went to is recorded.
+      - **Publish**: included in the CSO's next public statement, without location detail below LGA.
+      - **Send to legal**: queued for an evidence pack.
+      - **Record only**: credible, no action now.
+      - **Dismiss**: not credible, or a duplicate. A reason is required.
+
+   Each review is one row in the custody log: who, when, which outcome, and any comment. Nothing is published automatically, and AI output never fills any of these answers.
+
+6. **The queue.** Open incidents are ordered by:
+   1. duress first;
+   2. then witnesses (more first);
+   3. then oldest first.
+
+   Filters: state, LGA, ward, place type (polling unit or collation centre), incident type and outcome.
 
 ### F4. Evidence export
 
@@ -116,17 +194,18 @@ Two of three custodians combine their shares in a CLI ceremony to decrypt one id
 
 ### Capture
 
-| ID  | Requirement                                                                               | P   |
-| --- | ----------------------------------------------------------------------------------------- | --- |
-| C1  | Live camera capture only, photo and video; no gallery or file input                       | P0  |
-| C2  | 2 s chunk hash chain + sensor digest; manifest signed with the non-extractable device key | P0  |
-| C3  | Encrypted offline queue (IndexedDB), resumable upload direct to blob storage              | P0  |
-| C4  | Pseudonym enrolment and use per ward per day                                              | P0  |
-| C5  | Works on a 2 GB RAM Android Chrome phone without dropped frames at 480p                   | P0  |
-| C6  | Installable PWA with a neutral name and icon                                              | P0  |
-| C7  | Duress PIN and decoy screen                                                               | P1  |
-| C8  | UI strings in English and Pidgin; Hausa, Yorùbá, Igbo                                     | P1  |
-| C9  | SMS fallback: structured incident code, no media                                          | P2  |
+| ID  | Requirement                                                                                    | P   |
+| --- | ---------------------------------------------------------------------------------------------- | --- |
+| C1  | Live camera capture only, photo and video; no gallery or file input                            | P0  |
+| C2  | 2 s chunk hash chain + sensor digest; manifest signed with the non-extractable device key      | P0  |
+| C3  | Encrypted offline queue (IndexedDB), resumable upload direct to blob storage                   | P0  |
+| C4  | Pseudonym enrolment and use per ward per day                                                   | P0  |
+| C10 | Place picker (deployed PU preselected) and required incident type, both in the signed manifest | P0  |
+| C5  | Works on a 2 GB RAM Android Chrome phone without dropped frames at 480p                        | P0  |
+| C6  | Installable PWA with a neutral name and icon                                                   | P0  |
+| C7  | Duress PIN and decoy screen                                                                    | P1  |
+| C8  | UI strings in English and Pidgin; Hausa, Yorùbá, Igbo                                          | P1  |
+| C9  | SMS fallback: structured incident code, no media                                               | P2  |
 
 ### Backend and trust
 
@@ -143,20 +222,30 @@ Two of three custodians combine their shares in a CLI ceremony to decrypt one id
 
 ### Situation room
 
-| ID  | Requirement                                                                                                                | P   |
-| --- | -------------------------------------------------------------------------------------------------------------------------- | --- |
-| S1  | Incident list and map: **precise GPS for vetted analysts and legal**, ward level for volunteers; every precise view logged | P0  |
-| S2  | Clustering, witness count by distinct pseudonym, collusion flag                                                            | P0  |
-| S3  | Incident classification with confidence and reason; analyst confirm/correct                                                | P0  |
-| S4  | Liveness/spoof result per report (pass / flag / inconclusive) with the signals behind it                                   | P0  |
-| S5  | Draft Section 84 certificate generation                                                                                    | P0  |
-| S6  | Public aggregate view (counts per LGA, delayed)                                                                            | P2  |
+| ID  | Requirement                                                                                                                  | P   |
+| --- | ---------------------------------------------------------------------------------------------------------------------------- | --- |
+| S1  | Incident queue and map: **precise GPS for vetted analysts and legal**, place-level for volunteers; every precise view logged | P0  |
+| S2  | Incidents grouped by place + type + day (F3.3); witness count by distinct pseudonym; collusion flag                          | P0  |
+| S3  | Review: credible / not credible, type kept or corrected (observer's original kept), one outcome (F3.5)                       | P0  |
+| S4  | Liveness/spoof result per report (pass / flag / inconclusive) with the signals behind it                                     | P0  |
+| S5  | Draft Section 84 certificate generation                                                                                      | P0  |
+| S6  | Public aggregate view (counts per LGA, delayed)                                                                              | P2  |
+| S7  | Places: polling units with INEC codes (P0); ward, LGA and state collation centres (P1, seeded for the pilot state)           | P0  |
+| S8  | 3D overview map: incident counts per place as columns over the state, for the overview and Demo Day; 2D map for review       | P1  |
+| S9  | Analyst merge and split of incidents                                                                                         | P1  |
 
 ## 6. AI and detection
 
 Every model output is **decision support** with three states: _pass / flag / inconclusive_.
 
-### 6.1 Incident classification: mock first
+### 6.1 Incident classification: a helper, not the source
+
+**The observer's chosen type is the incident type.** They were there; a model looking at six frames was not. The classifier runs only to help the analyst, and only in these cases:
+
+- **Disagreement hint:** when the note, transcript or frames suggest a different type from the one the observer picked, the review screen shows "Possible: vote buying (reason)". The analyst decides.
+- **"Other" reports:** it suggests a type for the analyst to accept or ignore.
+
+It never changes a type, never groups reports, and never ranks the queue. If it is switched off, Meridian works exactly the same, minus the hints.
 
 - The backend calls an `IncidentClassifier` interface with two implementations, picked by an environment variable:
   - **`mock` (default):** returns the observer's chosen type, or a keyword guess from their note, labelled `mock`. Used in development, CI and tests. Costs nothing.
@@ -173,7 +262,7 @@ Open-source Whisper (faster-whisper) running in the worker on CPU. It handles En
 
 1. **Motion consistency:** optical flow vs gyroscope rotation. A real hand-held scene matches; a filmed screen or replayed clip doesn't. Strongest signal, most work.
 2. **Screen artefacts:** FFT peaks from Moiré patterns, refresh banding, screen-rectangle detection.
-3. **Context checks:** GPS present and plausible for the pseudonym's ward, timestamps inside the election window, no time jumps between chunks.
+3. **Context checks:** GPS present and within a plausible distance of the named place, given the reported accuracy; timestamps inside the election window; no time jumps between chunks.
 4. **Known-media match (P1):** perceptual hashes against a seed set of viral clips.
 
 We will not claim "100% detection". A virtual-camera app on a rooted phone can bypass any browser capture, and the evaluation says so.
@@ -181,9 +270,10 @@ We will not claim "100% detection". A virtual-camera app on a rooted phone can b
 ### 6.4 Evaluation plan
 
 - **Liveness:** about 60 real-scene and 60 screen-replay clips across 5+ phones. Precision/recall per signal and combined, plus the inconclusive rate.
-- **Classification:** about 100 scripted, labelled reports run through the real model once. Per-class accuracy and a confusion matrix.
+- **Classification hints:** about 100 scripted reports where the observer's type is deliberately wrong in some, run through the real model once. Measure how often a hint appears when the type is wrong (useful) versus when it's right (noise).
+- **Grouping:** a scripted set with neighbouring polling units in one compound, mixed types at one unit, and repeat reports. Grouping must match the F3.3 rule exactly; this is deterministic, so the target is 100%.
 - **Device performance:** dropped frames, CPU and upload time on the cheapest phone.
-- **Targets to aim for, not claim:** liveness recall ≥85% at ≤10% false flags; triage accuracy ≥80% on the top 5 classes.
+- **Targets to aim for, not claim:** liveness recall ≥85% at ≤10% false flags; hint noise ≤10% of correctly typed reports.
 
 ## 7. Privacy and security
 
@@ -254,7 +344,7 @@ Section 84(4) contemplates a certificate signed by a person in a responsible pos
 
 | Owner               | Area                                                                                                                                                                            |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **You**             | Setup (repo, tooling, CI, Docker, deploy) and the entire frontend: capture PWA, dashboard, admin, legal export screens                                                          |
+| **David**           | Setup (repo, tooling, CI, Docker, deploy) and the entire frontend: capture PWA, dashboard, admin, legal export screens                                                          |
 | **Noah & Demilade** | All backend the frontend needs: API, data model, crypto and trust, worker, evidence packs, verifier. Split in `docs/noah.md` and `docs/demilade.md` (to be written after setup) |
 
 ## 10. Timeline
@@ -262,10 +352,9 @@ Section 84(4) contemplates a certificate signed by a person in a responsible pos
 | Dates           | Milestone                                                                                                                                      |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | **28–29 Nov**   | Setup done (repo, Docker, CI, contracts v0, seed data); Noah and Demilade start backend                                                        |
-| 30 Nov – 3 Dec  | **Walking skeleton:** capture → upload → verify → list in dashboard, end to end with mock pseudonyms and mock classifier                       |
-| 4 – 7 Dec       | Real pseudonyms + escrow; offline queue; liveness v1; clustering and independence rule                                                         |
-| 8 – 10 Dec      | Evidence pack + verifier + draft certificate; duress mode; record evaluation set; one paid classifier run                                      |
-| 11 – 13 Dec     | **Feature freeze 11 Dec.** Fixes, docs (methodology, evaluation, privacy/security), 2-minute video, three demo rehearsals                      |
+| 30 Nov – 3 Dec  | Staff auth, user admin, geo, media-check worker, INEC taxonomy, incidents (done); frontend foundations and sign-in (done)                      |
+| 4 – 6 Dec       | **Team deadline 6 Dec.** v0.4 place + type model; real pseudonyms and ingest; capture flow; review screen; evidence pack and verifier          |
+| 7 – 14 Dec      | Fine-tuning: real-phone testing, fixes, 3D overview, evaluation runs, docs (methodology, evaluation, privacy/security), video, rehearsals      |
 | 15–16 Dec       | Demo Day / Finale                                                                                                                              |
 | 17 Dec – 5 Jan  | Hardening: demo feedback, security self-review, load test (5,000 reports in the first hour of polls), runbook, DPIA template, pilot onboarding |
 | 6 – 14 Jan      | Pilot partner enrolment day; dry run with real observers                                                                                       |
@@ -275,11 +364,11 @@ Section 84(4) contemplates a certificate signed by a person in a responsible pos
 ## 11. Demo script
 
 1. A judge scans a QR code and receives an anonymous ward pseudonym (synthetic enrolment).
-2. Film a staged "prefilled result sheet" scene. Show that no gallery option exists.
+2. Film a staged "prefilled result sheet" scene. Pick the polling unit and the type. Show that no gallery option exists.
 3. Turn on airplane mode mid-capture; the report queues. Turn it off and it uploads.
 4. Film a laptop playing an old clip: flagged as a likely screen replay, with the signals shown.
-5. Two teammates report nearby; the incident becomes multi-witness. A fourth report from a teammate's phone under a second pseudonym triggers the collusion flag.
-6. The analyst confirms the type; the legal role exports a pack and signs the draft certificate.
+5. Two teammates report the same type at the same polling unit: one incident, now multi-witness. A report of the same type from the next polling unit in the same school stays a **separate** incident. A further report from a teammate's phone under a second pseudonym triggers the collusion flag.
+6. The analyst reviews it: credible, type kept, outcome "Send to legal". The legal role exports a pack and signs the draft certificate.
 7. Edit one byte of the exported video: the offline verifier fails and names the altered chunk.
 8. Show the database: no names, phone numbers or IPs.
 9. Enter the duress PIN: the decoy screen appears while the queued upload finishes.
@@ -305,6 +394,12 @@ Section 84(4) contemplates a certificate signed by a person in a responsible pos
 | 9   | Witness independence                        | Hybrid: distinct pseudonyms required (strict), device-key collusion flag, soft signals shown; no distance rule                                                 |
 | 10  | One pseudonym per observer per ward per day | Accepted; same-day linkability is the trade-off                                                                                                                |
 | 11  | Stack                                       | Next.js (frontend + API, one deploy), Postgres + PostGIS in Docker, Drizzle, Zod, Postgres jobs table, Python worker                                           |
+| 12  | Purpose order (4 Dec)                       | Provable evidence, then observer safety, then triage. Triage is cut first                                                                                      |
+| 13  | What is an incident (4 Dec)                 | Same place (PU or collation centre) + same type + same day, unless dismissed. No distance radius, no ward-wide merging. Replaces "same ward or 2 km / 20 min"  |
+| 14  | Who sets the type (4 Dec)                   | The observer, in the signed manifest. Analysts can correct it; the original is kept. AI only shows hints                                                       |
+| 15  | What a review is (4 Dec)                    | Credible or not; type kept or corrected; one outcome: escalate, publish, send to legal, record only, dismiss (reason required)                                 |
+| 16  | Pseudonym scope (4 Dec)                     | Stays per ward per day for a larger anonymity set; the report names its place, which must be in that ward                                                      |
+| 17  | 3D (4 Dec)                                  | 3D overview map (P1) for the situation-room overview and Demo Day; review stays on a 2D map. Library chosen to work under our CSP                              |
 
 ## 14. Open questions
 
@@ -312,3 +407,5 @@ Section 84(4) contemplates a certificate signed by a person in a responsible pos
 2. **[VERIFY]** Are Azure credits actually given to selected teams? How much, when, and do they cover Marketplace services (Claude on Foundry)? Ask at kickoff. Nothing in the plan depends on them.
 3. **[VERIFY]** Does SBPN exist with usable weights?
 4. **[VERIFY]** Current text of Evidence Act s.84, with a lawyer.
+5. **[VERIFY]** Source for collation centre locations in the pilot state (INEC publishes polling units; collation centres may need to be seeded by hand from the CSO's deployment plan).
+6. **[VERIFY]** With a CSO (Yiaga Africa or The ICIR): are the five review outcomes the ones their situation room actually uses? Rename them to match theirs.

@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { Sha256Hex } from "../primitives";
+import { CaptureType, IncidentType } from "../enums";
+import { Id, IsoDateTime, Sha256Hex } from "../primitives";
+import { ClassifierResult, LivenessResult } from "./incidents";
 
 /**
  * Payload for the Python worker's `verify_media` job. Deliberately has no
@@ -82,3 +84,75 @@ export const VerifyMediaResult = z.object({
   chunksVerified: z.number().int().nonnegative(),
 });
 export type VerifyMediaResult = z.infer<typeof VerifyMediaResult>;
+
+/**
+ * Liveness context computed by ingest. It carries the distance the report
+ * landed from its ward centroid, never the exact GPS point, and the capture
+ * timestamps needed to detect window and clock-manipulation problems.
+ */
+const ReportContext = z
+  .object({
+    distanceToWardM: z.number().nonnegative().nullable(),
+    capturedAt: IsoDateTime,
+    electionWindow: z
+      .object({
+        start: IsoDateTime,
+        end: IsoDateTime,
+      })
+      .strict()
+      .refine((window) => new Date(window.end).getTime() >= new Date(window.start).getTime(), {
+        message: "electionWindow.end must not precede start",
+        path: ["end"],
+      }),
+    clockJumpMs: z.number().nonnegative(),
+  })
+  .strict();
+
+/**
+ * Payload for `analyse_report`.
+ *
+ * The classifier sees the note, transcript and optional keyframes, but never
+ * the report's exact location or pseudonym. `note` and `transcript` are report
+ * content: log lengths or verdicts, never either string.
+ */
+export const AnalyseReportJob = z
+  .object({
+    reportId: Id,
+    captureType: CaptureType,
+    media: z
+      .object({
+        blobKey: z.string().min(1).max(1024),
+        mimeType: z.string().min(1).max(255),
+      })
+      .strict(),
+    voiceNote: z
+      .object({
+        blobKey: z.string().min(1).max(1024),
+        mimeType: z.string().min(1).max(255),
+      })
+      .strict()
+      .optional(),
+    sensorLogBlobKey: z.string().min(1).max(1024).optional(),
+    keyframeBlobKeys: z.array(z.string().min(1).max(1024)).max(8).optional(),
+    note: z.string().max(4000).optional(),
+    transcript: z.string().max(20_000).optional(),
+    observerType: IncidentType.nullable(),
+    context: ReportContext,
+  })
+  .strict();
+export type AnalyseReportJob = z.infer<typeof AnalyseReportJob>;
+
+/**
+ * Result stored on the job. Transcript text is deliberately absent: it can
+ * contain names or other personal data, so only the classifier verdict and a
+ * boolean are persisted here.
+ */
+export const AnalyseReportResult = z
+  .object({
+    liveness: LivenessResult,
+    classifier: ClassifierResult,
+    transcribed: z.boolean(),
+    writtenBack: z.boolean(),
+  })
+  .strict();
+export type AnalyseReportResult = z.infer<typeof AnalyseReportResult>;

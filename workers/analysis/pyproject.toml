@@ -10,6 +10,8 @@ dependencies = [
 
 [project.scripts]
 meridian-worker = "meridian_worker.main:main"
+meridian-eval-classifier = "meridian_worker.eval.classifier:main"
+meridian-eval-liveness = "meridian_worker.eval.liveness:main"
 
 [build-system]
 requires = ["hatchling"]
@@ -33,6 +35,8 @@ ignore = []
 include = ["src", "tests"]
 typeCheckingMode = "strict"
 pythonVersion = "3.12"
+venvPath = "."
+venv = ".venv"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

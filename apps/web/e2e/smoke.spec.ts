@@ -21,6 +21,12 @@ function watchForProblems(page: Page) {
 
 for (const { path, heading } of PAGES) {
   test.describe(path, () => {
+    // The situation room is staff-only; act as signed in (mocked auth, see sign-in.spec.ts).
+    test.beforeEach(async ({ context, baseURL }) => {
+      if (!path.startsWith("/dashboard")) return;
+      await context.addCookies([{ name: "meridian_mock_session", value: "1", url: baseURL ?? "" }]);
+    });
+
     test("loads with a CSP and no violations", async ({ page }) => {
       const problems = watchForProblems(page);
       const res = await page.goto(path);

@@ -23,6 +23,29 @@ Read first: `docs/PRD.md` (§4 F3, §6 AI and detection), `packages/core/src/con
 
 Every endpoint below exists and returns **schema-valid fixture data** from `src/server/mocks/`, with the response header `x-meridian-mock: 1`. The dashboard gets built against these. Replace them one at a time; shape changes go into `packages/core` first.
 
+## PRD v0.4 changes (4 Dec): please read first
+
+The PRD now defines an incident as **one place + one type + one day** (PRD §4 F3, decisions 12–17). This changes some of what PR #8 shipped. Nothing you built is wasted: the lock, the transaction seam, the precision-by-role logic and the counts all stay.
+
+- [ ] **Clustering rule** (`server/incidents/cluster.ts`): match only when `placeId` and `type` are equal, on the same election day, and the incident's latest outcome isn't `dismiss`. A reviewed incident keeps taking reports; count them as `reportsSinceReview`. Remove `CLUSTER_RADIUS_M` and the ward/20-minute rule. Add tests:
+  - two polling units in one school stay apart;
+  - two types at one unit stay apart;
+  - the same unit and type later in the day joins.
+- [ ] **Places:** add `placeId` to `IncidentReportSnapshot`, `incidents` and `IncidentSummary`. A place is a polling unit (P0) or a ward, LGA or state collation centre (P1, seeded for the pilot state). `/api/geo` gains a place search by ward (name or INEC code) for the capture picker. Volunteers see the place name; only exact GPS stays role-gated.
+- [ ] **Type comes from the observer:** an incident's `type` is the reports' type (the analyst's correction once there is one), never the classifier's. The classifier result becomes a `hint`, shown only when it disagrees or the type is "other".
+- [ ] **Review contract:** replace `ReviewAction` with:
+  - `credible: boolean`;
+  - optional `type` (correction);
+  - `outcome`: `escalate | publish | legal | record | dismiss`;
+  - `escalatedTo` (free text) when the outcome is `escalate`;
+  - a `comment` required for `dismiss`.
+
+  Keep the observer's original type on each report.
+
+- [ ] **Queue order:** duress, then witness count (descending), then oldest first. Filters for place type and outcome.
+
+I'll draft the `packages/core` contract changes as a PR for you to review, so the shapes are agreed before you change the service.
+
 ## Work list
 
 ### 1. Staff auth (P0, done 1 Dec, PR #3)
@@ -56,17 +79,19 @@ The dev cookie in `server/auth/session.ts` is a placeholder. Replace it behind t
 - [x] `POST /api/incidents/:id/reviews`: confirm, correct (type required), escalate, dismiss, persisted with the update.
 - [x] Duress: reports with `duress: true` raise the visible `duress` flag on the incident.
 - [x] Wire the custody seam to Noah's real `recordAccess()` (done in `server/incidents/audit.ts`).
-- [ ] `analyse_report` write-back into `incident_reports` once Noah's report/analysis shape is fixed (next section).
+- [x] `analyse_report` writes `liveness` and `classifier` into `incident_reports` by `report_id`. A missing row means ingest has not clustered the report yet, so the job retries rather than dropping the result.
 
 ### 5. Analysis worker (P0, by 6 Dec; `verify_media` done in PR #5)
 
 Handlers in `workers/analysis/src/meridian_worker/handlers/`:
 
 - [x] `verify_media`: download the blob, check its SHA-256 and size against the manifest, and recompute chunk hashes where possible. Noah's ingest depends on this result. The payload is the strict, PII-free `VerifyMediaJob` contract; permanent mismatches return `ok: false` so the job completes, while transient storage errors retry.
-- [ ] `analyse_report`: run the three steps below and write `liveness` and `classifier` results back.
-- [ ] **Liveness** (no AI, no cost): optical flow vs gyroscope correlation; FFT screen-artefact check (Moiré, banding); context checks (GPS inside or near the ward, timestamps in the election window, no clock jumps). Each signal returns `pass | flag | inconclusive` with a score and a one-line reason.
-- [ ] **Transcription:** faster-whisper on CPU for voice notes.
-- [ ] **Classifier:** an interface with `mock` (default: returns the observer's chosen type, or a keyword guess, labelled `mock`) and `claude` (Claude Opus 5.5 via the Anthropic SDK, structured output into our taxonomy, keyframes + note + transcript only, never GPS or pseudonym). Selected by `CLASSIFIER_PROVIDER`. Tests use `mock` only; no paid calls in CI.
+- [x] `analyse_report`: strict `AnalyseReportJob`, orchestration, and write-back into `incident_reports`. The job carries a coarse `distanceToWardM`, never exact GPS, and never a pseudonym.
+- [x] **Liveness signal maths** (no AI, no cost): motion/gyroscope correlation, a stdlib FFT-style screen-periodicity check (Moiré, banding); context checks (distance to ward, timestamps in the election window, no clock jumps). Each signal returns `pass | flag | inconclusive` with a score and a one-line reason. Missing features stay `inconclusive`.
+- [x] **Transcription seam:** payload transcript by default; with `TRANSCRIBER=whisper`, voice notes (or video audio) are transcribed on CPU. Tests never download a model.
+- [x] **Classifier:** `mock` is the default (observer's chosen type, then a transparent keyword guess, labelled `mock`); `claude` is an opt-in adapter selected by `CLASSIFIER_PROVIDER`, with keyframes + note + transcript only, never GPS or pseudonym. Tests use `mock` only; no paid calls in CI.
+- [x] **Feature seam:** `FeatureProvider` supplies the derived motion, gyroscope and luminance series. The default provider is context-only until the real optical-flow/sensor-log extractor lands in fine-tuning week.
+- [ ] Real video/sensor feature extraction and threshold calibration on the recorded clips (fine-tuning week).
 
 ### 6. INEC clause mapping (P1, by 6 Dec, else fine-tuning week)
 
@@ -75,9 +100,9 @@ Handlers in `workers/analysis/src/meridian_worker/handlers/`:
 
 ### 7. Evaluation harness (P0: scripts by 6 Dec; run on the recorded clips in the fine-tuning week)
 
-- [ ] `eval/liveness`: run the liveness signals over the recorded clip set (about 60 real, 60 screen-replay) and output precision, recall and inconclusive rate per signal and combined.
-- [ ] `eval/classifier`: run about 100 labelled scripted reports through the real classifier **once** (budget: a few dollars), output per-class accuracy and a confusion matrix.
-- [ ] These numbers go straight into the evaluation doc. Report them honestly, failures included.
+- [x] `eval/liveness`: reads a JSONL set of derived-feature cases (`real` / `screen`), runs the liveness signals, and outputs precision, recall, inconclusive rate and a confusion matrix per signal and combined. The feature extractor that fills the JSONL from recorded clips is the remaining fine-tuning item.
+- [x] `eval/classifier`: reads labelled scripted-report JSONL, runs the deterministic mock classifier by default or the real Claude classifier once with `--provider claude`, and outputs accuracy, macro F1, per-class metrics and a confusion matrix. It never prints note or transcript text.
+- [ ] Run both on the recorded clips / labelled set and put the numbers straight into the evaluation doc. Report them honestly, failures included.
 
 ### 8. Public aggregate view (P2)
 
@@ -92,6 +117,7 @@ Handlers in `workers/analysis/src/meridian_worker/handlers/`:
 | Real auth behind the same seam              | Everyone              | Done                                                     |
 | Incident IDs and incident → reports mapping | Noah (evidence packs) | Built; Noah calls `assignReportToIncidentInTx` at ingest |
 | `verify_media` results                      | Noah (ingest)         | Done                                                     |
+| `analyse_report` write-back                 | Noah (ingest)         | Done; enqueue after `assignReportToIncidentInTx`         |
 
 | You need                                                              | From | By    |
 | --------------------------------------------------------------------- | ---- | ----- |

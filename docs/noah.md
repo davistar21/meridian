@@ -26,6 +26,17 @@ Changes to anything under `crypto/` or `trust/` need Demilade's review as well a
 
 The frontend now mocks your endpoints itself (see `docs/frontend.md`), so skip fixture endpoints and go straight to the real ones below. Never change a response shape without updating `packages/core` first and telling the frontend.
 
+## PRD v0.4 changes (4 Dec): please read first
+
+Every report now names **one place** (a polling unit or collation centre) and **one incident type**, chosen by the observer (PRD §4 F2–F3).
+
+- [ ] **Manifest:** `placeId` and `observerType` go inside the signed manifest, so neither can be changed after capture without breaking the signature. `observerType` becomes required ("other" plus a note is allowed).
+- [ ] **Ingest:** reject a report whose place is not inside the pseudonym's ward (reason `place_outside_ward`). Pass `placeId` and the type to `assignReportToIncidentInTx`.
+- [ ] **Pseudonyms stay per ward per day.** No change to your blind-signing design. Per-unit pseudonyms would shrink each observer's anonymity set to one or two people.
+- [ ] **Duress:** the flag carries the ward and last place only, never anything that links to escrow.
+
+**Status 4 Dec: nothing from this list is on GitHub yet.** Demilade is blocked on `recordAccess()`, and the capture screen is blocked on the crypto helpers. Small PRs today beat one large one on the 6th.
+
 ## Work list
 
 ### 1. Crypto helpers in `packages/core/src/crypto` (P0, by 3 Dec)
@@ -92,6 +103,53 @@ whole-file SHA-256 and size, recomputes every chunk hash, and stores
 `VerifyMediaResult` on the job (`ok`, `reason`, computed digests,
 `chunksVerified`). `ok: false` is permanent and becomes your rejection reason;
 transient storage errors retry with backoff.
+
+### Worker handoff: `analyse_report` payload
+
+Enqueue this in the same transaction that calls `assignReportToIncidentInTx`,
+so the worker always finds the `incident_reports` row. If the row is missing the
+worker retries with backoff rather than dropping the analysis.
+
+```ts
+import { AnalyseReportJob } from "@meridian/core";
+
+const voiceNoteMimeType = "audio/webm"; // from the voice-note upload record
+
+await enqueue(
+  tx,
+  "analyse_report",
+  AnalyseReportJob.parse({
+    reportId,
+    captureType: signedManifest.manifest.captureType,
+    media: {
+      blobKey: mediaBlobKey,
+      mimeType: signedManifest.manifest.mimeType,
+    },
+    sensorLogBlobKey,
+    keyframeBlobKeys: [], // optional; add extracted keyframe keys later
+    note: body.note?.text,
+    voiceNote: body.note?.voiceNoteBlobKey
+      ? { blobKey: body.note.voiceNoteBlobKey, mimeType: voiceNoteMimeType }
+      : undefined,
+    observerType: body.observerType ?? null,
+    context: {
+      // Compute with PostGIS. Never put the exact point in this payload.
+      distanceToWardM,
+      capturedAt: signedManifest.manifest.startedAt,
+      electionWindow: { start: electionWindowStart, end: electionWindowEnd },
+      clockJumpMs,
+    },
+  }),
+);
+```
+
+`distanceToWardM` may be `null` when there is no GPS fix; that signal becomes
+`inconclusive`. `clockJumpMs` is the absolute difference between the manifest's
+wall-clock duration and the sensor log's monotonic duration. If a voice note is
+present and no transcript was supplied, the worker transcribes it with whisper
+when `TRANSCRIBER=whisper`. The classifier sees note, transcript and keyframes
+only, never GPS or the pseudonym. The result stored on the job is
+`AnalyseReportResult` without transcript text.
 
 ### Incident handoff: `assignReportToIncidentInTx`
 
@@ -174,6 +232,7 @@ Demilade owns this (see his doc). Review it, since it guards your endpoints.
 | ------------------------------------------------------- | ----------------- | -------------------------------------------------- |
 | Incident IDs and incident → reports mapping for packs   | Demilade          | Built: call `assignReportToIncidentInTx` at ingest |
 | `verify_media` job result (media hash matches manifest) | Demilade's worker | Done (PR #5)                                       |
+| `analyse_report` result in `incident_reports`           | Demilade's worker | Done; enqueue after `assignReportToIncidentInTx`   |
 
 ## Done means
 

@@ -53,3 +53,7 @@ Ingest checks a report's place with `findPlace(db, placeId)` in `apps/web/src/se
 When you add collation centres, extend `findPlace` to look them up too and return `kind: "collation_centre"`. Ingest needs nothing else changed.
 
 **Open team question:** code names are issued per ward, but LGA and state collation centres cover many wards. Which ward's observers may report from them? We need a team decision before this part works.
+
+## 5. Small edit made to your test reset
+
+With Noah's OK, I added one line to `resetIncidentFixtures` in `apps/web/src/server/db/seed/incidents.ts`: it now deletes `evidence_packs` before `incidents`. Evidence packs deliberately block an incident from being deleted (so evidence handed to lawyers can't vanish by accident), and without the line your per-test reset failed.

@@ -209,8 +209,10 @@ clustering policy are in `docs/demilade.md`.
 
 ### 6. Offline verifier (P0, by 6 Dec, else fine-tuning week)
 
-- [ ] `tools/verifier`: a CLI (`npx meridian-verify pack.zip`) and a static web page that do the same checks with no network: file hashes, manifest signatures, chain, pseudonym signature against the bundled issuer key. It names the exact chunk that fails.
-- [ ] Demo step 7 (edit one byte, watch it fail) must work.
+- [x] `tools/verifier`: a CLI (`pnpm verify pack.zip`, or the standalone `meridian-verify.mjs`) that checks with no network: file hashes, manifest signatures, chain, every video piece, pseudonym signature against the bundled issuer key (with stamp serial codes and an optional `--official-keys` list). It names the exact chunk that fails.
+- [ ] TO-DO: static web page version (same checks; `src/verify.ts` is browser-safe).
+- [ ] TO-DO: publish to npm for `npx meridian-verify` (team decision).
+- [x] Demo step 7 (edit one byte, watch it fail) must work.
 
 ### 7. Unseal CLI (P1, by 6 Dec, else fine-tuning week)
 

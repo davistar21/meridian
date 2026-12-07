@@ -24,7 +24,9 @@
     "db:seed": "pnpm --filter @meridian/web db:seed",
     "db:reset": "pnpm --filter @meridian/web db:reset",
     "test:e2e": "pnpm --filter @meridian/web test:e2e",
-    "verify": "pnpm --silent --filter @meridian/verifier verify"
+    "verify": "pnpm --silent --filter @meridian/verifier verify",
+    "custodian-key": "pnpm --silent --filter @meridian/web custodian-key",
+    "unseal": "pnpm --silent --filter @meridian/web unseal"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

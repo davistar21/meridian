@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // DOM for WebCrypto, Node for the command-line wrapper. The checks in
+    // src/verify.ts avoid Node APIs so a browser page can reuse them later.
+    "lib": ["ES2023", "DOM"],
+    "types": ["node"]
+  },
+  "include": ["src"]
+}

@@ -1,65 +1,23 @@
 import { createHash } from "node:crypto";
 import { EvidencePack } from "@meridian/core";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { verifyCustodyLog } from "../custody/service";
-import { custodyLog, evidencePacks, incidentReports, incidents, reports } from "../db/schema";
-import { DEMO_USERS } from "../db/seed/synthetic";
+import { custodyLog, evidencePacks } from "../db/schema";
 import { getBlobStore } from "../storage/blob";
 import { POST as requestRoute } from "../../app/api/incidents/[id]/evidence-packs/route";
 import { GET as getRoute } from "../../app/api/evidence-packs/[id]/route";
 import { POST as signRoute } from "../../app/api/evidence-packs/[id]/certificate/route";
 import { requestAs, testDb } from "../../../test/helpers";
-import { prepareReport, sendReport, twoPlaces } from "../../../test/ingest";
+import { incidentWithReports, legalId, readBlob } from "../../../test/evidence";
 import { DECISION_SUPPORT_LABEL } from "./contents";
 import { BUILD_STALE_MS, requestPack } from "./service";
 
-const legalId = DEMO_USERS.find((u) => u.role === "legal")!.id;
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
 const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 const text = (bytes: Uint8Array | undefined) => new TextDecoder().decode(bytes);
-
-async function readZip(key: string): Promise<Buffer> {
-  const parts: Uint8Array[] = [];
-  for await (const part of (await getBlobStore().read(key))!) parts.push(part);
-  return Buffer.concat(parts);
-}
-
-/** Two accepted reports at one place; the second is then rejected by the media check. */
-async function incidentWithReports() {
-  const [place] = await twoPlaces();
-  const good = await prepareReport({ placeId: place.id });
-  const bad = await prepareReport({ placeId: place.id });
-  const goodId = (await sendReport(good.body)).json.reportId as string;
-  const badId = (await sendReport(bad.body)).json.reportId as string;
-  await testDb()
-    .update(reports)
-    .set({ status: "rejected", rejectionReason: "media_check_failed: chunk 3 hash mismatch" })
-    .where(eq(reports.id, badId));
-  await testDb()
-    .update(incidentReports)
-    .set({ status: "rejected" })
-    .where(eq(incidentReports.reportId, badId));
-  // Same place and time means earlier tests' reports share the incident; give these two their own.
-  const [membership] = await testDb()
-    .select({ incidentId: incidentReports.incidentId })
-    .from(incidentReports)
-    .where(eq(incidentReports.reportId, goodId));
-  const [original] = await testDb()
-    .select()
-    .from(incidents)
-    .where(eq(incidents.id, membership!.incidentId));
-  const [own] = await testDb()
-    .insert(incidents)
-    .values({ ...original!, id: crypto.randomUUID() })
-    .returning({ id: incidents.id });
-  await testDb()
-    .update(incidentReports)
-    .set({ incidentId: own!.id })
-    .where(inArray(incidentReports.reportId, [goodId, badId]));
-  return { incidentId: own!.id, goodId, badId, good };
-}
+const readZip = readBlob;
 
 async function lastCustody(action: string) {
   const [entry] = await testDb()

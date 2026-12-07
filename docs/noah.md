@@ -53,12 +53,12 @@ The frontend's capture screen and the officer's enrolment screen call these dire
 
 ### 2. Accreditation and pseudonyms (P0, by 4 Dec)
 
-- [ ] Tables: `escrow_records`, `custodian_keys`, `issuer_keys` (one RSA key pair per ward per election date; private key encrypted at rest with a key from env), `enrolment_codes` (single use, expiring, **unique on escrow + ward + date**).
-- [ ] `POST /api/observers` (accreditation_officer): store the sealed record, return `escrowId`. Server never sees plaintext.
-- [ ] `POST /api/enrolment-codes` (accreditation_officer): refuse a second code for the same observer, ward and date (409).
-- [ ] `POST /api/pseudonyms/redeem` (no session): consume the code, blind-sign. Never log the blinded message.
-- [ ] `GET /api/issuer-keys/:id` (public).
-- [ ] Custodian key registration (admin): register the three custodians' public keys.
+- [x] Tables: `escrow_records`, `custodian_keys`, `issuer_keys` (one RSA key pair per ward per election date; private key encrypted at rest with a key from env), `enrolment_codes` (single use, expiring, **unique on escrow + ward + date**).
+- [x] `POST /api/observers` (accreditation_officer): store the sealed record, return `escrowId`. Server never sees plaintext.
+- [x] `POST /api/enrolment-codes` (accreditation_officer): refuse a second code for the same observer, ward and date (409).
+- [x] `POST /api/pseudonyms/redeem` (no session): consume the code, blind-sign. Never log the blinded message.
+- [x] `GET /api/issuer-keys/:id` (public).
+- [x] Custodian key registration (admin): register the three custodians' public keys.
 
 ### 3. Ingest (P0, by 5 Dec)
 

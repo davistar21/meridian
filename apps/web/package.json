@@ -50,6 +50,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "drizzle-kit": "^0.31.11",
+    "fake-indexeddb": "^6.2.9",
     "jsdom": "^31.0.1",
     "tailwindcss": "4.3.5",
     "tsx": "^4.23.15",

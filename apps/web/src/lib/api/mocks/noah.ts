@@ -1,3 +1,10 @@
+import {
+  b64urlDecode,
+  b64urlEncode,
+  blindSign,
+  generateIssuerKey,
+  type IssuerKeyPair,
+} from "@meridian/core";
 import type {
   CreateEnrolmentCodeRequest,
   EvidencePack,
@@ -17,14 +24,6 @@ type Req<T extends z.ZodType> = z.input<T>;
 const DEMO_WARD_ID = "00000000-0000-4000-8000-0000000000a3";
 const DEMO_ISSUER_KEY = "ik-demo-ward3-2027-01-16";
 
-const fakeB64Url = (bytes: number) => {
-  const raw = crypto.getRandomValues(new Uint8Array(bytes));
-  return btoa(String.fromCharCode(...raw))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
-};
-
 const inMinutes = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
 
 export function registerObserver() {
@@ -35,21 +34,32 @@ export function createEnrolmentCode(_req: Req<typeof CreateEnrolmentCodeRequest>
   return { code: "K7Q4-MXD2-9ABC", expiresAt: inMinutes(15), issuerKeyId: DEMO_ISSUER_KEY };
 }
 
-export function redeemPseudonym(_req: Req<typeof RedeemPseudonymRequest>) {
+/**
+ * The mock issuer signs for real (RFC 9474 blind RSA), so the phone's
+ * finalize and verify steps run exactly as they will against the server.
+ * One key per page load; generated on first use (2048-bit RSA takes a moment).
+ */
+let issuer: Promise<IssuerKeyPair> | null = null;
+const mockIssuer = () => (issuer ??= generateIssuerKey());
+
+export async function redeemPseudonym(req: Req<typeof RedeemPseudonymRequest>) {
+  const key = await mockIssuer();
+  const blindSignature = await blindSign(key.privateKeyPkcs8, b64urlDecode(req.blindedMessage));
   return {
-    blindSignature: fakeB64Url(256),
+    blindSignature: b64urlEncode(blindSignature),
     issuerKeyId: DEMO_ISSUER_KEY,
     wardId: DEMO_WARD_ID,
     electionDate: "2027-01-16",
   };
 }
 
-export function getIssuerKey(issuerKeyId: string) {
+export async function getIssuerKey(issuerKeyId: string) {
+  const key = await mockIssuer();
   return {
     issuerKeyId,
     wardId: DEMO_WARD_ID,
     electionDate: "2027-01-16",
-    publicKeySpki: fakeB64Url(294),
+    publicKeySpki: b64urlEncode(key.publicKeySpki),
   };
 }
 

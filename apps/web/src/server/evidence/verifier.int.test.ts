@@ -1,4 +1,8 @@
 import { createHash } from "node:crypto";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { SignedManifest } from "@meridian/core";
 import { b64urlEncode, generateIssuerKey } from "@meridian/core";
 import { verifyPack } from "@meridian/verifier";
@@ -143,5 +147,40 @@ describe("offline verifier on a real pack", () => {
       "In the zip but not listed in pack.json (added after packing).",
     ]);
     expect((await verifyPack(new Uint8Array([1, 2, 3]))).ok).toBe(false);
+  });
+});
+
+describe("meridian-verify command", () => {
+  const run = (zip: Uint8Array) => {
+    const dir = mkdtempSync(join(tmpdir(), "meridian-verify-"));
+    const path = join(dir, "pack.zip");
+    writeFileSync(path, zip);
+    try {
+      return spawnSync("pnpm", ["--silent", "--filter", "@meridian/verifier", "verify", path], {
+        encoding: "utf8",
+        shell: process.platform === "win32",
+      });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
+  it("prints PASSED with exit code 0 for a genuine pack", () => {
+    const res = run(pack.zip);
+    expect(res.stdout).toContain("RESULT: PASSED");
+    expect(res.status).toBe(0);
+  });
+
+  it("prints the failing piece with exit code 1 after a one-byte edit", () => {
+    const zip = tamper((files) => {
+      const media = new Uint8Array(files[mediaPath(files)]!);
+      media[0] = media[0]! ^ 1;
+      files[mediaPath(files)] = media;
+    });
+    const res = run(zip);
+    expect(res.stdout).toContain("FAIL");
+    expect(res.stdout).toContain("Video piece 0 was altered");
+    expect(res.stdout).toContain("RESULT: FAILED");
+    expect(res.status).toBe(1);
   });
 });

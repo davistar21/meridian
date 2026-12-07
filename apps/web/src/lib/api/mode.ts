@@ -18,6 +18,7 @@ export const ENDPOINT_OWNERS = {
   "geo.wards": "demilade",
   "geo.pollingUnits": "demilade",
   "geo.locate": "demilade",
+  "geo.places": "demilade",
   "incidents.list": "demilade",
   "incidents.get": "demilade",
   "incidents.review": "demilade",

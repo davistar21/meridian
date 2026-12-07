@@ -1,0 +1,234 @@
+"use client";
+
+import { IncidentType, type Place, type PseudonymCredential } from "@meridian/core";
+import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
+import { Banner } from "@/components/meridian";
+import { Button } from "@/components/ui/button";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
+import { api } from "@/lib/api/endpoints";
+import { signCapture, type LocationFix } from "@/lib/observer/evidence";
+import { enqueue } from "@/lib/observer/outbox";
+import { deviceKey } from "@/lib/observer/vault";
+import { getMessages } from "@/messages";
+import type { Capture } from "./Recorder";
+
+const m = getMessages();
+const t = m.capture.describe;
+
+/** Metres between two points (haversine). Only used to suggest the nearest place. */
+function distanceM(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const h =
+    Math.sin(rad(b.lat - a.lat) / 2) ** 2 +
+    Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2;
+  return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
+}
+
+function nearest(places: Place[], at: LocationFix | null) {
+  if (!at || places.length === 0) return null;
+  return places.reduce((best, p) =>
+    distanceM(at, p.location) < distanceM(at, best.location) ? p : best,
+  );
+}
+
+type Errors = Partial<Record<"place" | "type" | "note", string>>;
+
+export function DescribeScreen({
+  capture,
+  credential,
+  vaultKey,
+  duress,
+  onSaved,
+  onDiscard,
+}: {
+  capture: Capture;
+  credential: PseudonymCredential;
+  vaultKey: CryptoKey;
+  duress: boolean;
+  onSaved: () => void;
+  onDiscard: () => void;
+}) {
+  const id = useId();
+  const [places, setPlaces] = useState<Place[] | null>(null);
+  const [placesFailed, setPlacesFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [query, setQuery] = useState("");
+  const [placeId, setPlaceId] = useState("");
+  const [type, setType] = useState<IncidentType | "">("");
+  const [note, setNote] = useState("");
+  const [errors, setErrors] = useState<Errors>({});
+  const [failed, setFailed] = useState(false);
+  const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    let current = true;
+    api.geo.places({ wardId: credential.wardId }).then(
+      (res) => {
+        if (!current) return;
+        setPlaces(res.data.items);
+        setPlacesFailed(false);
+        const near = nearest(res.data.items, capture.location);
+        setPlaceId((chosen) => chosen || near?.id || "");
+      },
+      () => current && setPlacesFailed(true),
+    );
+    return () => {
+      current = false;
+    };
+  }, [credential.wardId, capture.location, attempt]);
+
+  const near = useMemo(() => nearest(places ?? [], capture.location), [places, capture.location]);
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return (places ?? []).filter(
+      (p) => !q || p.name.toLowerCase().includes(q) || p.code.toLowerCase().includes(q),
+    );
+  }, [places, query]);
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (pending) return;
+    const next: Errors = {};
+    if (!placeId) next.place = t.placeRequired;
+    if (!type) next.type = t.typeRequired;
+    if (type === "other" && !note.trim()) next.note = t.noteMissing;
+    setErrors(next);
+    if (Object.keys(next).length > 0 || !type) return;
+
+    setPending(true);
+    setFailed(false);
+    try {
+      const signedManifest = await signCapture({
+        ...capture,
+        placeId,
+        observerType: type,
+        keyPair: await deviceKey(),
+      });
+      await enqueue(
+        vaultKey,
+        { signedManifest, note: note.trim() || null, duress },
+        capture.evidence.media,
+        capture.evidence.sensorLog,
+      );
+      onSaved();
+    } catch {
+      setFailed(true);
+      setPending(false);
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} noValidate className="flex flex-1 flex-col gap-6">
+      <h1 className="text-2xl font-bold tracking-tight">{t.title}</h1>
+      {failed && <Banner tone="error">{t.failed}</Banner>}
+
+      <FieldSet data-invalid={errors.place ? true : undefined}>
+        <FieldLegend variant="label">{t.place}</FieldLegend>
+        <FieldDescription>{t.placeHint}</FieldDescription>
+        {placesFailed ? (
+          <Banner tone="error">
+            {t.placesFailed}{" "}
+            <button
+              type="button"
+              className="font-semibold underline"
+              onClick={() => setAttempt((n) => n + 1)}
+            >
+              {m.common.retry}
+            </button>
+          </Banner>
+        ) : places === null ? (
+          <Spinner />
+        ) : (
+          <>
+            <Input
+              type="search"
+              aria-label={t.search}
+              placeholder={t.search}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <RadioGroup value={placeId} onValueChange={setPlaceId} className="gap-1">
+              {shown.length === 0 && <p className="text-sm text-ink-2">{t.noPlaces}</p>}
+              {shown.map((p) => (
+                <label
+                  key={p.id}
+                  htmlFor={`${id}-p-${p.id}`}
+                  className="flex cursor-pointer items-start gap-3 rounded-lg p-2 has-[[data-state=checked]]:bg-primary-50"
+                >
+                  <RadioGroupItem id={`${id}-p-${p.id}`} value={p.id} className="mt-1" />
+                  <span>
+                    <span className="block text-[15px] font-medium">{p.name}</span>
+                    <span className="block text-xs text-ink-2">
+                      {m.placeKinds[p.kind]} · {p.code}
+                      {near?.id === p.id && ` · ${t.nearest}`}
+                    </span>
+                  </span>
+                </label>
+              ))}
+            </RadioGroup>
+          </>
+        )}
+        {errors.place && <FieldError>{errors.place}</FieldError>}
+      </FieldSet>
+
+      <FieldSet data-invalid={errors.type ? true : undefined}>
+        <FieldLegend variant="label">{t.type}</FieldLegend>
+        <RadioGroup
+          value={type}
+          onValueChange={(v) => setType(v as IncidentType)}
+          className="gap-1"
+        >
+          {IncidentType.options.map((o) => (
+            <label
+              key={o}
+              htmlFor={`${id}-t-${o}`}
+              className="flex cursor-pointer items-center gap-3 rounded-lg p-2 has-[[data-state=checked]]:bg-primary-50"
+            >
+              <RadioGroupItem id={`${id}-t-${o}`} value={o} />
+              <span className="text-[15px]">{m.incidentTypes[o]}</span>
+            </label>
+          ))}
+        </RadioGroup>
+        {errors.type && <FieldError>{errors.type}</FieldError>}
+      </FieldSet>
+
+      <Field data-invalid={errors.note ? true : undefined}>
+        <FieldLabel htmlFor={`${id}-note`}>{t.note}</FieldLabel>
+        <Textarea
+          id={`${id}-note`}
+          rows={3}
+          maxLength={2000}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          aria-invalid={errors.note ? true : undefined}
+          aria-describedby={`${id}-note-hint`}
+        />
+        <FieldDescription id={`${id}-note-hint`}>
+          {type === "other" ? t.noteRequired : t.noteOptional}
+        </FieldDescription>
+        {errors.note && <FieldError>{errors.note}</FieldError>}
+      </Field>
+
+      <div className="mt-auto flex gap-3">
+        <Button type="button" variant="outline" size="lg" className="flex-1" onClick={onDiscard}>
+          {t.discard}
+        </Button>
+        <Button type="submit" size="lg" className="flex-1" disabled={pending}>
+          {pending && <Spinner />}
+          {pending ? t.saving : t.save}
+        </Button>
+      </div>
+    </form>
+  );
+}

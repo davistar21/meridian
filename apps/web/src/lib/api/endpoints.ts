@@ -20,6 +20,7 @@ import {
   PublicSummaryResponse,
   RedeemPseudonymResponse,
   RegisterObserverResponse,
+  SearchPlacesResponse,
   ReviewIncidentResponse,
   SubmitReportResponse,
   SubmitReviewResponse,
@@ -31,6 +32,7 @@ import {
   type LoginRequest,
   type RedeemPseudonymRequest,
   type RegisterObserverRequest,
+  type SearchPlacesQuery,
   type ReviewIncidentRequest,
   type SignCertificateRequest,
   type SubmitReportRequest,
@@ -40,6 +42,7 @@ import {
 import type { z } from "zod";
 import { call } from "./client";
 import * as auth from "./mocks/auth";
+import * as geo from "./mocks/geo";
 import * as incidents from "./mocks/incidents";
 import * as noah from "./mocks/noah";
 
@@ -86,6 +89,12 @@ export const api = {
     pollingUnits: (wardId: string) =>
       call("geo.pollingUnits", ListPollingUnitsResponse, "/api/geo/polling-units", {
         query: { wardId },
+      }),
+    /** Places in one ward (polling units and collation centres), for the capture place picker. */
+    places: (query: SearchPlacesQuery) =>
+      call("geo.places", SearchPlacesResponse, "/api/geo/places", {
+        query: { wardId: query.wardId, q: query.q, kind: query.kind },
+        mock: () => geo.searchPlaces(query),
       }),
     /** Coordinates go to our own server only, and are never logged there. */
     locate: (lat: number, lng: number) =>

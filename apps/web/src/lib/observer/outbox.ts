@@ -1,0 +1,166 @@
+import type { PseudonymCredential, SignedManifest } from "@meridian/core";
+import { ApiRequestError } from "@/lib/api/client";
+import { api } from "@/lib/api/endpoints";
+import { isMocked } from "@/lib/api/mode";
+import { idb, OUTBOX } from "./idb";
+import { openBytes, openJson, sealBytes, sealJson, type Sealed } from "./vault";
+
+/**
+ * Reports waiting to send. Everything that says what or where is encrypted
+ * with the vault key; only the status and time are stored in the clear, so the
+ * list can show "2 waiting" before anything is decrypted. Media and sensor
+ * data are deleted as soon as the server confirms the report.
+ */
+
+export type OutboxStatus = "waiting" | "sending" | "sent" | "rejected";
+
+interface Details {
+  signedManifest: SignedManifest;
+  note: string | null;
+  duress: boolean;
+}
+
+export interface OutboxItem {
+  id: string;
+  createdAt: string;
+  status: OutboxStatus;
+  attempts: number;
+  /** Our own words, never server text. */
+  problem: "offline" | "rejected" | null;
+  sentAt?: string;
+  details?: Sealed;
+  media?: Sealed;
+  sensorLog?: Sealed;
+  blobKeys?: { media?: string; sensorLog?: string };
+}
+
+export async function enqueue(
+  key: CryptoKey,
+  input: { signedManifest: SignedManifest; note: string | null; duress: boolean },
+  media: Uint8Array,
+  sensorLog: Uint8Array,
+): Promise<OutboxItem> {
+  const item: OutboxItem = {
+    id: crypto.randomUUID(),
+    createdAt: new Date().toISOString(),
+    status: "waiting",
+    attempts: 0,
+    problem: null,
+    details: await sealJson(key, input satisfies Details),
+    media: await sealBytes(key, media),
+    sensorLog: await sealBytes(key, sensorLog),
+    blobKeys: {},
+  };
+  await idb.put(OUTBOX, item);
+  return item;
+}
+
+export async function listOutbox(): Promise<OutboxItem[]> {
+  const items = await idb.all<OutboxItem>(OUTBOX);
+  return items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+async function upload(
+  credential: PseudonymCredential,
+  kind: "media" | "sensor_log",
+  bytes: ArrayBuffer,
+  sha256: string,
+  mimeType: string,
+): Promise<string> {
+  const target = (
+    await api.uploads.create({ credential, kind, sha256, byteLength: bytes.byteLength, mimeType })
+  ).data;
+  // A mocked upload target is never real; skip the PUT.
+  if (!isMocked("uploads.create")) {
+    const res = await fetch(target.uploadUrl, {
+      method: "PUT",
+      headers: target.headers,
+      body: bytes,
+      credentials: "omit",
+    });
+    if (!res.ok) throw new ApiRequestError("network", "Upload failed");
+  }
+  return target.blobKey;
+}
+
+/** Try to send one item. Leaves it waiting on a network problem; keeps blob keys to resume. */
+async function sendOne(key: CryptoKey, credential: PseudonymCredential, item: OutboxItem) {
+  if (!item.details || !item.media || !item.sensorLog) return;
+  const details = await openJson<Details>(key, item.details);
+  const { manifest } = details.signedManifest;
+  item.status = "sending";
+  item.attempts += 1;
+  await idb.put(OUTBOX, item);
+
+  try {
+    const keys = (item.blobKeys ??= {});
+    keys.media ??= await upload(
+      credential,
+      "media",
+      await openBytes(key, item.media),
+      manifest.media.sha256,
+      manifest.mimeType,
+    );
+    await idb.put(OUTBOX, item);
+    keys.sensorLog ??= await upload(
+      credential,
+      "sensor_log",
+      await openBytes(key, item.sensorLog),
+      manifest.sensorLog.sha256,
+      "application/json",
+    );
+    await idb.put(OUTBOX, item);
+
+    const res = (
+      await api.reports.submit({
+        credential,
+        signedManifest: details.signedManifest,
+        mediaBlobKey: keys.media,
+        sensorLogBlobKey: keys.sensorLog,
+        ...(details.note ? { note: { text: details.note } } : {}),
+        duress: details.duress,
+      })
+    ).data;
+
+    // Received: wipe the evidence from the phone, keep only a dated receipt.
+    const receipt: OutboxItem = {
+      id: item.id,
+      createdAt: item.createdAt,
+      status: res.status === "rejected" ? "rejected" : "sent",
+      attempts: item.attempts,
+      problem: res.status === "rejected" ? "rejected" : null,
+      sentAt: new Date().toISOString(),
+    };
+    await idb.put(OUTBOX, receipt);
+  } catch (err) {
+    const rejected =
+      err instanceof ApiRequestError && err.kind === "api" && (err.info.status ?? 500) < 500;
+    item.status = rejected ? "rejected" : "waiting";
+    item.problem = rejected ? "rejected" : "offline";
+    await idb.put(OUTBOX, item);
+  }
+}
+
+let running: Promise<void> | null = null;
+
+/** Send everything waiting, one at a time. Safe to call often; runs once at a time. */
+export function flushOutbox(key: CryptoKey, credential: PseudonymCredential): Promise<void> {
+  return (running ??= (async () => {
+    try {
+      for (const item of await listOutbox()) {
+        if (item.status === "waiting" || item.status === "sending") {
+          await sendOne(key, credential, item);
+        }
+      }
+    } finally {
+      running = null;
+    }
+  })());
+}
+
+/** Remove receipts of sent reports from the list. */
+export async function clearSent() {
+  for (const item of await listOutbox()) {
+    if (item.status === "sent") await idb.delete(OUTBOX, item.id);
+  }
+}

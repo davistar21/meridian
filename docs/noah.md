@@ -202,9 +202,9 @@ clustering policy are in `docs/demilade.md`.
 
 ### 5. Evidence packs (P0, by 6 Dec)
 
-- [ ] `POST /api/incidents/:id/evidence-packs` (legal): enqueue a `build_evidence_pack` job (you can build it in Node; it doesn't have to be the Python worker).
-- [ ] Pack contents: original media, manifests and signatures, sensor logs, verification report, AI output labelled decision support, the custody log slice, draft Section 84 certificate (PDF), and `pack.json` listing every file's hash.
-- [ ] `GET /api/evidence-packs/:id`; `POST /api/evidence-packs/:id/certificate` (legal) records the officer's attestation and seals the pack hash into the custody log.
+- [x] `POST /api/incidents/:id/evidence-packs` (legal): enqueue a `build_evidence_pack` job (you can build it in Node; it doesn't have to be the Python worker).
+- [x] Pack contents: original media, manifests and signatures, sensor logs, verification report, AI output labelled decision support, the custody log slice, draft Section 84 certificate (PDF), and `pack.json` listing every file's hash.
+- [x] `GET /api/evidence-packs/:id`; `POST /api/evidence-packs/:id/certificate` (legal) records the officer's attestation and seals the pack hash into the custody log.
 - [ ] Coordinate the certificate wording with whoever does the legal check (PRD §14 Q4).
 
 ### 6. Offline verifier (P0, by 6 Dec, else fine-tuning week)

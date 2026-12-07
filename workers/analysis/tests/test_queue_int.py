@@ -3,6 +3,7 @@
 
 import hashlib
 import os
+import uuid
 from collections.abc import Iterator
 from typing import Any
 
@@ -13,6 +14,7 @@ from psycopg.types.json import Jsonb
 from meridian_worker import config, handlers, queue
 from meridian_worker.handlers.verify_media import verify_media
 from meridian_worker.main import run_once
+from meridian_worker.report_writer import PostgresReportWriter, ReportNotClustered
 
 pytestmark = pytest.mark.integration
 
@@ -95,3 +97,78 @@ def test_verify_media_job_completes(
     assert row[0] == "done"
     assert row[1]["ok"] is True
     assert row[1]["chunksVerified"] == 1
+
+
+def _insert_report(conn: psycopg.Connection[Any]) -> tuple[str, str]:
+    ward = conn.execute("SELECT id::text FROM wards LIMIT 1").fetchone()
+    if ward is None:
+        pytest.skip("test database has no wards")
+    incident = conn.execute(
+        """
+        INSERT INTO incidents (type, ward_id, first_report_at, last_report_at)
+        VALUES ('other', %s, now(), now())
+        RETURNING id::text
+        """,
+        (ward[0],),
+    ).fetchone()
+    assert incident is not None
+    report = conn.execute(
+        """
+        INSERT INTO incident_reports
+          (report_id, incident_id, pseudonym_hash, device_thumbprint,
+           captured_at, ward_id, status, capture_type)
+        VALUES (gen_random_uuid(), %s, 'test-pseudonym-hash', 'test-thumbprint',
+                now(), %s, 'verified', 'photo')
+        RETURNING report_id::text
+        """,
+        (incident[0], ward[0]),
+    ).fetchone()
+    assert report is not None
+    conn.commit()
+    return report[0], incident[0]
+
+
+def test_report_writer_updates_liveness_and_classifier(conn: psycopg.Connection[Any]) -> None:
+    report_id, incident_id = _insert_report(conn)
+    liveness = {
+        "verdict": "pass",
+        "signals": [
+            {
+                "name": "context",
+                "verdict": "pass",
+                "score": 1.0,
+                "detail": "inside the ward",
+            }
+        ],
+    }
+    classifier = {
+        "provider": "mock",
+        "type": "other",
+        "confidence": 0.2,
+        "reason": "no signal",
+    }
+
+    try:
+        assert PostgresReportWriter(URL).write(report_id, liveness, classifier) is True
+        row = conn.execute(
+            "SELECT liveness, classifier, status FROM incident_reports WHERE report_id = %s",
+            (report_id,),
+        ).fetchone()
+        assert row is not None
+        assert row[0] == liveness
+        assert row[1] == classifier
+        assert row[2] == "analysed"
+    finally:
+        conn.execute("DELETE FROM incidents WHERE id = %s", (incident_id,))
+        conn.commit()
+
+
+def test_report_writer_raises_when_the_report_is_not_clustered(
+    conn: psycopg.Connection[Any],
+) -> None:
+    with pytest.raises(ReportNotClustered):
+        PostgresReportWriter(URL).write(
+            str(uuid.uuid4()),
+            {"verdict": "inconclusive", "signals": []},
+            {"provider": "mock", "type": "other", "confidence": 0.2, "reason": "no signal"},
+        )

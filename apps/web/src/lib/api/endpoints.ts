@@ -22,6 +22,7 @@ import {
   RegisterObserverResponse,
   ReviewIncidentResponse,
   SubmitReportResponse,
+  SubmitReviewResponse,
   UpdateUserResponse,
   type CreateEnrolmentCodeRequest,
   type CreateUploadRequest,
@@ -33,10 +34,13 @@ import {
   type ReviewIncidentRequest,
   type SignCertificateRequest,
   type SubmitReportRequest,
+  type SubmitReviewRequest,
   type UpdateUserRequest,
 } from "@meridian/core";
 import type { z } from "zod";
 import { call } from "./client";
+import * as auth from "./mocks/auth";
+import * as incidents from "./mocks/incidents";
 import * as noah from "./mocks/noah";
 
 type In<T extends z.ZodType> = z.input<T>;
@@ -51,9 +55,18 @@ export const api = {
 
   auth: {
     login: (body: In<typeof LoginRequest>) =>
-      call("auth.login", LoginResponse, "/api/auth/login", { method: "POST", body }),
-    logout: () => call("auth.logout", LogoutResponse, "/api/auth/logout", { method: "POST" }),
-    me: () => call("auth.me", MeResponse, "/api/auth/me"),
+      call("auth.login", LoginResponse, "/api/auth/login", {
+        method: "POST",
+        body,
+        mock: () => auth.mockLogin(body),
+      }),
+    logout: () =>
+      call("auth.logout", LogoutResponse, "/api/auth/logout", {
+        method: "POST",
+        mock: auth.mockLogout,
+      }),
+    me: () =>
+      call("auth.me", MeResponse, "/api/auth/me", { mock: () => ({ user: auth.MOCK_STAFF }) }),
   },
 
   users: {
@@ -81,12 +94,26 @@ export const api = {
 
   incidents: {
     list: (query: Partial<z.infer<typeof ListIncidentsQuery>> = {}) =>
-      call("incidents.list", ListIncidentsResponse, "/api/incidents", { query }),
-    get: (id: string) => call("incidents.get", IncidentDetail, `/api/incidents/${seg(id)}`),
+      call("incidents.list", ListIncidentsResponse, "/api/incidents", {
+        query,
+        mock: () => incidents.listIncidents(query),
+      }),
+    get: (id: string) =>
+      call("incidents.get", IncidentDetail, `/api/incidents/${seg(id)}`, {
+        mock: () => incidents.getIncident(id),
+      }),
+    /** @deprecated v0.4: use submitReview. */
     review: (id: string, body: In<typeof ReviewIncidentRequest>) =>
       call("incidents.review", ReviewIncidentResponse, `/api/incidents/${seg(id)}/reviews`, {
         method: "POST",
         body,
+      }),
+    /** PRD v0.4 review: credible?, type kept or corrected, one outcome. */
+    submitReview: (id: string, body: SubmitReviewRequest) =>
+      call("incidents.submitReview", SubmitReviewResponse, `/api/incidents/${seg(id)}/reviews`, {
+        method: "POST",
+        body,
+        mock: () => incidents.submitReview(id, body),
       }),
   },
 

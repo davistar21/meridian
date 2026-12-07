@@ -32,3 +32,6 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Escrow keyholder private key files: never commit
+custodian-*-key.json

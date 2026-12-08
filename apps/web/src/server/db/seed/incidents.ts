@@ -7,9 +7,18 @@ import type {
   ReviewAction,
   Verdict,
 } from "@meridian/core";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import type { Db } from "../connect";
-import { evidencePacks, incidentReports, incidents, reviews, users, wards } from "../schema";
+import {
+  evidencePacks,
+  incidentReports,
+  incidents,
+  pollingUnits,
+  reviews,
+  users,
+  wards,
+} from "../schema";
+import { nigeriaDay } from "../../incidents/day";
 
 interface FixtureReview {
   actor: "vetted_analyst" | "legal";
@@ -259,6 +268,25 @@ export async function seedIncidentFixtures(db: Db): Promise<void> {
       .onConflictDoNothing();
 
     await db.insert(incidentReports).values(reports).onConflictDoNothing();
+
+    // v0.4: each fixture happens at a real polling unit in its ward. Set here
+    // as well as on insert so databases seeded before v0.4 catch up.
+    const [unit] = await db
+      .select({ id: pollingUnits.id })
+      .from(pollingUnits)
+      .where(eq(pollingUnits.wardId, ward.id))
+      .orderBy(asc(pollingUnits.code))
+      .limit(1);
+    if (unit) {
+      await db
+        .update(incidents)
+        .set({ placeId: unit.id, day: nigeriaDay(first.capturedAt) })
+        .where(and(eq(incidents.id, fixture.id), isNull(incidents.placeId)));
+      await db
+        .update(incidentReports)
+        .set({ placeId: unit.id })
+        .where(and(eq(incidentReports.incidentId, fixture.id), isNull(incidentReports.placeId)));
+    }
 
     if (fixture.review) {
       await db

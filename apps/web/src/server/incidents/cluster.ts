@@ -3,11 +3,7 @@ import { IncidentReportSnapshot } from "@meridian/core";
 import { and, asc, eq, gte, lte, ne, or, sql } from "drizzle-orm";
 import type { Db } from "../db/connect";
 import { incidentReports, incidents } from "../db/schema";
-
-/** Nigeria has no daylight saving: local day = UTC + 1 hour. */
-export function nigeriaDay(at: Date): string {
-  return new Date(at.getTime() + 60 * 60 * 1000).toISOString().slice(0, 10);
-}
+import { nigeriaDay } from "./day";
 
 /** A report joins an active incident within this rolling window of its latest report. */
 export const CLUSTER_WINDOW_MS = 20 * 60 * 1000;

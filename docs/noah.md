@@ -30,10 +30,10 @@ The frontend now mocks your endpoints itself (see `docs/frontend.md`), so skip f
 
 Every report now names **one place** (a polling unit or collation centre) and **one incident type**, chosen by the observer (PRD §4 F2–F3).
 
-- [ ] **Manifest:** `placeId` and `observerType` go inside the signed manifest, so neither can be changed after capture without breaking the signature. `observerType` becomes required ("other" plus a note is allowed).
-- [ ] **Ingest:** reject a report whose place is not inside the pseudonym's ward (reason `place_outside_ward`). Pass `placeId` and the type to `assignReportToIncidentInTx`.
-- [ ] **Pseudonyms stay per ward per day.** No change to your blind-signing design. Per-unit pseudonyms would shrink each observer's anonymity set to one or two people.
-- [ ] **Duress:** the flag carries the ward and last place only, never anything that links to escrow.
+- [x] **Manifest:** `placeId` and `observerType` go inside the signed manifest, so neither can be changed after capture without breaking the signature. `observerType` becomes required ("other" plus a note is allowed).
+- [x] **Ingest:** reject a report whose place is not inside the pseudonym's ward (reason `place_outside_ward`). Pass `placeId` and the type to `assignReportToIncidentInTx`.
+- [x] **Pseudonyms stay per ward per day.** No change to your blind-signing design. Per-unit pseudonyms would shrink each observer's anonymity set to one or two people.
+- [x] **Duress:** the flag carries the ward and last place only, never anything that links to escrow.
 
 **Status 4 Dec: nothing from this list is on GitHub yet.** Demilade is blocked on `recordAccess()`, and the capture screen is blocked on the crypto helpers. Small PRs today beat one large one on the 6th.
 
@@ -62,11 +62,11 @@ The frontend's capture screen and the officer's enrolment screen call these dire
 
 ### 3. Ingest (P0, by 5 Dec)
 
-- [ ] `POST /api/uploads` (pseudonym credential): verify the credential, then return a write-only upload URL from `BlobStore`. Blob keys must not contain anything identifying.
-- [ ] `POST /api/reports` (pseudonym credential): verify pseudonym signature, ward and date match the issuer key, device signature over JCS(manifest), chain consistency, timestamps within the election window, and that the blobs exist with the declared size. On success store the report and enqueue `verify_media` and `analyse_report` jobs for Demilade's worker; on failure return `rejectionReason`.
-- [ ] Rate limit: 50 reports per pseudonym per day (B8), returning `rate_limited`.
-- [ ] Store the device public key's thumbprint with each report. Demilade's collusion flag uses it.
-- [ ] Never store or log IP, user agent or the raw credential beyond what verification needs. The privacy guard test must stay green.
+- [x] `POST /api/uploads` (pseudonym credential): verify the credential, then return a write-only upload URL from `BlobStore`. Blob keys must not contain anything identifying.
+- [x] `POST /api/reports` (pseudonym credential): verify pseudonym signature, ward and date match the issuer key, device signature over JCS(manifest), chain consistency, timestamps within the election window, and that the blobs exist with the declared size. On success store the report and enqueue `verify_media` and `analyse_report` jobs for Demilade's worker; on failure return `rejectionReason`.
+- [x] Rate limit: 50 reports per pseudonym per day (B8), returning `rate_limited`.
+- [x] Store the device public key's thumbprint with each report. Demilade's collusion flag uses it.
+- [x] Never store or log IP, user agent or the raw credential beyond what verification needs. The privacy guard test must stay green.
 
 ### Worker handoff: `verify_media` payload
 
@@ -202,19 +202,22 @@ clustering policy are in `docs/demilade.md`.
 
 ### 5. Evidence packs (P0, by 6 Dec)
 
-- [ ] `POST /api/incidents/:id/evidence-packs` (legal): enqueue a `build_evidence_pack` job (you can build it in Node; it doesn't have to be the Python worker).
-- [ ] Pack contents: original media, manifests and signatures, sensor logs, verification report, AI output labelled decision support, the custody log slice, draft Section 84 certificate (PDF), and `pack.json` listing every file's hash.
-- [ ] `GET /api/evidence-packs/:id`; `POST /api/evidence-packs/:id/certificate` (legal) records the officer's attestation and seals the pack hash into the custody log.
+- [x] `POST /api/incidents/:id/evidence-packs` (legal): enqueue a `build_evidence_pack` job (you can build it in Node; it doesn't have to be the Python worker).
+- [x] Pack contents: original media, manifests and signatures, sensor logs, verification report, AI output labelled decision support, the custody log slice, draft Section 84 certificate (PDF), and `pack.json` listing every file's hash.
+- [x] `GET /api/evidence-packs/:id`; `POST /api/evidence-packs/:id/certificate` (legal) records the officer's attestation and seals the pack hash into the custody log.
 - [ ] Coordinate the certificate wording with whoever does the legal check (PRD §14 Q4).
 
 ### 6. Offline verifier (P0, by 6 Dec, else fine-tuning week)
 
-- [ ] `tools/verifier`: a CLI (`npx meridian-verify pack.zip`) and a static web page that do the same checks with no network: file hashes, manifest signatures, chain, pseudonym signature against the bundled issuer key. It names the exact chunk that fails.
-- [ ] Demo step 7 (edit one byte, watch it fail) must work.
+- [x] `tools/verifier`: a CLI (`pnpm verify pack.zip`, or the standalone `meridian-verify.mjs`) that checks with no network: file hashes, manifest signatures, chain, every video piece, pseudonym signature against the bundled issuer key (with stamp serial codes and an optional `--official-keys` list). It names the exact chunk that fails.
+- [ ] TO-DO: static web page version (same checks; `src/verify.ts` is browser-safe).
+- [ ] TO-DO: publish to npm for `npx meridian-verify` (team decision).
+- [x] Demo step 7 (edit one byte, watch it fail) must work.
 
 ### 7. Unseal CLI (P1, by 6 Dec, else fine-tuning week)
 
-- [ ] `pnpm unseal <escrowId>`: prompts for two custodians' private keys, decrypts locally, prints the identity, and writes an `unseal` entry to the custody log. No web endpoint, ever.
+- [x] `pnpm unseal <escrowId>`: prompts for two custodians' private keys, decrypts locally, prints the identity, and writes an `unseal` entry to the custody log. No web endpoint, ever.
+- [x] `pnpm custodian-key <A|B|C>`: each keyholder makes their key pair on their own computer; private half saved to a plain file (by decision), public half printed for the admin.
 
 ### 8. Real staff auth (P1, after Demo Day unless time allows)
 

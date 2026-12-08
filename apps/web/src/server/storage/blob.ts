@@ -1,4 +1,5 @@
 import "server-only";
+import { Readable } from "node:stream";
 import { BlobSASPermissions, BlobServiceClient, type ContainerClient } from "@azure/storage-blob";
 import { env } from "../env";
 
@@ -23,6 +24,10 @@ export interface BlobStore {
   head(key: string): Promise<{ byteLength: number; contentType: string | undefined } | null>;
   delete(key: string): Promise<void>;
   ping(): Promise<boolean>;
+  /** Stream a stored file piece by piece (server-side only, e.g. evidence packs). Null if missing. */
+  read(key: string): Promise<AsyncIterable<Uint8Array> | null>;
+  /** Store a file from a stream of pieces, so large files never sit in memory whole. */
+  write(key: string, body: AsyncIterable<Uint8Array>, opts: { contentType: string }): Promise<void>;
 }
 
 export class AzureBlobStore implements BlobStore {
@@ -80,6 +85,24 @@ export class AzureBlobStore implements BlobStore {
     await this.container.getBlockBlobClient(key).deleteIfExists();
   }
 
+  async read(key: string): Promise<AsyncIterable<Uint8Array> | null> {
+    await this.ensure();
+    const blob = this.container.getBlockBlobClient(key);
+    if (!(await blob.exists())) return null;
+    const res = await blob.download();
+    if (!res.readableStreamBody) throw new Error("blob download returned no body");
+    return res.readableStreamBody as AsyncIterable<Uint8Array>;
+  }
+
+  async write(key: string, body: AsyncIterable<Uint8Array>, opts: { contentType: string }) {
+    await this.ensure();
+    await this.container
+      .getBlockBlobClient(key)
+      .uploadStream(Readable.from(asBuffers(body)), 4 * 1024 * 1024, 4, {
+        blobHTTPHeaders: { blobContentType: opts.contentType },
+      });
+  }
+
   async ping() {
     try {
       await this.ensure();
@@ -88,6 +111,15 @@ export class AzureBlobStore implements BlobStore {
     } catch {
       return false;
     }
+  }
+}
+
+/** Azure's uploader copies pieces with Buffer methods, so plain byte arrays are wrapped (no copy). */
+async function* asBuffers(body: AsyncIterable<Uint8Array>) {
+  for await (const piece of body) {
+    yield Buffer.isBuffer(piece)
+      ? piece
+      : Buffer.from(piece.buffer, piece.byteOffset, piece.byteLength);
   }
 }
 

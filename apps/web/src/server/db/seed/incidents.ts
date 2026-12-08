@@ -9,7 +9,7 @@ import type {
 } from "@meridian/core";
 import { asc, eq } from "drizzle-orm";
 import type { Db } from "../connect";
-import { incidentReports, incidents, reviews, users, wards } from "../schema";
+import { evidencePacks, incidentReports, incidents, reviews, users, wards } from "../schema";
 
 interface FixtureReview {
   actor: "vetted_analyst" | "legal";
@@ -281,6 +281,8 @@ export async function seedIncidentFixtures(db: Db): Promise<void> {
 export async function resetIncidentFixtures(db: Db): Promise<void> {
   await db.delete(reviews);
   await db.delete(incidentReports);
+  // Packs block incident deletion on purpose (evidence safety), so clear them first.
+  await db.delete(evidencePacks);
   await db.delete(incidents);
   await seedIncidentFixtures(db);
 }

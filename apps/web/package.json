@@ -15,7 +15,9 @@
     "db:seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
     "db:reset": "tsx --env-file-if-exists=.env.local scripts/reset.ts && tsx --env-file-if-exists=.env.local scripts/migrate.ts && tsx --env-file-if-exists=.env.local scripts/seed.ts",
     "db:studio": "drizzle-kit studio",
-    "db:demo-custodians": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/demo-custodians.ts"
+    "db:demo-custodians": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/demo-custodians.ts",
+    "custodian-key": "tsx --conditions=react-server scripts/custodian-key.ts",
+    "unseal": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/unseal.ts"
   },
   "dependencies": {
     "@azure/storage-blob": "^12.34.0",
@@ -25,10 +27,12 @@
     "cmdk": "^1.1.1",
     "cn": "^0.5.2",
     "drizzle-orm": "^0.45.4",
+    "fflate": "^0.8.3",
     "get-nonce": "^1.0.1",
     "input-otp": "^1.5.0",
     "lucide-react": "^1.86.0",
     "next": "16.4.6",
+    "pdfkit": "^0.21.0",
     "pino": "^10.4.0",
     "postgres": "^4.2.0",
     "qrcode": "^1.5.4",
@@ -42,6 +46,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@meridian/verifier": "workspace:*",
     "@playwright/test": "1.65.2",
     "@tailwindcss/turbopack": "4.3.5",
     "@testing-library/dom": "^10.4.2",
@@ -50,6 +55,7 @@
     "@testing-library/user-event": "^14.6.14",
     "@types/node": "^26.6.11",
     "@types/qrcode": "^1.5.6",
+    "@types/pdfkit": "^0.17.7",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "drizzle-kit": "^0.31.11",

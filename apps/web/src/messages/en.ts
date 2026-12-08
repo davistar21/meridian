@@ -252,6 +252,87 @@ export const en = {
     },
     newPack: "Build a new pack",
   },
+  site: {
+    nav: { verify: "Verify a pack", about: "About", privacy: "Privacy", staff: "Staff sign in" },
+    footer:
+      "Meridian is an election-observation tool for civil society organisations. Synthetic data only until a real deployment.",
+  },
+  verify: {
+    title: "Verify an evidence pack",
+    subtitle:
+      "Check that a Meridian evidence pack hasn't been changed since it was made. The check runs in this browser: the file never leaves your computer.",
+    choose: "Choose a pack (.zip)",
+    keys: "Official stamp list (optional, .json)",
+    keysHint: "From the CSO. Any stamp not on it fails the check.",
+    checking: "Checking…",
+    passed: "Pack verified: every check passed.",
+    failed: "Pack failed: {n} check(s) didn't pass. See the red rows below.",
+    zipHash: "This file · SHA-256",
+    zipHashNote: "Compare with the pack_built and pack_certified entries in the custody log.",
+    pack: "Pack {id}",
+    incident: "Incident {id}",
+    checks: "Checks",
+    failedFirst: "Failures are listed first.",
+    stamps: "Ward and day stamps",
+    stampSerial: "Serial {serial} · {date}",
+    official: {
+      yes: "On the official list",
+      no: "Not on the official list",
+      unknown: "No official list given",
+    },
+    notes: "Good to know",
+    unreadable: "That file couldn't be read.",
+    badKeys: "The stamp list isn't valid JSON.",
+    offlineNote: "Also available as a command-line tool for checking without a browser.",
+  },
+  about: {
+    title: "About Meridian",
+    lead: "Evidence you can trust, from someone no one can find.",
+    sections: [
+      {
+        h: "What it does",
+        p: "Accredited observers film what they see at polling units and collation centres. Each recording is fingerprinted and signed on the phone as it's made. A situation room reviews incidents, and legal staff package them as evidence packs that anyone can check offline.",
+      },
+      {
+        h: "Who sees what",
+        p: "Observers never sign in. Their reports carry a code name for one ward on one day, so reports can't be traced back to them. Exact locations are shown only to vetted analysts and legal staff, and each view is written to a log that can't be quietly edited.",
+      },
+      {
+        h: "What the automated checks do",
+        p: "Checks such as 'not a photo of a screen' and 'movement matches the phone's sensors' help analysts decide. They never decide on their own: a person reviews every incident.",
+      },
+      {
+        h: "What it doesn't do",
+        p: "It doesn't count votes or publish results. A browser can't prove it runs on a genuine phone, so reports are labelled device-bound rather than hardware-verified.",
+      },
+    ],
+  },
+  privacy: {
+    title: "Privacy",
+    lead: "Plain-language summary for observers, staff and anyone reading an evidence pack.",
+    sections: [
+      {
+        h: "Observers",
+        p: "Your real details are sealed in the accreditation officer's browser before they reach Meridian. The key is split three ways and any two holders are needed to open it, for example on a court order. Meridian's server can't read them alone.",
+      },
+      {
+        h: "Reports",
+        p: "A report carries a code name for one ward on one day, the media, the place you chose and your phone's GPS. Meridian doesn't store IP addresses with reports. Reports from the same day and ward can be linked to each other, never to your name, and never across wards or days.",
+      },
+      {
+        h: "On the phone",
+        p: "Everything waiting to send is encrypted with your PIN and deleted from the phone once the server confirms it arrived.",
+      },
+      {
+        h: "Staff",
+        p: "Staff sign in with a password and an authenticator code. Views of exact locations and media, user changes and evidence packs are written to an append-only custody log.",
+      },
+      {
+        h: "Data protection",
+        p: "Under the Nigeria Data Protection Act 2023, the civil society organisation running Meridian is the data controller. A real deployment needs a lawful basis, a data protection impact assessment and a retention schedule. This demo uses synthetic people only.",
+      },
+    ],
+  },
   incident: {
     back: "All incidents",
     loadFailed: "Couldn't load this incident.",

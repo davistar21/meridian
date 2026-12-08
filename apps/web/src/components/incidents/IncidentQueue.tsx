@@ -99,14 +99,14 @@ export function IncidentQueue() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end gap-4">
+      <div className="flex flex-wrap items-end gap-3 sm:gap-4">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={ids.review}>{t.filterReview}</Label>
           <Select
             value={review}
             onValueChange={(v) => changeFilter(() => setReview(v as ReviewFilter))}
           >
-            <SelectTrigger id={ids.review} className="w-48">
+            <SelectTrigger id={ids.review} className="w-40 sm:w-48">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -124,7 +124,7 @@ export function IncidentQueue() {
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={ids.type}>{t.filterType}</Label>
           <Select value={type} onValueChange={(v) => changeFilter(() => setType(v as TypeFilter))}>
-            <SelectTrigger id={ids.type} className="w-56">
+            <SelectTrigger id={ids.type} className="w-44 sm:w-56">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -177,31 +177,47 @@ export function IncidentQueue() {
         </Empty>
       ) : (
         state.kind !== "error" && (
-          <Table aria-label={t.tableLabel} aria-busy={state.kind === "loading"}>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t.place}</TableHead>
-                <TableHead>{t.type}</TableHead>
-                <TableHead className="text-right">{t.witnesses}</TableHead>
-                <TableHead>{t.flags}</TableHead>
-                <TableHead>{t.review}</TableHead>
-                <TableHead className="text-right">{t.lastReport}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+          <>
+            {/* Phones get a card per incident; the table needs about 900px. */}
+            <ul className="flex flex-col gap-2 md:hidden" aria-busy={state.kind === "loading"}>
               {state.kind === "loading"
-                ? [0, 1, 2, 3].map((i) => (
-                    <TableRow key={i}>
-                      {[0, 1, 2, 3, 4, 5].map((c) => (
-                        <TableCell key={c}>
-                          <Skeleton className="h-5 w-full" />
-                        </TableCell>
-                      ))}
-                    </TableRow>
+                ? [0, 1, 2].map((i) => (
+                    <li key={i}>
+                      <Skeleton className="h-24 w-full rounded-xl" />
+                    </li>
                   ))
-                : state.items.map((i) => <QueueRow key={i.id} incident={i} />)}
-            </TableBody>
-          </Table>
+                : state.items.map((i) => <QueueCard key={i.id} incident={i} />)}
+            </ul>
+            <Table
+              aria-label={t.tableLabel}
+              aria-busy={state.kind === "loading"}
+              className="max-md:hidden"
+            >
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t.place}</TableHead>
+                  <TableHead>{t.type}</TableHead>
+                  <TableHead className="text-right">{t.witnesses}</TableHead>
+                  <TableHead>{t.flags}</TableHead>
+                  <TableHead>{t.review}</TableHead>
+                  <TableHead className="text-right">{t.lastReport}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {state.kind === "loading"
+                  ? [0, 1, 2, 3].map((i) => (
+                      <TableRow key={i}>
+                        {[0, 1, 2, 3, 4, 5].map((c) => (
+                          <TableCell key={c}>
+                            <Skeleton className="h-5 w-full" />
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    ))
+                  : state.items.map((i) => <QueueRow key={i.id} incident={i} />)}
+              </TableBody>
+            </Table>
+          </>
         )
       )}
     </div>
@@ -209,7 +225,6 @@ export function IncidentQueue() {
 }
 
 function QueueRow({ incident: i }: { incident: IncidentSummary }) {
-  const pending = needsReview(i);
   return (
     <TableRow data-testid="incident-row" data-duress={i.duress || undefined}>
       <TableCell className="max-w-72">
@@ -235,11 +250,7 @@ function QueueRow({ incident: i }: { incident: IncidentSummary }) {
         </div>
       </TableCell>
       <TableCell>
-        {pending ? (
-          <Badge variant="default">{t.needsReview}</Badge>
-        ) : (
-          <Badge variant="outline">{i.latestReview && m.outcomes[i.latestReview.outcome]}</Badge>
-        )}
+        <ReviewState incident={i} />
         {(i.reportsSinceReview ?? 0) > 0 && i.latestReview && (
           <div className="mt-1 text-xs text-ink-2">
             {fill(t.newSince, { n: i.reportsSinceReview ?? 0 })}
@@ -248,5 +259,45 @@ function QueueRow({ incident: i }: { incident: IncidentSummary }) {
       </TableCell>
       <TableCell className="text-right tabular-nums">{formatDateTime(i.lastReportAt)}</TableCell>
     </TableRow>
+  );
+}
+
+function ReviewState({ incident: i }: { incident: IncidentSummary }) {
+  return needsReview(i) ? (
+    <Badge variant="default">{t.needsReview}</Badge>
+  ) : (
+    <Badge variant="outline">{i.latestReview && m.outcomes[i.latestReview.outcome]}</Badge>
+  );
+}
+
+function QueueCard({ incident: i }: { incident: IncidentSummary }) {
+  return (
+    <li
+      data-testid="incident-card"
+      data-duress={i.duress || undefined}
+      className="relative rounded-xl border border-line bg-surface p-3 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-primary-500"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          {/* The whole card is the link's hit area. */}
+          <Link
+            href={`/dashboard/incidents/${i.id}`}
+            className="font-semibold text-primary-700 outline-none after:absolute after:inset-0"
+          >
+            {i.place?.name ?? t.noPlace}
+          </Link>
+          <div className="text-sm">{m.incidentTypes[i.type]}</div>
+        </div>
+        <ReviewState incident={i} />
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-ink-2">
+        {i.duress && <StatusBadge kind="duress" />}
+        {i.multiWitness && <StatusBadge kind="multiWitness" />}
+        {i.collusionFlag && <StatusBadge kind="flag">{t.collusion}</StatusBadge>}
+        <span className="ml-auto tabular-nums">
+          {fill(t.cardMeta, { n: i.witnessCount, time: formatDateTime(i.lastReportAt) })}
+        </span>
+      </div>
+    </li>
   );
 }

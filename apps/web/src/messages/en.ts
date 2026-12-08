@@ -11,6 +11,7 @@ export const en = {
     offline: "No signal. Reports are safe on this phone and will send by themselves.",
     mockData: "Mock data",
   },
+  language: { label: "Language" },
   capture: {
     appName: "Notes",
     recordVideo: "Record video",

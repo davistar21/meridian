@@ -9,6 +9,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { fill, formatTime } from "@/lib/incidents/format";
 import { clearSent, flushOutbox, listOutbox, type OutboxItem } from "@/lib/observer/outbox";
 import { getMessages } from "@/messages";
+import { LanguagePicker } from "./LanguagePicker";
 import { requestMotionPermission } from "./sensors";
 
 const m = getMessages();
@@ -186,6 +187,9 @@ export function HomeScreen({
           </Button>
         )}
       </section>
+      <div className="mt-auto pt-2">
+        <LanguagePicker />
+      </div>
     </section>
   );
 }

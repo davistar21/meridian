@@ -16,10 +16,10 @@ import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
-import { api } from "@/lib/api/endpoints";
 import { signCapture, type LocationFix } from "@/lib/observer/evidence";
 import { enqueue } from "@/lib/observer/outbox";
 import { deviceKey } from "@/lib/observer/vault";
+import { loadWardPlaces } from "@/lib/observer/places";
 import { getMessages } from "@/messages";
 import type { Capture } from "./Recorder";
 
@@ -73,12 +73,12 @@ export function DescribeScreen({
 
   useEffect(() => {
     let current = true;
-    api.geo.places({ wardId: credential.wardId }).then(
-      (res) => {
+    loadWardPlaces(vaultKey, credential.wardId).then(
+      (items) => {
         if (!current) return;
-        setPlaces(res.data.items);
+        setPlaces(items);
         setPlacesFailed(false);
-        const near = nearest(res.data.items, capture.location);
+        const near = nearest(items, capture.location);
         setPlaceId((chosen) => chosen || near?.id || "");
       },
       () => current && setPlacesFailed(true),
@@ -86,7 +86,7 @@ export function DescribeScreen({
     return () => {
       current = false;
     };
-  }, [credential.wardId, capture.location, attempt]);
+  }, [vaultKey, credential.wardId, capture.location, attempt]);
 
   const near = useMemo(() => nearest(places ?? [], capture.location), [places, capture.location]);
   const shown = useMemo(() => {

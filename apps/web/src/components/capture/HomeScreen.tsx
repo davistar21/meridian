@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { fill, formatTime } from "@/lib/incidents/format";
 import { clearSent, flushOutbox, listOutbox, type OutboxItem } from "@/lib/observer/outbox";
+import { loadWardPlaces } from "@/lib/observer/places";
 import { getMessages } from "@/messages";
 import { LanguagePicker } from "./LanguagePicker";
 import { requestMotionPermission } from "./sensors";
@@ -68,8 +69,10 @@ export function useOutbox(vaultKey: CryptoKey, credential: PseudonymCredential) 
   useEffect(() => {
     if (!online) return;
     const back = setTimeout(() => void send(), 0);
+    // Keep the ward's places on the phone so a report can name one offline.
+    void loadWardPlaces(vaultKey, credential.wardId).catch(() => undefined);
     return () => clearTimeout(back);
-  }, [online, send]);
+  }, [online, send, vaultKey, credential.wardId]);
 
   return { items, sending, online, send, refresh: async () => setItems(await listOutbox()) };
 }

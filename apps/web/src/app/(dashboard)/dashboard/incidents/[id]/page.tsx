@@ -10,7 +10,7 @@ export default async function IncidentPage({ params }: PageProps<"/dashboard/inc
   const user = await requireStaff();
   const { id } = await params;
   return (
-    <div className="px-7 py-6">
+    <div className="px-4 py-6 sm:px-7">
       <IncidentDetailView id={id} canReview={REVIEWERS.has(user.role)} />
     </div>
   );

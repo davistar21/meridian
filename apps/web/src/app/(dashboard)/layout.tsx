@@ -29,15 +29,18 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       >
         {m.dashboard.skipToContent}
       </a>
-      <header className="flex min-h-16 flex-wrap items-center gap-x-7 gap-y-2 border-b border-line bg-surface px-7 py-2">
+      <header className="flex min-h-16 flex-wrap items-center gap-x-7 gap-y-2 border-b border-line bg-surface px-4 py-2 sm:px-7">
         <div className="flex items-center gap-2.5">
           <Logo />
           <span className="text-[17px] font-bold">Meridian</span>
         </div>
-        <DashboardNav />
+        {/* On phones the nav drops to its own row under the logo and the user. */}
+        <div className="order-last w-full md:order-none md:w-auto">
+          <DashboardNav role={user.role} />
+        </div>
         <div className="ml-auto flex items-center gap-3">
           <div className="flex flex-col items-end leading-tight">
-            <span className="text-sm font-medium" data-testid="staff-name">
+            <span className="hidden text-sm font-medium sm:inline" data-testid="staff-name">
               {user.displayName}
             </span>
             <Badge variant="outline" className="mt-0.5">

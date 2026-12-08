@@ -9,7 +9,7 @@ export default async function ObserversPage() {
   const user = await requireStaff();
   const t = getMessages().accreditation;
   return (
-    <div className="flex flex-col gap-5 px-7 py-6">
+    <div className="flex flex-col gap-5 px-4 py-6 sm:px-7">
       <div>
         <h1 className="font-serif text-3xl font-semibold">{t.title}</h1>
         <p className="mt-1 max-w-3xl text-sm text-ink-2">{t.subtitle}</p>

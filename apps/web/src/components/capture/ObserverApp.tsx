@@ -41,6 +41,14 @@ const supported = () =>
 export function ObserverApp() {
   const [screen, setScreen] = useState<Screen>({ kind: "loading" });
 
+  // Lets the app open with no signal and be installed as "Notes".
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.register("/capture-sw.js", { scope: "/capture" }).catch(() => {
+      // Without it the app still works online; nothing to tell the observer.
+    });
+  }, []);
+
   useEffect(() => {
     let current = true;
     if (!supported()) {

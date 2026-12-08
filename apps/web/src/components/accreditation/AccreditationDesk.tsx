@@ -230,7 +230,11 @@ function DeployForm({
   const [stateId, setStateId] = useState("");
   const [lgaId, setLgaId] = useState("");
   const [wardId, setWardId] = useState("");
-  const [date, setDate] = useState("2027-01-16");
+  // Today in Nigeria: the server rejects reports filmed outside the election
+  // window, so a same-day rehearsal needs today's date.
+  const [date, setDate] = useState(() =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date()),
+  );
   const [invalid, setInvalid] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, setPending] = useState(false);

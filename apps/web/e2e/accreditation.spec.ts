@@ -30,6 +30,7 @@ test("an officer seals an observer, deploys them, and gets a QR code", async ({
   await page.getByRole("option", { name: "Demo LGA" }).click();
   await page.getByRole("combobox", { name: "Ward" }).click();
   await page.getByRole("option", { name: "Demo Ward 3" }).click();
+  await page.getByLabel("Election day").fill("2027-01-16");
   await page.getByRole("button", { name: "Issue enrolment code" }).click();
 
   const card = page.getByTestId("code-card");

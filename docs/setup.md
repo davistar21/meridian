@@ -156,6 +156,43 @@ Mock implementations of each endpoint returning schema-valid fake data let you b
 
 ---
 
+## Running the full demo locally
+
+The end-to-end demo (enrol a phone, send a report offline, review it, build
+and verify an evidence pack) needs every piece running against real data:
+
+1. `pnpm services:up`, then `pnpm db:migrate` (migration `0011` adds places
+   and v0.4 reviews to incidents) and `pnpm db:seed`.
+2. `pnpm --filter @meridian/web blob:cors`. Without it the phone's upload to
+   Azurite is blocked by the browser and reports stay at "waiting". Set
+   `APP_ORIGINS` (comma-separated) if you serve the app from another address.
+3. `pnpm dev:worker` (or `pnpm dev`, which runs web and worker together). The
+   worker fills in liveness checks; without it reports never reach "analysed".
+4. Leave `NEXT_PUBLIC_API_MOCKS` empty in `apps/web/.env.local` so every call
+   hits the real API.
+
+**Offline (airplane-mode) step.** The service worker only serves the app
+offline from a production build; `next dev` waits on its reload socket and
+hangs. Build and start on another port:
+
+```sh
+cd apps/web
+pnpm build
+pnpm start --port 3100
+```
+
+A production server refuses `AUTH_DEV_LOGIN=true`, so put
+`AUTH_DEV_LOGIN=false` in `apps/web/.env.production.local` (git-ignored) and
+sign staff in with the demo accounts below. Open the phone app once while
+online and let the home screen load: that keeps the ward's places on the
+phone, sealed with the PIN, so a report can name its polling unit offline.
+
+**Verify a pack.** `/verify` checks a downloaded evidence pack in the browser
+with `@meridian/verifier`; nothing is uploaded. Changing one byte of the zip
+makes it fail and name the altered piece.
+
+---
+
 ## Demo staff sign-in
 
 `pnpm db:seed` creates one account per role with a known development password

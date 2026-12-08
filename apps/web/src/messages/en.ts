@@ -304,6 +304,59 @@ export const en = {
     forbidden: "Your role can't review incidents.",
     offline: "No connection. The review wasn't saved.",
   },
+  accreditation: {
+    title: "Observers",
+    subtitle:
+      "Register an observer, then deploy them to one ward for one election day. Their identity is sealed in this browser; Meridian can't read it.",
+    notOfficer: "Only accreditation officers can register and deploy observers.",
+    sampleOnly: "Sample data only. Don't enter real people's details until the pilot starts.",
+    register: {
+      title: "1. Register",
+      fullName: "Full name",
+      phone: "Phone number",
+      organisation: "Organisation",
+      submit: "Seal and register",
+      submitting: "Sealing",
+      required: "Required.",
+      sealed:
+        "Sealed for custodians A, B and C. Any two of them together can unmask this observer; Meridian alone can't.",
+      record: "Escrow record",
+      failed: "Couldn't register. Try again.",
+      noCustodians: "The three custodian keys aren't set up yet. Ask an admin to register them.",
+      forbidden: "Your role can't register observers.",
+    },
+    deploy: {
+      title: "2. Deploy",
+      state: "State",
+      lga: "LGA",
+      ward: "Ward",
+      choose: "Choose",
+      date: "Election day",
+      submit: "Issue enrolment code",
+      submitting: "Issuing",
+      required: "Choose a ward and a day.",
+      failed: "Couldn't issue a code. Try again.",
+      conflict:
+        "This observer already has a pseudonym for that ward and day. One per ward per day keeps witness counts honest.",
+      geoFailed: "Couldn't load places.",
+    },
+    code: {
+      title: "Show this to the observer",
+      qrLabel: "Enrolment QR code",
+      typed: "If scanning fails, they type this",
+      copy: "Copy",
+      copied: "Copied",
+      expiresIn: "Expires in {time}",
+      expired: "Expired. Issue a new code.",
+      singleUse: "Works once. After the observer joins, the code is spent.",
+      next: "Register the next observer",
+    },
+    issued: {
+      title: "Issued in this session",
+      none: "None yet.",
+      row: "{ward} · {date} · {time}",
+    },
+  },
 } as const;
 
 type Widen<T> = { [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };

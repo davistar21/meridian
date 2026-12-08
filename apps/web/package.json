@@ -14,7 +14,8 @@
     "db:migrate": "tsx --env-file-if-exists=.env.local scripts/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
     "db:reset": "tsx --env-file-if-exists=.env.local scripts/reset.ts && tsx --env-file-if-exists=.env.local scripts/migrate.ts && tsx --env-file-if-exists=.env.local scripts/seed.ts",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "db:demo-custodians": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/demo-custodians.ts"
   },
   "dependencies": {
     "@azure/storage-blob": "^12.34.0",
@@ -30,6 +31,7 @@
     "next": "16.4.6",
     "pino": "^10.4.0",
     "postgres": "^4.2.0",
+    "qrcode": "^1.5.4",
     "radix-ui": "^1.8.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -47,6 +49,7 @@
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.14",
     "@types/node": "^26.6.11",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "drizzle-kit": "^0.31.11",

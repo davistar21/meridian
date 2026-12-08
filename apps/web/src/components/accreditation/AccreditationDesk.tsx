@@ -1,0 +1,416 @@
+"use client";
+
+import { b64urlDecode, sealIdentity } from "@meridian/core";
+import { useEffect, useId, useState, type FormEvent } from "react";
+import { Banner, HashText } from "@/components/meridian";
+import { Button } from "@/components/ui/button";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Spinner } from "@/components/ui/spinner";
+import { ApiRequestError } from "@/lib/api/client";
+import { api } from "@/lib/api/endpoints";
+import { fill, formatTime } from "@/lib/incidents/format";
+import { enrolmentPayload } from "@/lib/observer/enrol";
+import { getMessages } from "@/messages";
+import { QrCode } from "./QrCode";
+
+const t = getMessages().accreditation;
+
+interface Issued {
+  code: string;
+  issuerKeyId: string;
+  expiresAt: string;
+  wardName: string;
+  electionDate: string;
+  at: string;
+}
+
+/**
+ * The accreditation officer's desk: seal an observer's identity in this
+ * browser (2-of-3 custodians), then issue a single-use enrolment code for one
+ * ward and one election day.
+ */
+export function AccreditationDesk() {
+  const [escrowId, setEscrowId] = useState<string | null>(null);
+  const [current, setCurrent] = useState<Issued | null>(null);
+  const [issued, setIssued] = useState<Issued[]>([]);
+  // Remounts both forms for the next observer, so nothing from the last one lingers.
+  const [round, setRound] = useState(0);
+
+  function next() {
+    setEscrowId(null);
+    setCurrent(null);
+    setRound((n) => n + 1);
+  }
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="flex flex-col gap-6">
+        <Banner tone="mock">{t.sampleOnly}</Banner>
+        <RegisterForm key={`r${round}`} escrowId={escrowId} onRegistered={setEscrowId} />
+        {escrowId && (
+          <DeployForm
+            key={`d${round}`}
+            escrowId={escrowId}
+            disabled={current !== null}
+            onIssued={(i) => {
+              setCurrent(i);
+              setIssued((list) => [i, ...list]);
+            }}
+          />
+        )}
+      </div>
+      <div className="flex flex-col gap-6">
+        {current && <CodeCard issued={current} onNext={next} />}
+        <section aria-labelledby="issued-title" className="flex flex-col gap-2">
+          <h2 id="issued-title" className="font-serif text-xl font-semibold">
+            {t.issued.title}
+          </h2>
+          {issued.length === 0 ? (
+            <p className="text-sm text-ink-2">{t.issued.none}</p>
+          ) : (
+            <ul className="flex flex-col gap-1 text-sm" data-testid="issued-list">
+              {issued.map((i) => (
+                <li key={i.code} className="rounded-lg bg-surface px-3 py-2">
+                  {fill(t.issued.row, {
+                    ward: i.wardName,
+                    date: i.electionDate,
+                    time: formatTime(i.at),
+                  })}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function RegisterForm({
+  escrowId,
+  onRegistered,
+}: {
+  escrowId: string | null;
+  onRegistered: (id: string) => void;
+}) {
+  const id = useId();
+  const [fields, setFields] = useState({ fullName: "", phone: "", organisation: "" });
+  const [missing, setMissing] = useState<Set<string>>(new Set());
+  const [failure, setFailure] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const done = escrowId !== null;
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (pending || done) return;
+    const empty = new Set(
+      Object.entries(fields)
+        .filter(([, v]) => !v.trim())
+        .map(([k]) => k),
+    );
+    setMissing(empty);
+    if (empty.size > 0) return;
+
+    setPending(true);
+    setFailure(null);
+    try {
+      const keys = (await api.custodianKeys.list()).data.items;
+      if (keys.length !== 3) throw new Error("custodians");
+      const escrow = await sealIdentity(
+        {
+          fullName: fields.fullName.trim(),
+          phone: fields.phone.trim(),
+          organisation: fields.organisation.trim(),
+        },
+        keys.map((k) => ({ ...k, publicKeySpki: b64urlDecode(k.publicKeySpki) })),
+      );
+      const res = await api.observers.register({ escrow });
+      // The identity now exists only as ciphertext; clear it from this screen.
+      setFields({ fullName: "", phone: "", organisation: "" });
+      onRegistered(res.data.escrowId);
+    } catch (err) {
+      setFailure(
+        err instanceof Error && err.message === "custodians"
+          ? t.register.noCustodians
+          : err instanceof ApiRequestError && err.info.code === "forbidden"
+            ? t.register.forbidden
+            : t.register.failed,
+      );
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const field = (key: keyof typeof fields, label: string, type = "text") => (
+    <Field data-invalid={missing.has(key) ? true : undefined}>
+      <FieldLabel htmlFor={`${id}-${key}`}>{label}</FieldLabel>
+      <Input
+        id={`${id}-${key}`}
+        type={type}
+        autoComplete="off"
+        disabled={done}
+        value={fields[key]}
+        onChange={(e) => setFields((f) => ({ ...f, [key]: e.target.value }))}
+        aria-invalid={missing.has(key) ? true : undefined}
+      />
+      {missing.has(key) && <FieldError>{t.register.required}</FieldError>}
+    </Field>
+  );
+
+  return (
+    <form
+      onSubmit={onSubmit}
+      noValidate
+      className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5"
+    >
+      <h2 className="font-serif text-xl font-semibold">{t.register.title}</h2>
+      {failure && <Banner tone="error">{failure}</Banner>}
+      {done ? (
+        <div className="flex flex-col gap-2" data-testid="registered">
+          <Banner tone="info">{t.register.sealed}</Banner>
+          <HashText label={t.register.record} value={escrowId} />
+        </div>
+      ) : (
+        <>
+          <FieldGroup>
+            {field("fullName", t.register.fullName)}
+            {field("phone", t.register.phone, "tel")}
+            {field("organisation", t.register.organisation)}
+          </FieldGroup>
+          <Button type="submit" disabled={pending} className="self-start">
+            {pending && <Spinner />}
+            {pending ? t.register.submitting : t.register.submit}
+          </Button>
+        </>
+      )}
+    </form>
+  );
+}
+
+type Option = { id: string; name: string };
+
+function useOptions(load: (() => Promise<Option[]>) | null, deps: unknown[]) {
+  const [state, setState] = useState<{ items: Option[]; failed: boolean }>({
+    items: [],
+    failed: false,
+  });
+  useEffect(() => {
+    let current = true;
+    if (!load) return;
+    load().then(
+      (items) => current && setState({ items, failed: false }),
+      () => current && setState({ items: [], failed: true }),
+    );
+    return () => {
+      current = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- deps are the inputs of `load`
+  }, deps);
+  return load ? state : { items: [], failed: false };
+}
+
+function DeployForm({
+  escrowId,
+  disabled,
+  onIssued,
+}: {
+  escrowId: string;
+  disabled: boolean;
+  onIssued: (i: Issued) => void;
+}) {
+  const id = useId();
+  const [stateId, setStateId] = useState("");
+  const [lgaId, setLgaId] = useState("");
+  const [wardId, setWardId] = useState("");
+  const [date, setDate] = useState("2027-01-16");
+  const [invalid, setInvalid] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  const states = useOptions(async () => (await api.geo.states()).data.items, []);
+  const lgas = useOptions(stateId ? async () => (await api.geo.lgas(stateId)).data.items : null, [
+    stateId,
+  ]);
+  const wards = useOptions(lgaId ? async () => (await api.geo.wards(lgaId)).data.items : null, [
+    lgaId,
+  ]);
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (pending || disabled) return;
+    const ok = Boolean(wardId) && /^\d{4}-\d{2}-\d{2}$/.test(date);
+    setInvalid(!ok);
+    if (!ok) return;
+
+    setPending(true);
+    setFailure(null);
+    try {
+      const res = (await api.enrolment.create({ escrowId, wardId, electionDate: date })).data;
+      onIssued({
+        ...res,
+        wardName: wards.items.find((w) => w.id === wardId)?.name ?? "",
+        electionDate: date,
+        at: new Date().toISOString(),
+      });
+    } catch (err) {
+      setFailure(
+        err instanceof ApiRequestError && err.info.status === 409
+          ? t.deploy.conflict
+          : t.deploy.failed,
+      );
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const select = (
+    key: string,
+    label: string,
+    value: string,
+    options: Option[],
+    onChange: (v: string) => void,
+    off: boolean,
+  ) => (
+    <Field>
+      <FieldLabel htmlFor={`${id}-${key}`}>{label}</FieldLabel>
+      <Select value={value} onValueChange={onChange} disabled={off || disabled}>
+        <SelectTrigger id={`${id}-${key}`} className="w-full">
+          <SelectValue placeholder={t.deploy.choose} />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((o) => (
+            <SelectItem key={o.id} value={o.id}>
+              {o.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </Field>
+  );
+
+  return (
+    <form
+      onSubmit={onSubmit}
+      noValidate
+      className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5"
+    >
+      <h2 className="font-serif text-xl font-semibold">{t.deploy.title}</h2>
+      {failure && <Banner tone="error">{failure}</Banner>}
+      {(states.failed || lgas.failed || wards.failed) && (
+        <Banner tone="error">{t.deploy.geoFailed}</Banner>
+      )}
+      <FieldGroup>
+        {select(
+          "state",
+          t.deploy.state,
+          stateId,
+          states.items,
+          (v) => {
+            setStateId(v);
+            setLgaId("");
+            setWardId("");
+          },
+          false,
+        )}
+        {select(
+          "lga",
+          t.deploy.lga,
+          lgaId,
+          lgas.items,
+          (v) => {
+            setLgaId(v);
+            setWardId("");
+          },
+          !stateId,
+        )}
+        {select("ward", t.deploy.ward, wardId, wards.items, setWardId, !lgaId)}
+        <Field>
+          <FieldLabel htmlFor={`${id}-date`}>{t.deploy.date}</FieldLabel>
+          <Input
+            id={`${id}-date`}
+            type="date"
+            value={date}
+            disabled={disabled}
+            onChange={(e) => setDate(e.target.value)}
+          />
+        </Field>
+        {invalid && <FieldError>{t.deploy.required}</FieldError>}
+      </FieldGroup>
+      <Button type="submit" disabled={pending || disabled} className="self-start">
+        {pending && <Spinner />}
+        {pending ? t.deploy.submitting : t.deploy.submit}
+      </Button>
+    </form>
+  );
+}
+
+function useNow(intervalMs: number) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), intervalMs);
+    return () => clearInterval(timer);
+  }, [intervalMs]);
+  return now;
+}
+
+function CodeCard({ issued, onNext }: { issued: Issued; onNext: () => void }) {
+  const now = useNow(1_000);
+  const [copied, setCopied] = useState(false);
+  const left = Math.max(0, new Date(issued.expiresAt).getTime() - now);
+  const expired = left === 0;
+  const mmss = `${Math.floor(left / 60_000)}:${String(Math.floor((left % 60_000) / 1000)).padStart(2, "0")}`;
+  const typed = `${issued.code} ${issued.issuerKeyId}`;
+
+  return (
+    <section
+      aria-labelledby="code-title"
+      className="flex flex-col items-center gap-4 rounded-xl border border-line bg-surface p-5"
+      data-testid="code-card"
+    >
+      <h2 id="code-title" className="self-start font-serif text-xl font-semibold">
+        {t.code.title}
+      </h2>
+      <div className={expired ? "opacity-20" : undefined}>
+        <QrCode value={enrolmentPayload(issued)} label={t.code.qrLabel} />
+      </div>
+      <p className="text-lg font-semibold tabular-nums" aria-live="polite">
+        {expired ? t.code.expired : fill(t.code.expiresIn, { time: mmss })}
+      </p>
+      <div className="flex w-full flex-col gap-1">
+        <p className="text-sm text-ink-2">{t.code.typed}</p>
+        <div className="flex items-center gap-2">
+          <code
+            className="flex-1 rounded-lg bg-muted px-3 py-2 font-mono text-sm break-all"
+            data-testid="typed-code"
+          >
+            {typed}
+          </code>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              void navigator.clipboard?.writeText(typed).then(
+                () => setCopied(true),
+                () => undefined,
+              )
+            }
+          >
+            {copied ? t.code.copied : t.code.copy}
+          </Button>
+        </div>
+      </div>
+      <p className="self-start text-sm text-ink-2">{t.code.singleUse}</p>
+      <Button onClick={onNext} className="self-start">
+        {t.code.next}
+      </Button>
+    </section>
+  );
+}

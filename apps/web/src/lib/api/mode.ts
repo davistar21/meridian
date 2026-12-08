@@ -25,6 +25,7 @@ export const ENDPOINT_OWNERS = {
   "incidents.submitReview": "demilade",
   "public.summary": "demilade",
   "observers.register": "noah",
+  "custodianKeys.list": "noah",
   "enrolment.create": "noah",
   "pseudonyms.redeem": "noah",
   "issuerKeys.get": "noah",

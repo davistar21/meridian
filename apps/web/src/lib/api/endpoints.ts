@@ -7,6 +7,7 @@ import {
   HealthResponse,
   IncidentDetail,
   IssuerKeyResponse,
+  ListCustodianKeysResponse,
   ListIncidentsResponse,
   ListLgasResponse,
   ListPollingUnitsResponse,
@@ -81,11 +82,18 @@ export const api = {
   },
 
   geo: {
-    states: () => call("geo.states", ListStatesResponse, "/api/geo/states"),
+    states: () =>
+      call("geo.states", ListStatesResponse, "/api/geo/states", { mock: geo.listStates }),
     lgas: (stateId: string) =>
-      call("geo.lgas", ListLgasResponse, "/api/geo/lgas", { query: { stateId } }),
+      call("geo.lgas", ListLgasResponse, "/api/geo/lgas", {
+        query: { stateId },
+        mock: () => geo.listLgas(stateId),
+      }),
     wards: (lgaId: string) =>
-      call("geo.wards", ListWardsResponse, "/api/geo/wards", { query: { lgaId } }),
+      call("geo.wards", ListWardsResponse, "/api/geo/wards", {
+        query: { lgaId },
+        mock: () => geo.listWards(lgaId),
+      }),
     pollingUnits: (wardId: string) =>
       call("geo.pollingUnits", ListPollingUnitsResponse, "/api/geo/polling-units", {
         query: { wardId },
@@ -141,6 +149,14 @@ export const api = {
         method: "POST",
         body,
         mock: noah.registerObserver,
+      }),
+  },
+
+  custodianKeys: {
+    /** The three current custodian public keys the officer's browser seals identities to. */
+    list: () =>
+      call("custodianKeys.list", ListCustodianKeysResponse, "/api/custodian-keys", {
+        mock: noah.listCustodianKeys,
       }),
   },
 

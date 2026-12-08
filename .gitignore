@@ -32,3 +32,6 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Demo custodian private keys (apps/web/scripts/demo-custodians.ts)
+apps/web/.custodians/

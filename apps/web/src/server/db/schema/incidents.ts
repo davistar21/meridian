@@ -6,9 +6,11 @@ import type {
   LivenessResult,
   ReportStatus,
   ReviewAction,
+  ReviewOutcome,
 } from "@meridian/core";
 import {
   boolean,
+  date,
   geometry,
   index,
   jsonb,
@@ -19,7 +21,7 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
-import { wards } from "./geo";
+import { pollingUnits, wards } from "./geo";
 import { users } from "./users";
 
 const point = (name: string) => geometry(name, { type: "point", mode: "xy", srid: 4326 });
@@ -50,6 +52,15 @@ const REVIEW_ACTIONS = [
   "dismiss",
 ] as const satisfies readonly ReviewAction[];
 
+const REVIEW_OUTCOMES = [
+  "escalate",
+  "publish",
+  "legal",
+  "record",
+  "dismiss",
+] as const satisfies readonly ReviewOutcome[];
+
+export const reviewOutcomeEnum = pgEnum("review_outcome", REVIEW_OUTCOMES);
 export const incidentStatusEnum = pgEnum("incident_status", INCIDENT_STATUSES);
 export const incidentTypeEnum = pgEnum("incident_type", INCIDENT_TYPES);
 export const reviewActionEnum = pgEnum("review_action", REVIEW_ACTIONS);
@@ -69,6 +80,13 @@ export const incidents = pgTable(
     wardId: uuid("ward_id")
       .notNull()
       .references(() => wards.id),
+    /**
+     * PRD v0.4: one place, one type, one day. Null for incidents clustered
+     * before v0.4 (reports without a place).
+     */
+    placeId: uuid("place_id").references(() => pollingUnits.id),
+    /** Nigeria-time calendar day of the first report; part of the v0.4 key. */
+    day: date("day"),
     point: point("point"),
     accuracyM: real("accuracy_m"),
     firstReportAt: timestamp("first_report_at", { withTimezone: true }).notNull(),
@@ -80,6 +98,7 @@ export const incidents = pgTable(
     index("incidents_status_last_report_idx").on(t.status, t.lastReportAt),
     index("incidents_ward_id_idx").on(t.wardId),
     index("incidents_point_gix").using("gist", t.point),
+    index("incidents_place_type_day_idx").on(t.placeId, t.type, t.day),
   ],
 );
 
@@ -102,6 +121,7 @@ export const incidentReports = pgTable(
     wardId: uuid("ward_id")
       .notNull()
       .references(() => wards.id),
+    placeId: uuid("place_id"),
     point: point("point"),
     accuracyM: real("accuracy_m"),
     status: text("status").$type<ReportStatus>().notNull(),
@@ -134,6 +154,11 @@ export const reviews = pgTable(
     action: reviewActionEnum("action").notNull(),
     type: incidentTypeEnum("type"),
     comment: text("comment"),
+    // PRD v0.4 review. Null on reviews saved through the old confirm/correct API.
+    credible: boolean("credible"),
+    correctedType: incidentTypeEnum("corrected_type"),
+    outcome: reviewOutcomeEnum("outcome"),
+    escalatedTo: text("escalated_to"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("reviews_incident_id_idx").on(t.incidentId)],

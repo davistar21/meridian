@@ -6,8 +6,8 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 /**
- * Only pages that exist, and only for roles that can use them. Evidence packs,
- * the access log and admin join this list when their pages are built.
+ * Only pages that exist, and only for roles that can use them. Evidence packs
+ * live on each incident page (legal role).
  */
 const items: { href: string; label: string; roles: readonly Role[] }[] = [
   {
@@ -16,6 +16,13 @@ const items: { href: string; label: string; roles: readonly Role[] }[] = [
     roles: ["vetted_analyst", "legal", "volunteer", "admin"],
   },
   { href: "/dashboard/observers", label: "Observers", roles: ["accreditation_officer"] },
+  {
+    href: "/dashboard/map",
+    label: "Map",
+    roles: ["vetted_analyst", "legal", "volunteer", "admin"],
+  },
+  { href: "/dashboard/access-log", label: "Access log", roles: ["admin", "legal"] },
+  { href: "/dashboard/users", label: "Staff", roles: ["admin"] },
 ];
 
 export function DashboardNav({ role }: { role: Role }) {

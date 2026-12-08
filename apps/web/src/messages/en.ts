@@ -402,6 +402,19 @@ export const en = {
       unseal: "Unsealed an identity",
     },
   },
+  map: {
+    title: "Map",
+    subtitle:
+      "One column per place. Taller means more witnesses; colour shows what needs attention. Drag to turn, scroll to zoom.",
+    loadFailed: "Couldn't load incidents for the map.",
+    empty: "No incidents to show yet.",
+    noWebgl: "This browser can't draw the 3D view. The list below has the same places.",
+    legend: { duress: "Duress", review: "Needs review", reviewed: "Reviewed" },
+    places: "Places",
+    placeSummary: "Incidents: {incidents} · Witnesses: {witnesses}",
+    wardOnly: "Your role sees ward centres, not exact places.",
+    unnamed: "Place not set",
+  },
   incident: {
     back: "All incidents",
     loadFailed: "Couldn't load this incident.",

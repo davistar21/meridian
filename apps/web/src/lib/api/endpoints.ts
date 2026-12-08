@@ -40,7 +40,7 @@ import {
   type SubmitReviewRequest,
   type UpdateUserRequest,
 } from "@meridian/core";
-import type { z } from "zod";
+import { z } from "zod";
 import { call } from "./client";
 import * as auth from "./mocks/auth";
 import * as geo from "./mocks/geo";
@@ -213,10 +213,14 @@ export const api = {
         mock: () => noah.getEvidencePack(packId),
       }),
     sign: (packId: string, body: In<typeof SignCertificateRequest>) =>
-      call("evidence.sign", EvidencePack, `/api/evidence-packs/${seg(packId)}/certificate`, {
+      // 204 No Content: read the pack again to see the signature.
+      call("evidence.sign", z.undefined(), `/api/evidence-packs/${seg(packId)}/certificate`, {
         method: "POST",
         body,
-        mock: () => noah.signCertificate(packId, body.officerName),
+        mock: () => {
+          noah.signCertificate(packId, body.officerName);
+          return undefined;
+        },
       }),
   },
 };

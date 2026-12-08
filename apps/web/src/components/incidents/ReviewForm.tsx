@@ -60,7 +60,7 @@ export function ReviewForm({
 }) {
   const id = useId();
   const [credible, setCredible] = useState<"yes" | "no" | "">("");
-  const [typeChoice, setTypeChoice] = useState<"keep" | "correct">("keep");
+  const [typeChoice, setTypeChoice] = useState<"keep" | "correct" | "">("");
   const [correctedType, setCorrectedType] = useState<IncidentType | "">("");
   const [outcome, setOutcome] = useState<ReviewOutcome | "">("");
   const [escalatedTo, setEscalatedTo] = useState("");
@@ -76,6 +76,8 @@ export function ReviewForm({
   function validate(): SubmitReviewRequest | null {
     const next: Errors = {};
     if (!credible) next.credible = t.missing.credible;
+    // A dismissal doesn't need the type settled.
+    if (!typeChoice && !notCredible) next.type = t.missing.typeChoice;
     if (typeChoice === "correct" && !correctedType) next.type = t.missing.type;
     if (typeChoice === "correct" && correctedType === incident.type) next.type = t.missing.sameType;
     if (!effectiveOutcome) next.outcome = t.missing.outcome;
@@ -113,7 +115,7 @@ export function ReviewForm({
       const res = await api.incidents.submitReview(incident.id, body);
       onSaved(res.data.incident);
       setCredible("");
-      setTypeChoice("keep");
+      setTypeChoice("");
       setCorrectedType("");
       setOutcome("");
       setEscalatedTo("");
@@ -153,6 +155,7 @@ export function ReviewForm({
           <RadioGroup
             value={typeChoice}
             onValueChange={(v) => setTypeChoice(v as "keep" | "correct")}
+            aria-invalid={errors.type ? true : undefined}
           >
             <Choice
               id={`${id}-tk`}

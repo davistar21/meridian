@@ -130,7 +130,7 @@ function Ready({
           ))}
         </section>
 
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-6 lg:sticky lg:top-4 lg:self-start">
           <div className="rounded-xl border border-line bg-surface p-4">
             {canReview ? (
               <ReviewForm incident={i} onSaved={onSaved} />

@@ -12,7 +12,9 @@ import {
   ListLgasResponse,
   ListPollingUnitsResponse,
   ListStatesResponse,
+  ListAccessLogResponse,
   ListUsersResponse,
+  type ListAccessLogQuery,
   ListWardsResponse,
   LocateResponse,
   LoginResponse,
@@ -79,6 +81,11 @@ export const api = {
       call("users.create", CreateUserResponse, "/api/users", { method: "POST", body }),
     update: (id: string, body: In<typeof UpdateUserRequest>) =>
       call("users.update", UpdateUserResponse, `/api/users/${seg(id)}`, { method: "PATCH", body }),
+  },
+
+  accessLog: {
+    list: (query: Partial<ListAccessLogQuery> = {}) =>
+      call("accessLog.list", ListAccessLogResponse, "/api/access-log", { query }),
   },
 
   geo: {

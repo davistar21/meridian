@@ -34,6 +34,7 @@ export const ENDPOINT_OWNERS = {
   "evidence.create": "noah",
   "evidence.get": "noah",
   "evidence.sign": "noah",
+  "accessLog.list": "noah",
 } as const;
 
 export type EndpointKey = keyof typeof ENDPOINT_OWNERS;

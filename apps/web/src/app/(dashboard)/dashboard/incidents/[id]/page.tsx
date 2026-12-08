@@ -11,7 +11,11 @@ export default async function IncidentPage({ params }: PageProps<"/dashboard/inc
   const { id } = await params;
   return (
     <div className="px-4 py-6 sm:px-7">
-      <IncidentDetailView id={id} canReview={REVIEWERS.has(user.role)} />
+      <IncidentDetailView
+        id={id}
+        canReview={REVIEWERS.has(user.role)}
+        canBuildPack={user.role === "legal"}
+      />
     </div>
   );
 }

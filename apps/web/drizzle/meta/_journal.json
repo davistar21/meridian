@@ -43,6 +43,48 @@
       "when": 1796398960455,
       "tag": "0005_trust",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796581042960,
+      "tag": "0006_uploads",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796581113236,
+      "tag": "0007_reports",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796581193129,
+      "tag": "0008_report_rejections",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796581967619,
+      "tag": "0009_report_manifest_hash",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796585740032,
+      "tag": "0010_evidence_packs",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796765656203,
+      "tag": "0011_incidents_v04",
+      "breakpoints": true
     }
   ]
 }

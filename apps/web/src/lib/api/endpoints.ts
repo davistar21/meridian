@@ -7,11 +7,14 @@ import {
   HealthResponse,
   IncidentDetail,
   IssuerKeyResponse,
+  ListCustodianKeysResponse,
   ListIncidentsResponse,
   ListLgasResponse,
   ListPollingUnitsResponse,
   ListStatesResponse,
+  ListAccessLogResponse,
   ListUsersResponse,
+  type ListAccessLogQuery,
   ListWardsResponse,
   LocateResponse,
   LoginResponse,
@@ -39,7 +42,7 @@ import {
   type SubmitReviewRequest,
   type UpdateUserRequest,
 } from "@meridian/core";
-import type { z } from "zod";
+import { z } from "zod";
 import { call } from "./client";
 import * as auth from "./mocks/auth";
 import * as geo from "./mocks/geo";
@@ -80,12 +83,24 @@ export const api = {
       call("users.update", UpdateUserResponse, `/api/users/${seg(id)}`, { method: "PATCH", body }),
   },
 
+  accessLog: {
+    list: (query: Partial<ListAccessLogQuery> = {}) =>
+      call("accessLog.list", ListAccessLogResponse, "/api/access-log", { query }),
+  },
+
   geo: {
-    states: () => call("geo.states", ListStatesResponse, "/api/geo/states"),
+    states: () =>
+      call("geo.states", ListStatesResponse, "/api/geo/states", { mock: geo.listStates }),
     lgas: (stateId: string) =>
-      call("geo.lgas", ListLgasResponse, "/api/geo/lgas", { query: { stateId } }),
+      call("geo.lgas", ListLgasResponse, "/api/geo/lgas", {
+        query: { stateId },
+        mock: () => geo.listLgas(stateId),
+      }),
     wards: (lgaId: string) =>
-      call("geo.wards", ListWardsResponse, "/api/geo/wards", { query: { lgaId } }),
+      call("geo.wards", ListWardsResponse, "/api/geo/wards", {
+        query: { lgaId },
+        mock: () => geo.listWards(lgaId),
+      }),
     pollingUnits: (wardId: string) =>
       call("geo.pollingUnits", ListPollingUnitsResponse, "/api/geo/polling-units", {
         query: { wardId },
@@ -144,6 +159,14 @@ export const api = {
       }),
   },
 
+  custodianKeys: {
+    /** The three current custodian public keys the officer's browser seals identities to. */
+    list: () =>
+      call("custodianKeys.list", ListCustodianKeysResponse, "/api/custodian-keys", {
+        mock: noah.listCustodianKeys,
+      }),
+  },
+
   enrolment: {
     create: (body: In<typeof CreateEnrolmentCodeRequest>) =>
       call("enrolment.create", CreateEnrolmentCodeResponse, "/api/enrolment-codes", {
@@ -197,10 +220,14 @@ export const api = {
         mock: () => noah.getEvidencePack(packId),
       }),
     sign: (packId: string, body: In<typeof SignCertificateRequest>) =>
-      call("evidence.sign", EvidencePack, `/api/evidence-packs/${seg(packId)}/certificate`, {
+      // 204 No Content: read the pack again to see the signature.
+      call("evidence.sign", z.undefined(), `/api/evidence-packs/${seg(packId)}/certificate`, {
         method: "POST",
         body,
-        mock: () => noah.signCertificate(packId, body.officerName),
+        mock: () => {
+          noah.signCertificate(packId, body.officerName);
+          return undefined;
+        },
       }),
   },
 };

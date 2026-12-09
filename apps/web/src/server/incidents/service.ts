@@ -7,20 +7,24 @@ import type {
   ListIncidentsResponse,
   ReportSummary,
   Role,
+  ReviewDecision,
   ReviewIncidentRequest,
   ReviewIncidentResponse,
+  SubmitReviewRequest,
+  SubmitReviewResponse,
 } from "@meridian/core";
 import {
   IncidentDetail as IncidentDetailSchema,
   IncidentSummary as IncidentSummarySchema,
   ListIncidentsResponse as ListIncidentsResponseSchema,
   ReviewIncidentResponse as ReviewIncidentResponseSchema,
+  SubmitReviewResponse as SubmitReviewResponseSchema,
 } from "@meridian/core";
 import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Session } from "../auth/session";
 import type { Db } from "../db/connect";
-import { incidentReports, incidents, reviews, wards } from "../db/schema";
+import { incidentReports, incidents, pollingUnits, reviews, wards } from "../db/schema";
 import { ApiError, forbidden, notFound } from "../http/errors";
 import { logger } from "../logger";
 import { getBlobStore } from "../storage/blob";
@@ -60,18 +64,116 @@ interface IncidentRow {
   firstReportAt: Date;
   lastReportAt: Date;
   wardCentroid: WardPoint["centroid"];
+  placeId: string | null;
+  placeCode: string | null;
+  placeName: string | null;
+  placeWardId: string | null;
+}
+
+/** The columns every incident read needs, place included (left join). */
+const incidentColumns = {
+  id: incidents.id,
+  status: incidents.status,
+  type: incidents.type,
+  typeConfirmed: incidents.typeConfirmed,
+  wardId: incidents.wardId,
+  point: incidents.point,
+  accuracyM: incidents.accuracyM,
+  firstReportAt: incidents.firstReportAt,
+  lastReportAt: incidents.lastReportAt,
+  wardCentroid: wards.centroid,
+  placeId: incidents.placeId,
+  placeCode: pollingUnits.code,
+  placeName: pollingUnits.name,
+  placeWardId: pollingUnits.wardId,
+};
+
+interface ReviewRow {
+  incidentId: string;
+  at: Date;
+  byUserId: string;
+  action: IncidentReview["action"];
+  type: IncidentReview["type"];
+  comment: string | null;
+  credible: boolean | null;
+  correctedType: IncidentReview["type"];
+  outcome: ReviewDecision["outcome"] | null;
+  escalatedTo: string | null;
+}
+
+/** v0.4 decision; reviews saved through the old API are translated. */
+function decisionFor(r: ReviewRow): ReviewDecision {
+  if (r.outcome) {
+    return {
+      at: r.at.toISOString(),
+      byUserId: r.byUserId,
+      credible: r.credible ?? r.outcome !== "dismiss",
+      correctedType: r.correctedType,
+      outcome: r.outcome,
+      escalatedTo: r.escalatedTo,
+      comment: r.comment,
+    };
+  }
+  return {
+    at: r.at.toISOString(),
+    byUserId: r.byUserId,
+    credible: r.action !== "dismiss",
+    correctedType: r.action === "correct" ? r.type : null,
+    outcome: r.action === "escalate" ? "escalate" : r.action === "dismiss" ? "dismiss" : "record",
+    escalatedTo: null,
+    comment: r.comment,
+  };
+}
+
+async function loadReviews(db: Db, ids: readonly string[]): Promise<Map<string, ReviewRow[]>> {
+  const map = new Map<string, ReviewRow[]>();
+  if (ids.length === 0) return map;
+  const rows = await db
+    .select({
+      incidentId: reviews.incidentId,
+      at: reviews.createdAt,
+      byUserId: reviews.byUserId,
+      action: reviews.action,
+      type: reviews.type,
+      comment: reviews.comment,
+      credible: reviews.credible,
+      correctedType: reviews.correctedType,
+      outcome: reviews.outcome,
+      escalatedTo: reviews.escalatedTo,
+    })
+    .from(reviews)
+    .where(inArray(reviews.incidentId, [...ids]))
+    .orderBy(asc(reviews.createdAt), asc(reviews.id));
+  for (const r of rows) map.set(r.incidentId, [...(map.get(r.incidentId) ?? []), r]);
+  return map;
 }
 
 interface ReportIdentityRow extends IncidentReportIdentity {
   incidentId: string;
   capturedAt: Date;
+  /** When the report reached the incident; compared with the latest review. */
+  createdAt: Date;
 }
 
 function summaryFor(
   row: IncidentRow,
   reports: readonly ReportIdentityRow[],
   role: Role,
+  reviewRows: readonly ReviewRow[] = [],
 ): IncidentSummary {
+  const latest = reviewRows.at(-1);
+  const latestReview = latest ? decisionFor(latest) : null;
+  const reportsSinceReview = latest ? reports.filter((r) => r.createdAt > latest.at).length : 0;
+  const place =
+    row.placeId && row.placeCode && row.placeName && row.placeWardId
+      ? {
+          id: row.placeId,
+          kind: "polling_unit" as const,
+          code: row.placeCode,
+          name: row.placeName,
+          wardId: row.placeWardId,
+        }
+      : undefined;
   const counts = incidentCounts(reports);
   const first = reports.reduce<Date | null>(
     (earliest, report) =>
@@ -107,8 +209,16 @@ function summaryFor(
     reportCount: counts.reportCount,
     firstReportAt: (first ?? row.firstReportAt).toISOString(),
     lastReportAt: (last ?? row.lastReportAt).toISOString(),
+    place,
+    latestReview,
+    reportsSinceReview,
   });
 }
+
+const needsReview = (i: IncidentSummary) => !i.latestReview || (i.reportsSinceReview ?? 0) > 0;
+
+/** A cap on one list read; the queue shows one election day at a time. */
+const LIST_SCAN_LIMIT = 1000;
 
 async function signedMediaUrl(role: Role, blobKey: string | null): Promise<string | null> {
   if (!blobKey || !canViewMedia(role)) return null;
@@ -134,6 +244,7 @@ export async function listIncidents(
     query.wardId ? eq(incidents.wardId, query.wardId) : undefined,
     query.lgaId ? eq(wards.lgaId, query.lgaId) : undefined,
     query.since ? gte(incidents.lastReportAt, new Date(query.since)) : undefined,
+    query.placeId ? eq(incidents.placeId, query.placeId) : undefined,
     // An incident is only visible once it has a report. This keeps reportCount
     // >= 1 and hides half-written rows.
     sql`exists (
@@ -143,28 +254,15 @@ export async function listIncidents(
   ];
 
   const rows = await db
-    .select({
-      id: incidents.id,
-      status: incidents.status,
-      type: incidents.type,
-      typeConfirmed: incidents.typeConfirmed,
-      wardId: incidents.wardId,
-      point: incidents.point,
-      accuracyM: incidents.accuracyM,
-      firstReportAt: incidents.firstReportAt,
-      lastReportAt: incidents.lastReportAt,
-      wardCentroid: wards.centroid,
-    })
+    .select(incidentColumns)
     .from(incidents)
     .innerJoin(wards, eq(wards.id, incidents.wardId))
+    .leftJoin(pollingUnits, eq(pollingUnits.id, incidents.placeId))
     .where(and(...filters))
     .orderBy(desc(incidents.lastReportAt), asc(incidents.id))
-    .limit(query.limit + 1)
-    .offset(offset);
+    .limit(LIST_SCAN_LIMIT);
 
-  const hasMore = rows.length > query.limit;
-  const pageRows = rows.slice(0, query.limit);
-  const ids = pageRows.map((row) => row.id);
+  const ids = rows.map((row) => row.id);
   const reportRows: ReportIdentityRow[] =
     ids.length === 0
       ? []
@@ -175,9 +273,11 @@ export async function listIncidents(
             deviceThumbprint: incidentReports.deviceThumbprint,
             duress: incidentReports.duress,
             capturedAt: incidentReports.capturedAt,
+            createdAt: incidentReports.createdAt,
           })
           .from(incidentReports)
           .where(inArray(incidentReports.incidentId, ids));
+  const reviewsByIncident = await loadReviews(db, ids);
 
   const byIncident = new Map<string, ReportIdentityRow[]>();
   for (const report of reportRows) {
@@ -186,10 +286,27 @@ export async function listIncidents(
     byIncident.set(report.incidentId, list);
   }
 
-  const items = pageRows.flatMap((row) => {
-    const reports = byIncident.get(row.id) ?? [];
-    return reports.length === 0 ? [] : [summaryFor(row, reports, session.role)];
-  });
+  const all = rows
+    .flatMap((row) => {
+      const reports = byIncident.get(row.id) ?? [];
+      return reports.length === 0
+        ? []
+        : [summaryFor(row, reports, session.role, reviewsByIncident.get(row.id))];
+    })
+    .filter((i) => {
+      if (!query.review) return true;
+      if (query.review === "needs_review") return needsReview(i);
+      return i.latestReview?.outcome === query.review;
+    })
+    // PRD v0.4 order: duress first, then more witnesses, then oldest.
+    .sort(
+      (a, b) =>
+        Number(b.duress) - Number(a.duress) ||
+        b.witnessCount - a.witnessCount ||
+        a.firstReportAt.localeCompare(b.firstReportAt),
+    );
+  const items = all.slice(offset, offset + query.limit);
+  const hasMore = all.length > offset + query.limit;
 
   if (canSeePreciseLocation(session.role)) {
     await Promise.all(
@@ -205,32 +322,23 @@ export async function listIncidents(
 
   return ListIncidentsResponseSchema.parse({
     items,
-    nextCursor: hasMore ? encodeCursor(offset + pageRows.length) : null,
+    nextCursor: hasMore ? encodeCursor(offset + items.length) : null,
   });
 }
 
 /** GET /api/incidents/:id */
 export async function getIncident(db: Db, id: string, session: Session): Promise<IncidentDetail> {
   const [row] = await db
-    .select({
-      id: incidents.id,
-      status: incidents.status,
-      type: incidents.type,
-      typeConfirmed: incidents.typeConfirmed,
-      wardId: incidents.wardId,
-      point: incidents.point,
-      accuracyM: incidents.accuracyM,
-      firstReportAt: incidents.firstReportAt,
-      lastReportAt: incidents.lastReportAt,
-      wardCentroid: wards.centroid,
-    })
+    .select(incidentColumns)
     .from(incidents)
     .innerJoin(wards, eq(wards.id, incidents.wardId))
+    .leftJoin(pollingUnits, eq(pollingUnits.id, incidents.placeId))
     .where(eq(incidents.id, id))
     .limit(1);
   if (!row) throw notFound("Incident");
 
   const reportWards = alias(wards, "report_wards");
+  const reportPlaces = alias(pollingUnits, "report_places");
   const reportRows = await db
     .select({
       reportId: incidentReports.reportId,
@@ -248,27 +356,24 @@ export async function getIncident(db: Db, id: string, session: Session): Promise
       liveness: incidentReports.liveness,
       duress: incidentReports.duress,
       mediaBlobKey: incidentReports.mediaBlobKey,
+      createdAt: incidentReports.createdAt,
       wardCentroid: reportWards.centroid,
+      // Metres from the GPS fix to the place the observer chose; a check, never a regrouping.
+      distanceFromPlaceM: sql<
+        number | null
+      >`case when ${incidentReports.point} is null or ${reportPlaces.location} is null then null
+        else ST_Distance(${incidentReports.point}::geography, ${reportPlaces.location}::geography) end`,
     })
     .from(incidentReports)
     .innerJoin(reportWards, eq(reportWards.id, incidentReports.wardId))
+    .leftJoin(reportPlaces, eq(reportPlaces.id, incidentReports.placeId))
     .where(eq(incidentReports.incidentId, id))
     .orderBy(asc(incidentReports.capturedAt), asc(incidentReports.reportId));
   if (reportRows.length === 0) throw notFound("Incident");
 
-  const reviewRows = await db
-    .select({
-      at: reviews.createdAt,
-      byUserId: reviews.byUserId,
-      action: reviews.action,
-      type: reviews.type,
-      comment: reviews.comment,
-    })
-    .from(reviews)
-    .where(eq(reviews.incidentId, id))
-    .orderBy(asc(reviews.createdAt), asc(reviews.id));
+  const reviewRows = (await loadReviews(db, [id])).get(id) ?? [];
 
-  const summary = summaryFor(row, reportRows, session.role);
+  const summary = summaryFor(row, reportRows, session.role, reviewRows);
 
   const reports: ReportSummary[] = await Promise.all(
     reportRows.map(async (report) => {
@@ -300,6 +405,8 @@ export async function getIncident(db: Db, id: string, session: Session): Promise
         observerType: report.observerType,
         liveness: report.liveness,
         classifier: report.classifier,
+        distanceFromPlaceM:
+          report.distanceFromPlaceM === null ? null : Math.round(Number(report.distanceFromPlaceM)),
         duress: report.duress,
         mediaUrl,
       };
@@ -326,6 +433,7 @@ export async function getIncident(db: Db, id: string, session: Session): Promise
     ...summary,
     reports,
     reviews: incidentReviews,
+    decisions: reviewRows.map(decisionFor),
   });
 }
 
@@ -397,4 +505,87 @@ export async function reviewIncident(
     },
     incident,
   });
+}
+
+/**
+ * POST /api/incidents/:id/reviews with a v0.4 body: credible or not, the type
+ * kept or corrected, and exactly one outcome. Reviews are append-only.
+ */
+export async function submitReview(
+  db: Db,
+  id: string,
+  input: SubmitReviewRequest,
+  session: Session,
+): Promise<SubmitReviewResponse> {
+  if (!["vetted_analyst", "legal"].includes(session.role)) throw forbidden();
+
+  const saved = await db.transaction(async (tx) => {
+    const [current] = await tx
+      .select({ id: incidents.id, type: incidents.type })
+      .from(incidents)
+      .where(eq(incidents.id, id))
+      .limit(1)
+      .for("update");
+    if (!current) throw notFound("Incident");
+    if (input.correctedType && input.correctedType === current.type) {
+      throw new ApiError("bad_request", "The corrected type is the same as the current one");
+    }
+
+    const status: IncidentSummary["status"] =
+      input.outcome === "dismiss"
+        ? "dismissed"
+        : input.outcome === "escalate"
+          ? "escalated"
+          : "confirmed";
+    // The old action column stays filled so older readers keep working.
+    const action: IncidentReview["action"] =
+      input.outcome === "dismiss"
+        ? "dismiss"
+        : input.outcome === "escalate"
+          ? "escalate"
+          : input.correctedType
+            ? "correct"
+            : "confirm";
+
+    const [inserted] = await tx
+      .insert(reviews)
+      .values({
+        incidentId: id,
+        byUserId: session.userId,
+        action,
+        type: input.correctedType ?? current.type,
+        comment: input.comment ?? null,
+        credible: input.credible,
+        correctedType: input.correctedType ?? null,
+        outcome: input.outcome,
+        escalatedTo: input.outcome === "escalate" ? (input.escalatedTo ?? null) : null,
+      })
+      .returning({
+        incidentId: reviews.incidentId,
+        at: reviews.createdAt,
+        byUserId: reviews.byUserId,
+        action: reviews.action,
+        type: reviews.type,
+        comment: reviews.comment,
+        credible: reviews.credible,
+        correctedType: reviews.correctedType,
+        outcome: reviews.outcome,
+        escalatedTo: reviews.escalatedTo,
+      });
+    if (!inserted) throw new Error("review insert returned no row");
+
+    await tx
+      .update(incidents)
+      .set({
+        status,
+        type: input.correctedType ?? current.type,
+        typeConfirmed: input.credible,
+        updatedAt: new Date(),
+      })
+      .where(eq(incidents.id, id));
+    return inserted;
+  });
+
+  const incident = await getIncident(db, id, session);
+  return SubmitReviewResponseSchema.parse({ decision: decisionFor(saved), incident });
 }

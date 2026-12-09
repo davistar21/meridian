@@ -1,8 +1,9 @@
 import "server-only";
 import { IncidentReportSnapshot } from "@meridian/core";
-import { and, eq, gte, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, gte, lte, ne, or, sql } from "drizzle-orm";
 import type { Db } from "../db/connect";
 import { incidentReports, incidents } from "../db/schema";
+import { nigeriaDay } from "./day";
 
 /** A report joins an active incident within this rolling window of its latest report. */
 export const CLUSTER_WINDOW_MS = 20 * 60 * 1000;
@@ -30,7 +31,11 @@ interface Candidate {
 /**
  * Attach an analysed report to an incident, or open a new one.
  *
- * Policy (documented in docs/demilade.md):
+ * PRD v0.4 (reports that name a place): one incident per place, per type the
+ * observer chose, per Nigeria-time day. A report of the same type from the
+ * next polling unit stays separate. Dismissed incidents don't collect more.
+ *
+ * Older policy, kept for reports without a place (documented in docs/demilade.md):
  * - only incidents that are not dismissed are candidates;
  * - the report must be within 20 minutes of the incident's latest report;
  * - within that window, a report in the same ward always matches, otherwise
@@ -74,7 +79,11 @@ export async function assignReportToIncidentInTx(
     .limit(1);
   if (already) return { incidentId: already.incidentId, createdIncident: false };
 
-  const candidate = await findCandidate(tx, report, capturedAt);
+  const placeType = report.observerType ?? report.classifier?.type ?? "other";
+  const day = nigeriaDay(capturedAt);
+  const candidate = report.placeId
+    ? await findPlaceCandidate(tx, report.placeId, placeType, day)
+    : await findCandidate(tx, report, capturedAt);
   let incidentId: string;
   let createdIncident = false;
 
@@ -95,9 +104,14 @@ export async function assignReportToIncidentInTx(
       .insert(incidents)
       .values({
         status: "open",
-        type: report.classifier?.type ?? report.observerType ?? "other",
+        // v0.4 trusts the observer's choice; the classifier only hints.
+        type: report.placeId
+          ? placeType
+          : (report.classifier?.type ?? report.observerType ?? "other"),
         typeConfirmed: false,
         wardId: report.wardId,
+        placeId: report.placeId ?? null,
+        day: report.placeId ? day : null,
         point: reportPoint,
         accuracyM: report.location?.accuracyM ?? null,
         firstReportAt: capturedAt,
@@ -116,6 +130,7 @@ export async function assignReportToIncidentInTx(
     deviceThumbprint: report.deviceThumbprint,
     capturedAt,
     wardId: report.wardId,
+    placeId: report.placeId ?? null,
     point: reportPoint,
     accuracyM: report.location?.accuracyM ?? null,
     status: report.status,
@@ -128,6 +143,35 @@ export async function assignReportToIncidentInTx(
   });
 
   return { incidentId, createdIncident };
+}
+
+async function findPlaceCandidate(
+  tx: IncidentTx,
+  placeId: string,
+  type: NonNullable<IncidentReportSnapshot["observerType"]>,
+  day: string,
+): Promise<Candidate | undefined> {
+  const [row] = await tx
+    .select({
+      id: incidents.id,
+      wardId: incidents.wardId,
+      point: incidents.point,
+      accuracyM: incidents.accuracyM,
+      firstReportAt: incidents.firstReportAt,
+      lastReportAt: incidents.lastReportAt,
+    })
+    .from(incidents)
+    .where(
+      and(
+        eq(incidents.placeId, placeId),
+        eq(incidents.type, type),
+        eq(incidents.day, day),
+        ne(incidents.status, "dismissed"),
+      ),
+    )
+    .orderBy(asc(incidents.firstReportAt))
+    .limit(1);
+  return row ? { ...row, distanceM: null } : undefined;
 }
 
 async function findCandidate(

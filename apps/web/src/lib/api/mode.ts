@@ -25,6 +25,7 @@ export const ENDPOINT_OWNERS = {
   "incidents.submitReview": "demilade",
   "public.summary": "demilade",
   "observers.register": "noah",
+  "custodianKeys.list": "noah",
   "enrolment.create": "noah",
   "pseudonyms.redeem": "noah",
   "issuerKeys.get": "noah",
@@ -33,6 +34,7 @@ export const ENDPOINT_OWNERS = {
   "evidence.create": "noah",
   "evidence.get": "noah",
   "evidence.sign": "noah",
+  "accessLog.list": "noah",
 } as const;
 
 export type EndpointKey = keyof typeof ENDPOINT_OWNERS;

@@ -2,6 +2,7 @@ import {
   b64urlDecode,
   b64urlEncode,
   blindSign,
+  generateCustodianKey,
   generateIssuerKey,
   type IssuerKeyPair,
 } from "@meridian/core";
@@ -28,6 +29,21 @@ const inMinutes = (m: number) => new Date(Date.now() + m * 60_000).toISOString()
 
 export function registerObserver() {
   return { escrowId: crypto.randomUUID() };
+}
+
+/** Three throwaway custodian keys per page load, so sealing runs for real. */
+let custodians: Promise<
+  { custodian: "A" | "B" | "C"; custodianKeyId: string; publicKeySpki: string }[]
+> | null = null;
+export function listCustodianKeys() {
+  custodians ??= Promise.all(
+    (["A", "B", "C"] as const).map(async (custodian) => ({
+      custodian,
+      custodianKeyId: `ck_mock_${custodian}`,
+      publicKeySpki: b64urlEncode((await generateCustodianKey()).publicKeySpki),
+    })),
+  );
+  return custodians.then((items) => ({ items }));
 }
 
 export function createEnrolmentCode(_req: Req<typeof CreateEnrolmentCodeRequest>) {

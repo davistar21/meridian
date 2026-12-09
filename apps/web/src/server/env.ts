@@ -6,6 +6,8 @@ const booleanString = z
   .default("false")
   .transform((v) => v === "true");
 
+const hhmm = z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/, "must be HH:MM (24-hour)");
+
 const EnvSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -23,6 +25,12 @@ const EnvSchema = z
       .string()
       .regex(/^[A-Za-z0-9_-]{43}$/, "must be 32 bytes as unpadded base64url")
       .optional(),
+    /** Election window, Nigeria time (WAT, UTC+1, no daylight saving). Defaults: 06:00 on election day to 23:59 the next day. */
+    ELECTION_WINDOW_OPENS: hhmm.default("06:00"),
+    ELECTION_WINDOW_CLOSES: hhmm.default("23:59"),
+    ELECTION_WINDOW_CLOSES_DAYS_AFTER: z.coerce.number().int().min(0).max(7).default(1),
+    /** Reports filmed inside the window may still arrive this many days after it closes (no signal). */
+    LATE_SUBMISSION_DAYS: z.coerce.number().int().min(0).max(30).default(7),
   })
   .refine((e) => !(e.NODE_ENV === "production" && e.AUTH_DEV_LOGIN), {
     message: "AUTH_DEV_LOGIN must be false in production",

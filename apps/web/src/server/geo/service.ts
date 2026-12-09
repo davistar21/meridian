@@ -1,5 +1,13 @@
-import type { Lga, LocateResponse, PollingUnit, State, Ward } from "@meridian/core";
-import { asc, eq, sql } from "drizzle-orm";
+import type {
+  Lga,
+  LocateResponse,
+  Place,
+  PollingUnit,
+  SearchPlacesQuery,
+  State,
+  Ward,
+} from "@meridian/core";
+import { and, asc, eq, ilike, or, sql } from "drizzle-orm";
 import type { Db } from "../db/connect";
 import { lgas, pollingUnits, states, wards } from "../db/schema";
 import { notFound } from "../http/errors";
@@ -121,4 +129,37 @@ export async function locate(db: Db, lat: number, lng: number): Promise<LocateRe
     },
     distanceM: Number(nearest.distanceM),
   };
+}
+
+/**
+ * The capture screen's place picker: places in one ward, optionally matching
+ * a name or code. Polling units only until collation centres are in the
+ * database (see ingest/place.ts), so other kinds return nothing.
+ */
+export async function searchPlaces(db: Db, query: SearchPlacesQuery): Promise<Place[]> {
+  if (query.kind && query.kind !== "polling_unit") return [];
+  // Escape LIKE wildcards so a search for "50%" means the text "50%".
+  const like = query.q ? `%${query.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null;
+  const rows = await db
+    .select({
+      id: pollingUnits.id,
+      wardId: pollingUnits.wardId,
+      code: pollingUnits.code,
+      name: pollingUnits.name,
+      location: pollingUnits.location,
+    })
+    .from(pollingUnits)
+    .where(
+      and(
+        eq(pollingUnits.wardId, query.wardId),
+        like ? or(ilike(pollingUnits.name, like), ilike(pollingUnits.code, like)) : undefined,
+      ),
+    )
+    .orderBy(asc(pollingUnits.code))
+    .limit(200);
+  return rows.map((r) => ({
+    ...r,
+    kind: "polling_unit" as const,
+    location: { lat: r.location.y, lng: r.location.x },
+  }));
 }

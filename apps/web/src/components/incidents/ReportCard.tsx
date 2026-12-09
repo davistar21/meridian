@@ -55,45 +55,63 @@ export function ReportCard({
   // Signed URLs expire, and blobs can be missing; say so instead of a broken icon.
   const [mediaFailed, setMediaFailed] = useState(false);
 
+  const checks: { key: string; label: string; verdict: Verdict }[] = [];
+  if (distance === null) checks.push({ key: "gps", label: t.noGps, verdict: "inconclusive" });
+  else if (distance !== undefined) {
+    checks.push({
+      key: "gps",
+      label: fill(t.gps, { distance: formatDistance(distance) }),
+      verdict: distance > GPS_FLAG_M ? "flag" : "pass",
+    });
+  }
+  for (const sig of r.liveness?.signals ?? []) {
+    checks.push({ key: sig.name, label: t.signals[sig.name], verdict: sig.verdict });
+  }
+
   return (
     <article
       aria-labelledby={`report-${r.id}`}
       className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4 sm:flex-row"
       data-testid="report-card"
     >
-      <div className="sm:w-64 sm:shrink-0">
-        {r.mediaUrl && !mediaFailed && r.captureType === "photo" ? (
-          // Signed, short-lived URL from blob storage; next/image would proxy and cache it.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={r.mediaUrl}
-            alt={fill(t.mediaAlt, { n })}
-            className="aspect-[4/3] w-full rounded-lg bg-muted object-cover"
-            onError={() => setMediaFailed(true)}
-          />
-        ) : r.mediaUrl && !mediaFailed ? (
-          // Raw evidence straight from an observer's phone: no captions exist for it.
-          // eslint-disable-next-line jsx-a11y/media-has-caption
-          <video
-            src={r.mediaUrl}
-            controls
-            preload="metadata"
-            onError={() => setMediaFailed(true)}
-            className="aspect-[4/3] w-full rounded-lg bg-muted"
-          />
-        ) : (
-          <div className="flex aspect-[4/3] w-full items-center justify-center rounded-lg bg-muted text-sm text-ink-2">
-            {mediaFailed ? t.mediaFailed : t.noMedia}
-          </div>
-        )}
-      </div>
+      {r.mediaUrl ? (
+        <div className="sm:w-64 sm:shrink-0">
+          {!mediaFailed && r.captureType === "photo" ? (
+            // Signed, short-lived URL from blob storage; next/image would proxy and cache it.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={r.mediaUrl}
+              alt={fill(t.mediaAlt, { n })}
+              className="aspect-[4/3] w-full rounded-lg bg-muted object-cover"
+              onError={() => setMediaFailed(true)}
+            />
+          ) : !mediaFailed ? (
+            // Raw evidence straight from an observer's phone: no captions exist for it.
+            // eslint-disable-next-line jsx-a11y/media-has-caption
+            <video
+              src={r.mediaUrl}
+              controls
+              preload="metadata"
+              onError={() => setMediaFailed(true)}
+              className="aspect-[4/3] w-full rounded-lg bg-muted"
+            />
+          ) : (
+            <div className="flex aspect-[4/3] w-full items-center justify-center rounded-lg bg-muted p-3 text-center text-sm text-ink-2">
+              {t.mediaFailed}
+            </div>
+          )}
+        </div>
+      ) : null}
 
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 id={`report-${r.id}`} className="font-semibold">
             {fill(t.report, { n })} · {r.captureType === "photo" ? t.photo : t.video}
           </h3>
-          <span className="text-sm text-ink-2 tabular-nums">{formatDateTime(r.capturedAt)}</span>
+          <span className="text-sm text-ink-2 tabular-nums">
+            {formatDateTime(r.capturedAt)}
+            {!r.mediaUrl && ` · ${t.noMedia}`}
+          </span>
         </div>
 
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
@@ -120,23 +138,48 @@ export function ReportCard({
           </aside>
         )}
 
-        <div>
-          <h4 className="text-xs font-semibold tracking-wide text-ink-2 uppercase">{t.checks}</h4>
-          <ul className="divide-y divide-line-soft">
-            {distance === undefined ? null : distance === null ? (
-              <Check label={t.noGps} verdict="inconclusive" />
-            ) : (
-              <Check
-                label={fill(t.gps, { distance: formatDistance(distance) })}
-                verdict={distance > GPS_FLAG_M ? "flag" : "pass"}
-              />
-            )}
-            {r.liveness?.signals.map((s) => (
-              <Check key={s.name} label={t.signals[s.name]} verdict={s.verdict} />
-            ))}
-          </ul>
-        </div>
+        <Checks checks={checks} />
       </div>
     </article>
+  );
+}
+
+/**
+ * Flags and "can't tell" are listed; passes fold into one line so the
+ * analyst's eye lands on what needs judgement. Passes are one click away.
+ */
+function Checks({ checks }: { checks: { key: string; label: string; verdict: Verdict }[] }) {
+  if (checks.length === 0) return null;
+  const attention = checks.filter((c) => c.verdict !== "pass");
+  const passed = checks.filter((c) => c.verdict === "pass");
+  return (
+    <div>
+      <h4 className="text-xs font-semibold tracking-wide text-ink-2 uppercase">{t.checks}</h4>
+      {attention.length > 0 && (
+        <ul className="divide-y divide-line-soft">
+          {attention.map((c) => (
+            <Check key={c.key} label={c.label} verdict={c.verdict} />
+          ))}
+        </ul>
+      )}
+      {passed.length > 0 && (
+        <details className="group mt-1 text-sm">
+          <summary className="flex cursor-pointer items-center gap-2 py-1.5 text-ink-2 hover:text-ink">
+            <StatusBadge kind="pass">
+              {fill(attention.length ? t.somePassed : t.allPassed, {
+                n: passed.length,
+                total: checks.length,
+              })}
+            </StatusBadge>
+            <span className="group-open:hidden">{t.showPassed}</span>
+          </summary>
+          <ul className="divide-y divide-line-soft">
+            {passed.map((c) => (
+              <Check key={c.key} label={c.label} verdict={c.verdict} />
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
   );
 }

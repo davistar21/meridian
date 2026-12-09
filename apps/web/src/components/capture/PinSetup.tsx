@@ -8,12 +8,14 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { createVault, isValidPin, type Unlocked } from "@/lib/observer/vault";
 import { getMessages } from "@/messages";
+import { LanguagePicker } from "./LanguagePicker";
 
 const t = getMessages().capture;
 
 export function Welcome({ onNext }: { onNext: () => void }) {
   return (
     <section className="flex flex-1 flex-col gap-5">
+      <LanguagePicker />
       <h1 className="text-2xl font-bold tracking-tight">{t.welcome.title}</h1>
       <ul className="flex flex-col gap-3 text-[15px] leading-relaxed">
         {t.welcome.points.map((p) => (

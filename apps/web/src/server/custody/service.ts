@@ -11,6 +11,8 @@ export type CustodyAction =
   | "view_incident_media"
   | "create_user"
   | "update_user"
+  | "pack_built"
+  | "pack_downloaded"
   | "pack_certified"
   | "unseal";
 

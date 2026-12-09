@@ -11,6 +11,7 @@ import { ApiRequestError } from "@/lib/api/client";
 import { api } from "@/lib/api/endpoints";
 import { fill, formatDateTime, needsReview } from "@/lib/incidents/format";
 import { getMessages } from "@/messages";
+import { EvidencePanel } from "@/components/evidence/EvidencePanel";
 import { ReportCard } from "./ReportCard";
 import { ReviewForm } from "./ReviewForm";
 
@@ -26,7 +27,15 @@ type State =
  * One incident: what was reported, what the checks found, and the review.
  * The server decides what this role may see (exact location, media).
  */
-export function IncidentDetailView({ id, canReview }: { id: string; canReview: boolean }) {
+export function IncidentDetailView({
+  id,
+  canReview,
+  canBuildPack = false,
+}: {
+  id: string;
+  canReview: boolean;
+  canBuildPack?: boolean;
+}) {
   const [state, setState] = useState<State>({ kind: "loading" });
 
   useEffect(() => {
@@ -69,6 +78,7 @@ export function IncidentDetailView({ id, canReview }: { id: string; canReview: b
           incident={state.incident}
           mocked={state.mocked}
           canReview={canReview}
+          canBuildPack={canBuildPack}
           onSaved={(incident) => setState({ kind: "ready", incident, mocked: state.mocked })}
         />
       )}
@@ -80,11 +90,13 @@ function Ready({
   incident: i,
   mocked,
   canReview,
+  canBuildPack,
   onSaved,
 }: {
   incident: IncidentDetail;
   mocked: boolean;
   canReview: boolean;
+  canBuildPack: boolean;
   onSaved: (next: IncidentDetail) => void;
 }) {
   const decisions = i.decisions ?? [];
@@ -131,6 +143,7 @@ function Ready({
         </section>
 
         <div className="flex flex-col gap-6">
+          {canBuildPack && <EvidencePanel incidentId={i.id} />}
           <div className="rounded-xl border border-line bg-surface p-4">
             {canReview ? (
               <ReviewForm incident={i} onSaved={onSaved} />

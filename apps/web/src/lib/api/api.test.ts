@@ -74,11 +74,12 @@ describe("Noah's mocks satisfy the contracts", () => {
     vi.stubEnv("NEXT_PUBLIC_API_MOCKS", "noah");
     const { data } = await api.evidence.create("00000000-0000-4000-8000-0000000000a3");
     expect((await api.evidence.get(data.packId)).data.status).toBe("building");
-    const signed = await api.evidence.sign(data.packId, {
+    await api.evidence.sign(data.packId, {
       officerName: "Demo Legal Officer",
       officerPosition: "Head of legal",
       attestation: true,
     });
+    const signed = await api.evidence.get(data.packId);
     expect(signed.data.certificate.status).toBe("signed");
   });
 

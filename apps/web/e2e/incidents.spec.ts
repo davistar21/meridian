@@ -34,6 +34,7 @@ test.describe("as a vetted analyst", () => {
     await page.getByRole("link", { name: "Demo PU 012, Town Hall" }).click();
 
     await page.getByLabel("Yes, it looks real").check();
+    await page.getByLabel(/^Yes, keep/).check();
     await page.getByLabel("Escalate").check();
     await page.getByRole("button", { name: "Save review" }).click();
     await expect(page.getByText("Say who it went to.")).toBeVisible();

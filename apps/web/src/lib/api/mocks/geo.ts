@@ -31,10 +31,52 @@ const PLACES: Place[] = [
   place(5, "ward_collation", "24-07-03-WC", "Demo ward collation centre", 6.504, 3.352),
 ];
 
+/**
+ * Any ward gets the same five demo places (ids made unique per ward), so a
+ * phone enrolled into a real seeded ward still has places to pick from.
+ */
 export function searchPlaces(query: SearchPlacesQuery) {
   const q = query.q?.toLowerCase();
-  const items = PLACES.filter((p) => p.wardId === query.wardId)
+  const items = PLACES.map((p) =>
+    p.wardId === query.wardId
+      ? p
+      : { ...p, id: wardScoped(p.id, query.wardId), wardId: query.wardId },
+  )
     .filter((p) => !query.kind || p.kind === query.kind)
     .filter((p) => !q || p.name.toLowerCase().includes(q) || p.code.toLowerCase().includes(q));
   return { items };
 }
+
+/** A stable, valid UUID for a demo place inside another ward. */
+function wardScoped(placeId: string, wardId: string) {
+  return `${wardId.slice(0, 24)}${placeId.slice(24)}`;
+}
+
+const STATE = "00000000-0000-4000-8000-0000000000a1";
+const LGA = "00000000-0000-4000-8000-0000000000a2";
+
+export const listStates = () => ({ items: [{ id: STATE, code: "LA", name: "Demo State" }] });
+export const listLgas = (stateId: string) => ({
+  items: stateId === STATE ? [{ id: LGA, stateId, code: "LA-07", name: "Demo LGA" }] : [],
+});
+export const listWards = (lgaId: string) => ({
+  items:
+    lgaId === LGA
+      ? [
+          {
+            id: WARD,
+            lgaId,
+            code: "LA-07-03",
+            name: "Demo Ward 3",
+            centroid: { lat: 6.504, lng: 3.352 },
+          },
+          {
+            id: "00000000-0000-4000-8000-0000000000a4",
+            lgaId,
+            code: "LA-07-04",
+            name: "Demo Ward 4",
+            centroid: { lat: 6.52, lng: 3.37 },
+          },
+        ]
+      : [],
+});

@@ -28,8 +28,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
-  transpilePackages: ["@meridian/core"],
-  serverExternalPackages: ["pino"],
+  transpilePackages: ["@meridian/core", "@meridian/verifier"],
+  serverExternalPackages: ["pino", "pdfkit"],
   // Off on purpose: a nonce-based CSP needs every page rendered per request,
   // and Cache Components' prerendered shells can't carry a per-request nonce.
   cacheComponents: false,

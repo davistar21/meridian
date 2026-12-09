@@ -10,6 +10,8 @@ export const metadata: Metadata = {
   title: "Notes",
   description: "Notes",
   applicationName: "Notes",
+  manifest: "/capture.webmanifest",
+  icons: { icon: "/capture-icons/icon-192.png", apple: "/capture-icons/icon-192.png" },
   appleWebApp: { capable: true, title: "Notes", statusBarStyle: "default" },
 };
 

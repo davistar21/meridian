@@ -6,6 +6,10 @@ const booleanString = z
   .default("false")
   .transform((v) => v === "true");
 
+/** `FOO=` in an env file means unset, not "". */
+const blankIsUnset = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((v) => (v === "" ? undefined : v), schema.optional());
+
 const hhmm = z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/, "must be HH:MM (24-hour)");
 
 const EnvSchema = z
@@ -19,6 +23,10 @@ const EnvSchema = z
     BLOB_CONNECTION_STRING: z.string().min(1),
     BLOB_CONTAINER: z.string().min(3).default("evidence"),
     CLASSIFIER_PROVIDER: z.enum(["mock", "claude"]).default("mock"),
+    /** Incident-brief assistant. Unset: Groq when GROQ_API_KEY is set, else a labelled practice brief. */
+    BRIEF_PROVIDER: blankIsUnset(z.enum(["groq", "mock"])),
+    GROQ_API_KEY: blankIsUnset(z.string().min(1)),
+    BRIEF_MODEL: z.string().min(1).default("openai/gpt-oss-120b"),
     AUTH_DEV_LOGIN: booleanString,
     /** 32 bytes, base64url. Encrypts issuer (pseudonym-signing) private keys at rest. */
     ISSUER_KEY_ENC_KEY: z
@@ -39,6 +47,10 @@ const EnvSchema = z
   .refine((e) => e.NODE_ENV !== "production" || e.ISSUER_KEY_ENC_KEY !== undefined, {
     message: "ISSUER_KEY_ENC_KEY is required in production",
     path: ["ISSUER_KEY_ENC_KEY"],
+  })
+  .refine((e) => e.BRIEF_PROVIDER !== "groq" || e.GROQ_API_KEY !== undefined, {
+    message: "GROQ_API_KEY is required when BRIEF_PROVIDER=groq",
+    path: ["GROQ_API_KEY"],
   });
 
 export type Env = z.infer<typeof EnvSchema>;

@@ -1,4 +1,5 @@
 import type { Role } from "@meridian/core";
+import { eq } from "drizzle-orm";
 import { hashPassword } from "../../auth/password";
 import type { Db } from "../connect";
 import { lgas, pollingUnits, states, users, wards } from "../schema";
@@ -45,6 +46,69 @@ const STATES = [
   { code: "DS-ALPHA", name: "Demo State Alpha", centre: { x: 3.38, y: 6.52 } },
   { code: "DS-BETA", name: "Demo State Beta", centre: { x: 7.49, y: 9.06 } },
 ];
+
+/** What a polling unit sits at; one per unit number in every ward. */
+const FACILITIES = [
+  "Primary School",
+  "Town Hall",
+  "Market Square",
+  "Health Centre",
+  "Community Hall",
+  "Village Square",
+  "Civic Centre",
+  "Motor Park",
+  "Secondary School",
+  "Youth Centre",
+];
+
+/** Made-up street names, one per ward across both demo states. */
+const STREETS = [
+  "Palm",
+  "Unity",
+  "Harmony",
+  "Sunrise",
+  "Riverside",
+  "Hilltop",
+  "Cedar",
+  "Lantern",
+  "Meadow",
+  "Garden",
+  "Orchard",
+  "Bridge",
+  "Station",
+  "Lakeview",
+  "Mango",
+  "Baobab",
+  "Kingfisher",
+  "Granite",
+  "Clover",
+  "Harbour",
+  "Willow",
+  "Acacia",
+  "Pebble",
+  "Valley",
+  "Compass",
+  "Beacon",
+  "Savannah",
+  "Coral",
+  "Summit",
+  "Juniper",
+];
+
+/**
+ * A readable, unique, obviously made-up name for a polling unit code such as
+ * DS-ALPHA-L2-W03-PU004: "Community Hall, Harmony Road". Analysts tell places
+ * apart by name, so no two units share one.
+ */
+export function pollingUnitName(code: string): string {
+  const match = /-L(\d+)-W(\d+)-PU(\d+)$/.exec(code);
+  if (!match) return code;
+  const [, lga, ward, unit] = match.map(Number) as [number, number, number, number];
+  const stateOffset = code.startsWith("DS-BETA") ? 15 : 0;
+  const street = STREETS[(stateOffset + (lga - 1) * 5 + (ward - 1)) % STREETS.length];
+  const facility = FACILITIES[(unit - 1) % FACILITIES.length];
+  return `${facility}, ${street} Road`;
+}
 
 /** Deterministic PRNG so every developer gets identical seed data. */
 function rng(seed: number) {
@@ -116,14 +180,28 @@ export async function seedSynthetic(db: Db) {
         if (!ward) throw new Error("ward insert failed");
 
         await db.insert(pollingUnits).values(
-          Array.from({ length: 10 }, (_, pi) => ({
-            wardId: ward.id,
-            code: `${ward.code}-PU${String(pi + 1).padStart(3, "0")}`,
-            name: `Demo Polling Unit ${pi + 1}`,
-            location: { x: centroid.x + jitter(0.02), y: centroid.y + jitter(0.02) },
-          })),
+          Array.from({ length: 10 }, (_, pi) => {
+            const code = `${ward.code}-PU${String(pi + 1).padStart(3, "0")}`;
+            return {
+              wardId: ward.id,
+              code,
+              name: pollingUnitName(code),
+              location: { x: centroid.x + jitter(0.02), y: centroid.y + jitter(0.02) },
+            };
+          }),
         );
       }
+    }
+  }
+
+  // Databases seeded with the old "Demo Polling Unit n" names catch up here.
+  const units = await db
+    .select({ id: pollingUnits.id, code: pollingUnits.code, name: pollingUnits.name })
+    .from(pollingUnits);
+  for (const unit of units) {
+    const name = pollingUnitName(unit.code);
+    if (unit.name !== name && unit.name.startsWith("Demo Polling Unit")) {
+      await db.update(pollingUnits).set({ name }).where(eq(pollingUnits.id, unit.id));
     }
   }
 

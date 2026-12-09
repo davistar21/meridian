@@ -27,6 +27,7 @@ import {
   ReviewIncidentResponse,
   SubmitReportResponse,
   SubmitReviewResponse,
+  IncidentBrief,
   UpdateUserResponse,
   type CreateEnrolmentCodeRequest,
   type CreateUploadRequest,
@@ -138,6 +139,12 @@ export const api = {
         method: "POST",
         body,
         mock: () => incidents.submitReview(id, body),
+      }),
+    /** AI-drafted triage brief; slow (several model calls), not stored. */
+    brief: (id: string) =>
+      call("incidents.brief", IncidentBrief, `/api/incidents/${seg(id)}/brief`, {
+        method: "POST",
+        mock: () => incidents.briefFor(id),
       }),
   },
 

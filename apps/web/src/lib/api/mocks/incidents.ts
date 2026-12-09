@@ -1,4 +1,5 @@
 import type {
+  IncidentBrief,
   IncidentDetail,
   IncidentType,
   ListIncidentsQuery,
@@ -262,4 +263,35 @@ export function submitReview(incidentId: string, body: SubmitReviewRequest) {
   i.reportsSinceReview = 0;
   i.decisions = [...(i.decisions ?? []), decision];
   return { decision, incident: i };
+}
+
+/** A fixed brief for screens and tests; the real one comes from the assistant. */
+export function briefFor(incidentId: string): IncidentBrief {
+  const i = find(incidentId);
+  return {
+    incidentId,
+    provider: "mock",
+    model: "none",
+    generatedAt: new Date().toISOString(),
+    summary: `Practice brief (no AI model configured). ${i.reportCount} report${i.reportCount === 1 ? "" : "s"} from ${i.witnessCount} witness${i.witnessCount === 1 ? "" : "es"}.`,
+    typeAssessment: {
+      fitsType: true,
+      suggestedType: null,
+      why: "Not assessed: no model configured.",
+    },
+    points: [
+      {
+        text: `${i.witnessCount} witness${i.witnessCount === 1 ? "" : "es"} reported this.`,
+        basis: "reports",
+      },
+    ],
+    openQuestions: [],
+    steps: [
+      {
+        tool: "get_incident",
+        asked: "the incident and its reports",
+        found: `${i.reportCount} reports`,
+      },
+    ],
+  };
 }

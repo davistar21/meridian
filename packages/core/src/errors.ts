@@ -9,6 +9,8 @@ export const ErrorCode = z.enum([
   "rate_limited",
   "verification_failed",
   "internal",
+  /** A service we depend on (e.g. the brief model) is down or timed out. */
+  "unavailable",
 ]);
 export type ErrorCode = z.infer<typeof ErrorCode>;
 
@@ -32,4 +34,5 @@ export const HTTP_STATUS: Record<ErrorCode, number> = {
   rate_limited: 429,
   verification_failed: 422,
   internal: 500,
+  unavailable: 503,
 };

@@ -23,6 +23,7 @@ export const ENDPOINT_OWNERS = {
   "incidents.get": "demilade",
   "incidents.review": "demilade",
   "incidents.submitReview": "demilade",
+  "incidents.brief": "demilade",
   "public.summary": "demilade",
   "observers.register": "noah",
   "custodianKeys.list": "noah",

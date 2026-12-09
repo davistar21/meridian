@@ -13,6 +13,7 @@ import { fill, formatDateTime, needsReview } from "@/lib/incidents/format";
 import { getMessages } from "@/messages";
 import { EvidencePanel } from "@/components/evidence/EvidencePanel";
 import { ReportCard } from "./ReportCard";
+import { BriefPanel } from "./BriefPanel";
 import { ReviewForm } from "./ReviewForm";
 
 const m = getMessages();
@@ -143,6 +144,7 @@ function Ready({
         </section>
 
         <div className="flex flex-col gap-6">
+          {canReview && <BriefPanel incidentId={i.id} type={i.type} />}
           {canBuildPack && <EvidencePanel incidentId={i.id} />}
           <div className="rounded-xl border border-line bg-surface p-4">
             {canReview ? (

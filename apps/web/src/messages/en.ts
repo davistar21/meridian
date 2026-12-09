@@ -459,6 +459,31 @@ export const en = {
     newReports: "{n} new reports since the last review. Look again.",
     cannotReview: "Only vetted analysts and legal staff can review incidents.",
   },
+  brief: {
+    title: "Assistant's brief",
+    intro:
+      "An AI assistant looks up this incident's reports, their checks, the place's history and the ward's activity, then drafts a short brief. It doesn't decide anything.",
+    draft: "Draft a brief",
+    redraft: "Draft again",
+    drafting: "Looking things up. This takes 10 to 30 seconds.",
+    failed: "The assistant couldn't draft a brief. Try again.",
+    busy: "The assistant is busy. Try again in a minute.",
+    practice: "Practice brief: no AI model is configured, so this is a fixed summary, not AI.",
+    warning:
+      "Drafted by {model}. It can be wrong. Check every point against the reports before you decide.",
+    fits: "The evidence fits the type ({type}).",
+    doesNotFit: "The evidence may point to a different type: {type}.",
+    doesNotFitNoType: "The evidence may not fit the type ({type}).",
+    points: "What stands out",
+    basis: {
+      reports: "reports",
+      checks: "checks",
+      place_history: "place history",
+      ward_activity: "ward activity",
+    },
+    questions: "Check before deciding",
+    steps: "What it looked at ({n})",
+  },
   review: {
     title: "Review",
     credible: "Is this credible?",

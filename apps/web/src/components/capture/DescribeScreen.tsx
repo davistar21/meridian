@@ -64,6 +64,8 @@ export function DescribeScreen({
   const [placesFailed, setPlacesFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [query, setQuery] = useState("");
+  // The nearest place is chosen for the observer; the full list opens only on "Change".
+  const [browsing, setBrowsing] = useState(false);
   const [placeId, setPlaceId] = useState("");
   const [type, setType] = useState<IncidentType | "">("");
   const [note, setNote] = useState("");
@@ -89,12 +91,16 @@ export function DescribeScreen({
   }, [vaultKey, credential.wardId, capture.location, attempt]);
 
   const near = useMemo(() => nearest(places ?? [], capture.location), [places, capture.location]);
+  const chosen = places?.find((p) => p.id === placeId) ?? null;
+  const collapsed = !browsing && chosen !== null;
   const shown = useMemo(() => {
+    if (collapsed && chosen) return [chosen];
     const q = query.trim().toLowerCase();
     return (places ?? []).filter(
       (p) => !q || p.name.toLowerCase().includes(q) || p.code.toLowerCase().includes(q),
     );
-  }, [places, query]);
+  }, [places, query, collapsed, chosen]);
+  const firstError = errors.place ?? errors.type ?? errors.note;
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -129,7 +135,7 @@ export function DescribeScreen({
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-1 flex-col gap-6">
+    <form onSubmit={onSubmit} noValidate className="flex flex-1 flex-col gap-7">
       <h1 className="text-2xl font-bold tracking-tight">{t.title}</h1>
       {failed && <Banner tone="error">{t.failed}</Banner>}
 
@@ -151,29 +157,52 @@ export function DescribeScreen({
           <Spinner />
         ) : (
           <>
-            <Input
-              type="search"
-              aria-label={t.search}
-              placeholder={t.search}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-            <RadioGroup value={placeId} onValueChange={setPlaceId} className="gap-1">
+            {!collapsed && (
+              <Input
+                type="search"
+                aria-label={t.search}
+                placeholder={t.search}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            )}
+            <RadioGroup
+              value={placeId}
+              onValueChange={(v) => {
+                setPlaceId(v);
+                setBrowsing(false);
+                setQuery("");
+              }}
+              className="gap-2"
+            >
               {shown.length === 0 && <p className="text-sm text-ink-2">{t.noPlaces}</p>}
               {shown.map((p) => (
                 <label
                   key={p.id}
                   htmlFor={`${id}-p-${p.id}`}
-                  className="flex cursor-pointer items-start gap-3 rounded-lg p-2 has-[[data-state=checked]]:bg-primary-50"
+                  className="flex cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface p-3 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary-50"
                 >
-                  <RadioGroupItem id={`${id}-p-${p.id}`} value={p.id} className="mt-1" />
-                  <span>
-                    <span className="block text-[15px] font-medium">{p.name}</span>
-                    <span className="block text-xs text-ink-2">
+                  <RadioGroupItem id={`${id}-p-${p.id}`} value={p.id} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-base font-semibold">{p.name}</span>
+                    <span className="block text-[13px] text-ink-2">
                       {m.placeKinds[p.kind]} · {p.code}
                       {near?.id === p.id && ` · ${t.nearest}`}
                     </span>
                   </span>
+                  {collapsed && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setBrowsing(true);
+                      }}
+                    >
+                      {t.change}
+                    </Button>
+                  )}
                 </label>
               ))}
             </RadioGroup>
@@ -187,16 +216,16 @@ export function DescribeScreen({
         <RadioGroup
           value={type}
           onValueChange={(v) => setType(v as IncidentType)}
-          className="gap-1"
+          className="grid grid-cols-2 gap-2"
         >
           {IncidentType.options.map((o) => (
             <label
               key={o}
               htmlFor={`${id}-t-${o}`}
-              className="flex cursor-pointer items-center gap-3 rounded-lg p-2 has-[[data-state=checked]]:bg-primary-50"
+              className="flex min-h-14 cursor-pointer items-center gap-2.5 rounded-xl border border-line bg-surface px-3 py-2 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary-50 has-[[data-state=checked]]:font-semibold"
             >
               <RadioGroupItem id={`${id}-t-${o}`} value={o} />
-              <span className="text-[15px]">{m.incidentTypes[o]}</span>
+              <span className="text-[15px] leading-tight">{m.incidentTypes[o]}</span>
             </label>
           ))}
         </RadioGroup>
@@ -220,14 +249,22 @@ export function DescribeScreen({
         {errors.note && <FieldError>{errors.note}</FieldError>}
       </Field>
 
-      <div className="mt-auto flex gap-3">
-        <Button type="button" variant="outline" size="lg" className="flex-1" onClick={onDiscard}>
-          {t.discard}
-        </Button>
-        <Button type="submit" size="lg" className="flex-1" disabled={pending}>
-          {pending && <Spinner />}
-          {pending ? t.saving : t.save}
-        </Button>
+      {/* Pinned to the bottom so sending never needs a scroll, with the first problem right above it. */}
+      <div className="sticky bottom-0 -mx-5 mt-auto flex flex-col gap-2 border-t border-line bg-ground/95 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
+        {firstError && (
+          <p role="alert" className="text-sm font-semibold text-flag">
+            {firstError}
+          </p>
+        )}
+        <div className="flex gap-3">
+          <Button type="button" variant="outline" size="lg" className="flex-1" onClick={onDiscard}>
+            {t.discard}
+          </Button>
+          <Button type="submit" size="lg" className="flex-1" disabled={pending}>
+            {pending && <Spinner />}
+            {pending ? t.saving : t.save}
+          </Button>
+        </div>
       </div>
     </form>
   );

@@ -108,6 +108,7 @@ export const en = {
       noPlaces: "No places match.",
       placesFailed: "Couldn't load places. Check your signal and try again.",
       nearest: "Nearest",
+      change: "Change",
       type: "What you saw",
       typeRequired: "Choose what you saw.",
       placeRequired: "Choose a place.",

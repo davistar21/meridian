@@ -75,7 +75,7 @@ export function ReportCard({
       data-testid="report-card"
     >
       {r.mediaUrl ? (
-        <div className="sm:w-64 sm:shrink-0">
+        <div className="sm:w-72 sm:shrink-0 lg:w-96">
           {!mediaFailed && r.captureType === "photo" ? (
             // Signed, short-lived URL from blob storage; next/image would proxy and cache it.
             // eslint-disable-next-line @next/next/no-img-element
@@ -114,12 +114,15 @@ export function ReportCard({
           </span>
         </div>
 
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-          <dt className="text-ink-2">{t.observerSaid}</dt>
-          <dd className={r.observerType && r.observerType !== incidentType ? "font-semibold" : ""}>
-            {r.observerType ? m.incidentTypes[r.observerType] : t.noObserverType}
-          </dd>
-        </dl>
+        {/* Only worth a line when this observer chose a different type from the incident's. */}
+        {r.observerType !== incidentType && (
+          <p className="text-sm">
+            <span className="text-ink-2">{t.observerSaid} </span>
+            <span className="font-semibold">
+              {r.observerType ? m.incidentTypes[r.observerType] : t.noObserverType}
+            </span>
+          </p>
+        )}
 
         {r.duress && <StatusBadge kind="duress">{t.reportDuress}</StatusBadge>}
 
@@ -154,7 +157,7 @@ function Checks({ checks }: { checks: { key: string; label: string; verdict: Ver
   const passed = checks.filter((c) => c.verdict === "pass");
   return (
     <div>
-      <h4 className="text-xs font-semibold tracking-wide text-ink-2 uppercase">{t.checks}</h4>
+      <h4 className="sr-only">{t.checks}</h4>
       {attention.length > 0 && (
         <ul className="divide-y divide-line-soft">
           {attention.map((c) => (

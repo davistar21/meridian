@@ -142,6 +142,7 @@ export function ReviewForm({
           <RadioGroup
             value={credible}
             onValueChange={(v) => setCredible(v as "yes" | "no")}
+            className="grid grid-cols-2 gap-2"
             aria-invalid={errors.credible ? true : undefined}
           >
             <Choice id={`${id}-cy`} value="yes" label={t.credibleYes} />
@@ -155,6 +156,7 @@ export function ReviewForm({
           <RadioGroup
             value={typeChoice}
             onValueChange={(v) => setTypeChoice(v as "keep" | "correct")}
+            className="gap-2"
             aria-invalid={errors.type ? true : undefined}
           >
             <Choice
@@ -199,6 +201,7 @@ export function ReviewForm({
           <RadioGroup
             value={effectiveOutcome}
             onValueChange={(v) => setOutcome(v as ReviewOutcome)}
+            className="gap-2"
             aria-invalid={errors.outcome ? true : undefined}
           >
             {ReviewOutcome.options.map((o) => (
@@ -246,7 +249,7 @@ export function ReviewForm({
           {errors.comment && <FieldError>{errors.comment}</FieldError>}
         </Field>
 
-        <Button type="submit" disabled={pending} className="w-full sm:w-auto">
+        <Button type="submit" size="lg" disabled={pending} className="w-full">
           {pending && <Spinner />}
           {pending ? t.submitting : t.submit}
         </Button>
@@ -268,13 +271,17 @@ function Choice({
   description?: string;
   disabled?: boolean;
 }) {
+  // The whole tile is the hit area; the radio stays for keyboard and screen readers.
   return (
-    <div className="flex items-start gap-3">
+    <label
+      htmlFor={id}
+      className="flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-surface px-3 py-2.5 transition-colors hover:bg-line-soft has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary-50 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50"
+    >
       <RadioGroupItem id={id} value={value} disabled={disabled} className="mt-0.5" />
-      <label htmlFor={id} className={disabled ? "text-ink-2 opacity-60" : "cursor-pointer"}>
-        <span className="text-sm font-medium">{label}</span>
-        {description && <span className="block text-xs text-ink-2">{description}</span>}
-      </label>
-    </div>
+      <span>
+        <span className="block text-sm font-semibold">{label}</span>
+        {description && <span className="block text-[13px] text-ink-2">{description}</span>}
+      </span>
+    </label>
   );
 }

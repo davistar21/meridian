@@ -117,23 +117,27 @@ function Ready({
           {i.multiWitness && <StatusBadge kind="multiWitness" />}
           {i.collusionFlag && <StatusBadge kind="flag">{m.queue.collusion}</StatusBadge>}
         </div>
-        <h1 className="font-serif text-3xl font-semibold">
+        <h1 className="font-serif text-4xl font-semibold tracking-tight">
           {m.incidentTypes[i.type]} · {i.place?.name ?? m.queue.noPlace}
         </h1>
-        <p className="text-sm text-ink-2">
+        <p className="text-base text-ink-2">
           {i.place && `${m.placeKinds[i.place.kind]} ${i.place.code} · `}
           {i.witnessCount === 1 ? t.oneWitness : fill(t.witnesses, { n: i.witnessCount })} ·{" "}
           {fill(t.firstReport, { time: formatDateTime(i.firstReportAt) })},{" "}
           {fill(t.lastReport, { time: formatDateTime(i.lastReportAt) })}
         </p>
+        {i.location.precision === "exact" && (
+          <p className="text-[13px] text-ink-2">{t.exactLocation}</p>
+        )}
       </header>
 
-      {i.location.precision === "exact" && <Banner tone="info">{t.exactLocation}</Banner>}
       {i.latestReview && since > 0 && (
-        <Banner tone="info">{fill(t.newReports, { n: since })}</Banner>
+        <Banner tone="info" className="border-2 border-primary font-semibold">
+          {fill(t.newReports, { n: since })}
+        </Banner>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_26rem]">
         <section aria-labelledby="reports-title" className="flex flex-col gap-3">
           <h2 id="reports-title" className="font-serif text-xl font-semibold">
             {t.reports}
@@ -146,7 +150,7 @@ function Ready({
         <div className="flex flex-col gap-6">
           {canReview && <BriefPanel incidentId={i.id} type={i.type} />}
           {canBuildPack && <EvidencePanel incidentId={i.id} />}
-          <div className="rounded-xl border border-line bg-surface p-4">
+          <div className="rounded-xl border border-line bg-surface p-5 shadow-sm">
             {canReview ? (
               <ReviewForm incident={i} onSaved={onSaved} />
             ) : (

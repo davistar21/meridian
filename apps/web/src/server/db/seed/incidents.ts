@@ -7,7 +7,7 @@ import type {
   ReviewAction,
   Verdict,
 } from "@meridian/core";
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import type { Db } from "../connect";
 import {
   evidencePacks,
@@ -170,16 +170,66 @@ function livenessFor(verdict: Verdict): LivenessResult {
   };
 }
 
+interface PlaceRow {
+  id: string;
+  location: { x: number; y: number };
+}
+
+/** About 11 m of latitude; longitude is close enough this near the equator. */
+const DEGREES_PER_11M = 0.0001;
+
+/**
+ * Where a seeded report was captured: 10-45 m from its polling unit, like a
+ * real phone fix. One report (incident 4, report 4, the low-accuracy one) is
+ * ~600 m off so the distance check has something to catch.
+ */
+function capturePoint(place: PlaceRow, incidentIndex: number, reportIndex: number) {
+  if (incidentIndex === 3 && reportIndex === 3) {
+    return { x: round(place.location.x + 0.0042), y: round(place.location.y - 0.0035) };
+  }
+  const step = 1 + (reportIndex % 4);
+  const angle = (incidentIndex * 1.3 + reportIndex * 2.1) % (2 * Math.PI);
+  return {
+    x: round6(place.location.x + Math.cos(angle) * step * DEGREES_PER_11M),
+    y: round6(place.location.y + Math.sin(angle) * step * DEGREES_PER_11M),
+  };
+}
+
+const round6 = (n: number) => Math.round(n * 1_000_000) / 1_000_000;
+
+/** Synthetic sample media in scripts/demo-media, uploaded by `pnpm db:seed`. */
+export function demoMediaKey(
+  fixtureId: string,
+  reportIndex: number,
+  captureType: "photo" | "video",
+) {
+  return `demo/incidents/${fixtureId}/report-${reportIndex}.${captureType === "photo" ? "jpg" : "webm"}`;
+}
+
+/** Which sample file each seeded report's media key holds. */
+export function demoMediaFiles(): { key: string; file: string; contentType: string }[] {
+  return FIXTURES.flatMap((fixture) =>
+    Array.from({ length: fixture.reportCount }, (_, reportIndex) => {
+      const captureType = reportIndex % 2 === 0 ? "photo" : "video";
+      return {
+        key: demoMediaKey(fixture.id, reportIndex, captureType),
+        file: `${fixture.type}.${captureType === "photo" ? "jpg" : "webm"}`,
+        contentType: captureType === "photo" ? "image/jpeg" : "video/webm",
+      };
+    }),
+  );
+}
+
 function reportRowsFor(
   fixture: Fixture,
   ward: WardRow,
+  place: PlaceRow,
   incidentIndex: number,
 ): (typeof incidentReports.$inferInsert)[] {
   const start = Date.parse(fixture.startedAt);
   return Array.from({ length: fixture.reportCount }, (_, reportIndex) => {
     const capturedAt = new Date(start + reportIndex * reportIntervalMs);
-    const lat = round(ward.centroid.y + 0.0004 + (reportIndex % 5) * 0.00011);
-    const lng = round(ward.centroid.x - 0.0003 - (reportIndex % 4) * 0.00009);
+    const point = capturePoint(place, incidentIndex, reportIndex);
     const captureType = reportIndex % 2 === 0 ? "photo" : "video";
     const verdict: Verdict =
       incidentIndex === 1 && reportIndex === 1
@@ -201,7 +251,8 @@ function reportRowsFor(
           : `demo-device-${incidentIndex}-${reportIndex}`,
       capturedAt,
       wardId: ward.id,
-      point: { x: lng, y: lat },
+      placeId: place.id,
+      point,
       accuracyM: 6 + (reportIndex % 7),
       status: "analysed",
       captureType,
@@ -209,9 +260,7 @@ function reportRowsFor(
       classifier: classifierFor(fixture.type, incidentIndex),
       liveness: livenessFor(verdict),
       duress: fixture.duressIndex === reportIndex,
-      mediaBlobKey: `demo/incidents/${fixture.id}/report-${reportIndex}.${
-        captureType === "photo" ? "jpg" : "mp4"
-      }`,
+      mediaBlobKey: demoMediaKey(fixture.id, reportIndex, captureType),
     } satisfies typeof incidentReports.$inferInsert;
   });
 }
@@ -245,7 +294,15 @@ export async function seedIncidentFixtures(db: Db): Promise<void> {
   for (const [incidentIndex, fixture] of FIXTURES.entries()) {
     const ward = wardRows[incidentIndex];
     if (!ward) throw new Error("missing fixture ward");
-    const reports = reportRowsFor(fixture, ward, incidentIndex);
+    // Each fixture happens at the first polling unit in its ward.
+    const [place] = await db
+      .select({ id: pollingUnits.id, location: pollingUnits.location })
+      .from(pollingUnits)
+      .where(eq(pollingUnits.wardId, ward.id))
+      .orderBy(asc(pollingUnits.code))
+      .limit(1);
+    if (!place) throw new Error("seed polling units before incidents");
+    const reports = reportRowsFor(fixture, ward, place, incidentIndex);
     const first = reports[0];
     const last = reports[reports.length - 1];
     if (!first || !last) throw new Error("fixture incident has no reports");
@@ -258,6 +315,8 @@ export async function seedIncidentFixtures(db: Db): Promise<void> {
         type: fixture.type,
         typeConfirmed: fixture.typeConfirmed,
         wardId: ward.id,
+        placeId: place.id,
+        day: nigeriaDay(first.capturedAt),
         point: first.point ?? null,
         accuracyM: first.accuracyM ?? null,
         firstReportAt: first.capturedAt,
@@ -269,23 +328,17 @@ export async function seedIncidentFixtures(db: Db): Promise<void> {
 
     await db.insert(incidentReports).values(reports).onConflictDoNothing();
 
-    // v0.4: each fixture happens at a real polling unit in its ward. Set here
-    // as well as on insert so databases seeded before v0.4 catch up.
-    const [unit] = await db
-      .select({ id: pollingUnits.id })
-      .from(pollingUnits)
-      .where(eq(pollingUnits.wardId, ward.id))
-      .orderBy(asc(pollingUnits.code))
-      .limit(1);
-    if (unit) {
-      await db
-        .update(incidents)
-        .set({ placeId: unit.id, day: nigeriaDay(first.capturedAt) })
-        .where(and(eq(incidents.id, fixture.id), isNull(incidents.placeId)));
+    // Databases seeded before these values settled catch up here. Only the
+    // fixed fixture rows are touched, never real reports.
+    await db
+      .update(incidents)
+      .set({ placeId: place.id, day: nigeriaDay(first.capturedAt), point: first.point ?? null })
+      .where(eq(incidents.id, fixture.id));
+    for (const report of reports) {
       await db
         .update(incidentReports)
-        .set({ placeId: unit.id })
-        .where(and(eq(incidentReports.incidentId, fixture.id), isNull(incidentReports.placeId)));
+        .set({ placeId: place.id, point: report.point, mediaBlobKey: report.mediaBlobKey })
+        .where(eq(incidentReports.reportId, report.reportId));
     }
 
     if (fixture.review) {

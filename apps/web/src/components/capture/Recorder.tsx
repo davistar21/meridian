@@ -191,36 +191,38 @@ export function Recorder({
         <video ref={videoRef} muted playsInline className="aspect-[3/4] w-full object-cover" />
         {phase === "live" && mode === "video" && (
           <p
-            className="absolute top-3 left-3 rounded-full bg-black/60 px-3 py-1 text-sm text-white"
+            className="absolute top-3 right-3 flex items-center gap-2 rounded-full bg-black/70 px-3 py-1.5 text-sm font-semibold text-white"
             aria-live="polite"
             data-testid="sealed-count"
           >
-            ● {t.recording} · {fill(t.sealed, { n: sealed })}
+            <span aria-hidden="true" className="size-2.5 animate-pulse rounded-full bg-record" />
+            {t.recording} · {fill(t.sealed, { n: sealed })}
           </p>
         )}
       </div>
       {error && <Banner tone="error">{error}</Banner>}
       {phase === "live" && mode === "video" && <p className="text-sm text-ink-2">{t.motionHint}</p>}
-      <div className="mt-auto flex gap-3">
-        <Button variant="outline" size="lg" className="flex-1" onClick={onCancel}>
+      {/* Camera-style controls: one big shutter in the middle, cancel off to the side. */}
+      <div className="mt-auto grid grid-cols-[1fr_auto_1fr] items-center pt-2">
+        <Button variant="ghost" size="lg" className="justify-self-start" onClick={onCancel}>
           {t.cancel}
         </Button>
-        {mode === "video" ? (
-          <Button size="lg" className="flex-1" disabled={phase !== "live"} onClick={stopVideo}>
-            {phase === "finishing" && <Spinner />}
-            {phase === "starting" ? t.starting : t.stop}
-          </Button>
-        ) : (
-          <Button
-            size="lg"
-            className="flex-1"
-            disabled={phase !== "live"}
-            onClick={() => void takePhoto()}
-          >
-            {phase === "finishing" && <Spinner />}
-            {phase === "starting" ? t.starting : t.capture}
-          </Button>
-        )}
+        <button
+          type="button"
+          aria-label={phase === "starting" ? t.starting : mode === "video" ? t.stop : t.capture}
+          disabled={phase !== "live"}
+          onClick={mode === "video" ? stopVideo : () => void takePhoto()}
+          className="flex size-20 items-center justify-center rounded-full border-4 border-ink bg-surface shadow-md transition-transform active:scale-95 disabled:opacity-50"
+        >
+          {phase !== "live" ? (
+            <Spinner className="size-7" />
+          ) : mode === "video" ? (
+            <span aria-hidden="true" className="size-8 rounded-md bg-record" />
+          ) : (
+            <span aria-hidden="true" className="size-14 rounded-full bg-ink" />
+          )}
+        </button>
+        <span />
       </div>
     </section>
   );

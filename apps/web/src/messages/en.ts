@@ -257,6 +257,12 @@ export const en = {
     },
     newPack: "Build a new pack",
   },
+  notFound: {
+    title: "This page isn't here",
+    body: "The link may be old or mistyped.",
+    home: "Verify an evidence pack",
+    staff: "Staff sign in",
+  },
   site: {
     nav: { verify: "Verify a pack", about: "About", privacy: "Privacy", staff: "Staff sign in" },
     footer:

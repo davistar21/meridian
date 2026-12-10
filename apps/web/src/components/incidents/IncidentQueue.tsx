@@ -34,19 +34,36 @@ import {
 import { ApiRequestError } from "@/lib/api/client";
 import { api } from "@/lib/api/endpoints";
 import { fill, formatDateTime, formatTime, needsReview } from "@/lib/incidents/format";
+import { cn } from "@/lib/utils";
 import { getMessages } from "@/messages";
 
 const m = getMessages();
 const t = m.queue;
 const REFRESH_MS = 15_000;
 
-type ReviewFilter = NonNullable<ListIncidentsQuery["review"]> | "all";
+type ReviewFilter = NonNullable<ListIncidentsQuery["review"]> | "all" | "duress" | "multi";
 type TypeFilter = IncidentType | "all";
 
 type State =
   | { kind: "loading" }
   | { kind: "error"; message: string }
   | { kind: "ready"; items: IncidentSummary[]; mocked: boolean; at: Date };
+
+/** Applied here rather than on the server so the counts strip sees every incident. */
+function matches(i: IncidentSummary, view: ReviewFilter) {
+  switch (view) {
+    case "all":
+      return true;
+    case "needs_review":
+      return needsReview(i);
+    case "duress":
+      return i.duress;
+    case "multi":
+      return i.multiWitness;
+    default:
+      return !needsReview(i) && i.latestReview?.outcome === view;
+  }
+}
 
 /**
  * The situation room's work list. Refreshes every 15 seconds while the tab is
@@ -66,7 +83,6 @@ export function IncidentQueue() {
     async function load() {
       try {
         const res = await api.incidents.list({
-          review: review === "all" ? undefined : review,
           type: type === "all" ? undefined : type,
           limit: 100,
         });
@@ -90,28 +106,72 @@ export function IncidentQueue() {
       current = false;
       clearInterval(timer);
     };
-  }, [review, type, tick]);
+  }, [type, tick]);
 
-  function changeFilter(apply: () => void) {
+  function changeType(apply: () => void) {
     apply();
     setState({ kind: "loading" });
   }
 
+  const all = state.kind === "ready" ? state.items : [];
+  const shown = all.filter((i) => matches(i, review));
+  const counts = {
+    needs_review: all.filter(needsReview).length,
+    duress: all.filter((i) => i.duress).length,
+    multi: all.filter((i) => i.multiWitness).length,
+    legal: all.filter((i) => matches(i, "legal")).length,
+  };
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
+      <div
+        role="group"
+        aria-label={t.summaryLabel}
+        className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+      >
+        {(
+          [
+            ["needs_review", t.needsReview, "border-t-primary"],
+            ["duress", t.duress, "border-t-duress"],
+            ["multi", t.multiWitness, "border-t-primary-400"],
+            ["legal", m.outcomes.legal, "border-t-ink-3"],
+          ] as const
+        ).map(([view, label, accent]) => (
+          <button
+            key={view}
+            type="button"
+            aria-pressed={review === view}
+            onClick={() => setReview(review === view ? "all" : view)}
+            className={cn(
+              "flex flex-col items-start gap-1 rounded-xl border border-t-4 border-line bg-surface px-4 py-3 text-left transition-colors hover:bg-line-soft",
+              accent,
+              review === view && "bg-primary-50 ring-2 ring-primary",
+            )}
+          >
+            <span
+              className={cn(
+                "font-serif text-4xl leading-none font-semibold tabular-nums",
+                view === "duress" && counts.duress > 0 && "text-duress",
+              )}
+            >
+              {state.kind === "ready" ? counts[view] : "–"}
+            </span>
+            <span className="text-sm font-medium text-ink-2">{label}</span>
+          </button>
+        ))}
+      </div>
       <div className="flex flex-wrap items-end gap-3 sm:gap-4">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={ids.review}>{t.filterReview}</Label>
-          <Select
-            value={review}
-            onValueChange={(v) => changeFilter(() => setReview(v as ReviewFilter))}
-          >
+          <Select value={review} onValueChange={(v) => setReview(v as ReviewFilter)}>
             <SelectTrigger id={ids.review} className="w-40 sm:w-48">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="needs_review">{t.needsReview}</SelectItem>
               <SelectItem value="all">{t.all}</SelectItem>
+              <SelectItem value="duress">{t.duress}</SelectItem>
+              <SelectItem value="multi">{t.multiWitness}</SelectItem>
               <SelectSeparator />
               {ReviewOutcome.options.map((o) => (
                 <SelectItem key={o} value={o}>
@@ -123,7 +183,7 @@ export function IncidentQueue() {
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={ids.type}>{t.filterType}</Label>
-          <Select value={type} onValueChange={(v) => changeFilter(() => setType(v as TypeFilter))}>
+          <Select value={type} onValueChange={(v) => changeType(() => setType(v as TypeFilter))}>
             <SelectTrigger id={ids.type} className="w-44 sm:w-56">
               <SelectValue />
             </SelectTrigger>
@@ -166,7 +226,7 @@ export function IncidentQueue() {
         </Banner>
       )}
 
-      {state.kind === "ready" && state.items.length === 0 ? (
+      {state.kind === "ready" && shown.length === 0 ? (
         <Empty className="border border-dashed border-line">
           <EmptyHeader>
             <EmptyTitle>{t.emptyTitle}</EmptyTitle>
@@ -186,12 +246,12 @@ export function IncidentQueue() {
                       <Skeleton className="h-24 w-full rounded-xl" />
                     </li>
                   ))
-                : state.items.map((i) => <QueueCard key={i.id} incident={i} />)}
+                : shown.map((i) => <QueueCard key={i.id} incident={i} />)}
             </ul>
             <Table
               aria-label={t.tableLabel}
               aria-busy={state.kind === "loading"}
-              className="max-md:hidden"
+              className="text-[15px] max-md:hidden"
             >
               <TableHeader>
                 <TableRow>
@@ -214,7 +274,7 @@ export function IncidentQueue() {
                         ))}
                       </TableRow>
                     ))
-                  : state.items.map((i) => <QueueRow key={i.id} incident={i} />)}
+                  : shown.map((i) => <QueueRow key={i.id} incident={i} />)}
               </TableBody>
             </Table>
           </>
@@ -226,16 +286,25 @@ export function IncidentQueue() {
 
 function QueueRow({ incident: i }: { incident: IncidentSummary }) {
   return (
-    <TableRow data-testid="incident-row" data-duress={i.duress || undefined}>
-      <TableCell className="max-w-72">
+    <TableRow
+      data-testid="incident-row"
+      data-duress={i.duress || undefined}
+      className={cn(i.duress && "bg-duress-soft/50 hover:bg-duress-soft")}
+    >
+      <TableCell
+        className={cn(
+          "max-w-80 border-l-4 border-l-transparent py-3",
+          i.duress && "border-l-duress",
+        )}
+      >
         <Link
           href={`/dashboard/incidents/${i.id}`}
-          className="font-semibold text-primary-700 underline-offset-4 hover:underline"
+          className="font-semibold text-ink underline-offset-4 hover:text-primary-700 hover:underline"
         >
           {i.place?.name ?? t.noPlace}
         </Link>
         {i.place && (
-          <div className="text-xs text-ink-2">
+          <div className="text-[13px] text-ink-2">
             {m.placeKinds[i.place.kind]} · {i.place.code}
           </div>
         )}
@@ -264,7 +333,10 @@ function QueueRow({ incident: i }: { incident: IncidentSummary }) {
 
 function ReviewState({ incident: i }: { incident: IncidentSummary }) {
   return needsReview(i) ? (
-    <Badge variant="default">{t.needsReview}</Badge>
+    <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-700">
+      <span aria-hidden="true" className="size-2 rounded-full bg-primary" />
+      {t.needsReview}
+    </span>
   ) : (
     <Badge variant="outline">{i.latestReview && m.outcomes[i.latestReview.outcome]}</Badge>
   );
@@ -275,14 +347,17 @@ function QueueCard({ incident: i }: { incident: IncidentSummary }) {
     <li
       data-testid="incident-card"
       data-duress={i.duress || undefined}
-      className="relative rounded-xl border border-line bg-surface p-3 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-primary-500"
+      className={cn(
+        "relative rounded-xl border border-l-4 border-line border-l-transparent bg-surface p-3 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-primary",
+        i.duress && "border-l-duress bg-duress-soft/50",
+      )}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           {/* The whole card is the link's hit area. */}
           <Link
             href={`/dashboard/incidents/${i.id}`}
-            className="font-semibold text-primary-700 outline-none after:absolute after:inset-0"
+            className="font-semibold text-ink outline-none after:absolute after:inset-0"
           >
             {i.place?.name ?? t.noPlace}
           </Link>

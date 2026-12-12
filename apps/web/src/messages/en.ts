@@ -577,7 +577,8 @@ export const en = {
       geoFailed: "Couldn't load places.",
     },
     code: {
-      title: "Show this to the observer",
+      title: "3. Show this to the observer",
+      waiting: "The enrolment code appears here once the observer is registered and deployed.",
       qrLabel: "Enrolment QR code",
       typed: "If scanning fails, they type this",
       copy: "Copy",

@@ -45,21 +45,27 @@ export function MapView() {
   if (groups.length === 0) return <p className="text-ink-2">{t.empty}</p>;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="flex flex-col gap-2">
-        <Scene groups={groups} />
-        <ul className="flex flex-wrap gap-4 text-sm" aria-label="Legend">
-          {(Object.keys(COLOURS) as Severity[]).map((s) => (
-            <li key={s} className="flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className="inline-block size-3 rounded-sm"
-                style={{ background: COLOURS[s] }}
-              />
-              {t.legend[s]}
-            </li>
-          ))}
-        </ul>
+        <div className="relative">
+          <Scene groups={groups} />
+          {/* The legend sits on the scene, where the eye already is. */}
+          <ul
+            className="pointer-events-none absolute top-3 left-3 flex flex-col gap-1.5 rounded-lg border border-line bg-surface/90 px-3 py-2 text-sm font-medium shadow-sm"
+            aria-label="Legend"
+          >
+            {(Object.keys(COLOURS) as Severity[]).map((s) => (
+              <li key={s} className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="inline-block size-3.5 rounded-sm"
+                  style={{ background: COLOURS[s] }}
+                />
+                {t.legend[s]}
+              </li>
+            ))}
+          </ul>
+        </div>
         {wardOnly && <p className="text-xs text-ink-2">{t.wardOnly}</p>}
       </div>
       <section aria-labelledby="map-places">
@@ -81,7 +87,7 @@ export function MapView() {
                   />
                 )}
               </div>
-              <p className="text-xs text-ink-2">
+              <p className="text-[13px] text-ink-2">
                 {fill(t.placeSummary, { incidents: g.incidents.length, witnesses: g.witnesses })}
               </p>
               <ul className="mt-1 text-sm">
@@ -141,7 +147,6 @@ function Scene({ groups }: { groups: PlaceGroup[] }) {
 
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(45, width() / height(), 0.1, 1000);
-      camera.position.set(70, 90, 110);
       const controls = new OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
       controls.maxPolarAngle = Math.PI / 2.1;
@@ -154,12 +159,12 @@ function Scene({ groups }: { groups: PlaceGroup[] }) {
       scene.add(sun);
 
       const ground = new THREE.Mesh(
-        new THREE.PlaneGeometry(160, 160),
+        new THREE.PlaneGeometry(130, 130),
         new THREE.MeshBasicMaterial({ color: 0xf6f7f9 }),
       );
       ground.rotation.x = -Math.PI / 2;
       scene.add(ground);
-      const grid = new THREE.GridHelper(160, 16, 0xdde1e8, 0xdde1e8);
+      const grid = new THREE.GridHelper(130, 13, 0xdde1e8, 0xdde1e8);
       grid.position.y = 0.02;
       scene.add(grid);
 
@@ -169,9 +174,9 @@ function Scene({ groups }: { groups: PlaceGroup[] }) {
       for (const g of groups) {
         const p = positions.get(g.key);
         if (!p) continue;
-        const h = 4 + (g.witnesses / maxW) * 36;
+        const h = 6 + (g.witnesses / maxW) * 44;
         const bar = new THREE.Mesh(
-          new THREE.BoxGeometry(3.2, h, 3.2),
+          new THREE.BoxGeometry(5.5, h, 5.5),
           new THREE.MeshLambertMaterial({ color: COLOURS[g.severity] }),
         );
         bar.position.set(p.x, h / 2, p.z);
@@ -222,6 +227,17 @@ function Scene({ groups }: { groups: PlaceGroup[] }) {
         renderer.render(scene, camera);
         frame = requestAnimationFrame(tick);
       };
+      // Frame the places that are actually there: aim at their middle and back
+      // off in proportion to how far apart they are.
+      const pts = [...positions.values()];
+      const cx = pts.reduce((a, p) => a + p.x, 0) / pts.length;
+      const cz = pts.reduce((a, p) => a + p.z, 0) / pts.length;
+      const extent = Math.max(...pts.map((p) => Math.hypot(p.x - cx, p.z - cz)), 20);
+      controls.target.set(cx, 12, cz);
+      const d = extent * 1.6 + 30;
+      camera.position.set(cx + d * 0.45, d * 0.75, cz + d * 0.8);
+      controls.update();
+
       tick();
 
       cleanup = () => {
@@ -253,7 +269,7 @@ function Scene({ groups }: { groups: PlaceGroup[] }) {
       ref={host}
       aria-hidden="true"
       data-testid="map-canvas"
-      className="relative h-[480px] w-full overflow-hidden rounded-xl border border-line bg-surface"
+      className="relative h-[560px] w-full overflow-hidden rounded-xl border border-line bg-surface"
     >
       {hover && (
         <div

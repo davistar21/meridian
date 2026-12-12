@@ -107,10 +107,18 @@ function Result({ report }: { report: PackReport }) {
   return (
     <section className="flex flex-col gap-5" aria-live="polite" data-testid="verify-result">
       <div
-        className={`rounded-xl p-4 text-lg font-semibold ${report.ok ? "bg-pass-soft text-pass" : "bg-flag-soft text-flag"}`}
+        className={`flex items-center gap-4 rounded-xl border-2 p-5 ${report.ok ? "border-pass bg-pass-soft text-pass" : "border-flag bg-flag-soft text-flag"}`}
         data-verdict={report.ok ? "pass" : "fail"}
       >
-        {report.ok ? t.passed : fill(t.failed, { n: failures.length })}
+        <span
+          aria-hidden="true"
+          className={`flex size-12 shrink-0 items-center justify-center rounded-full text-white ${report.ok ? "bg-pass" : "bg-flag"}`}
+        >
+          {report.ok ? <CheckIcon className="size-7" /> : <XIcon className="size-7" />}
+        </span>
+        <p className="font-serif text-2xl font-semibold">
+          {report.ok ? t.passed : fill(t.failed, { n: failures.length })}
+        </p>
       </div>
 
       <div className="flex flex-col gap-1">

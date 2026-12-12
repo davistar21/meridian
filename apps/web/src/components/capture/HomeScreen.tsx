@@ -1,13 +1,21 @@
 "use client";
 
 import type { PseudonymCredential } from "@meridian/core";
+import type { IncidentType, Place } from "@meridian/core";
 import { CameraIcon, LockIcon, VideoIcon } from "lucide-react";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { Banner } from "@/components/meridian";
+import { Banner, StatusBadge, type StatusKind } from "@/components/meridian";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { fill, formatTime } from "@/lib/incidents/format";
-import { clearSent, flushOutbox, listOutbox, type OutboxItem } from "@/lib/observer/outbox";
+import {
+  clearSent,
+  flushOutbox,
+  listOutbox,
+  readLabel,
+  type OutboxItem,
+  type OutboxLabel,
+} from "@/lib/observer/outbox";
 import { loadWardPlaces } from "@/lib/observer/places";
 import { getMessages } from "@/messages";
 import { LanguagePicker } from "./LanguagePicker";
@@ -16,6 +24,56 @@ import { requestMotionPermission } from "./sensors";
 const m = getMessages();
 const t = m.capture.home;
 const RETRY_MS = 30_000;
+
+const statusKind: Record<OutboxItem["status"], StatusKind> = {
+  waiting: "inconclusive",
+  sending: "inconclusive",
+  sent: "pass",
+  rejected: "flag",
+};
+
+/** "2026-12-09" → "Wed 9 Dec", read as a calendar date (no time zone shift). */
+function electionDay(date: string) {
+  const [y, mo, d] = date.split("-").map(Number);
+  if (!y || !mo || !d) return date;
+  return new Intl.DateTimeFormat("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(y, mo - 1, d)));
+}
+
+/** Decrypts each item's label and the ward's place names, for the outbox rows. */
+function useLabels(vaultKey: CryptoKey, wardId: string, items: OutboxItem[] | null) {
+  const [labels, setLabels] = useState<Record<string, OutboxLabel>>({});
+  const [places, setPlaces] = useState<Record<string, Place>>({});
+
+  useEffect(() => {
+    let current = true;
+    void loadWardPlaces(vaultKey, wardId)
+      .then((list) => current && setPlaces(Object.fromEntries(list.map((p) => [p.id, p]))))
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [vaultKey, wardId]);
+
+  useEffect(() => {
+    let current = true;
+    void Promise.all(
+      (items ?? []).map(async (i) => [i.id, await readLabel(vaultKey, i)] as const),
+    ).then((pairs) => {
+      if (!current) return;
+      setLabels(Object.fromEntries(pairs.filter((p): p is [string, OutboxLabel] => p[1] !== null)));
+    });
+    return () => {
+      current = false;
+    };
+  }, [vaultKey, items]);
+
+  return { labels, places };
+}
 
 const subscribeOnline = (cb: () => void) => {
   window.addEventListener("online", cb);
@@ -92,6 +150,7 @@ export function HomeScreen({
 }) {
   const { items, sending, online, send, refresh } = useOutbox(vaultKey, credential);
   const waiting = items?.filter((i) => i.status === "waiting" || i.status === "sending") ?? [];
+  const { labels, places } = useLabels(vaultKey, credential.wardId, items);
 
   async function start(mode: "video" | "photo") {
     await requestMotionPermission(); // must run inside the tap on iOS
@@ -104,7 +163,7 @@ export function HomeScreen({
         <div>
           <h1 className="text-2xl font-bold tracking-tight">{m.capture.appName}</h1>
           <p className="text-sm text-ink-2">
-            {t.day} {credential.electionDate}
+            {t.day} · {electionDay(credential.electionDate)}
           </p>
         </div>
         <Button variant="ghost" size="sm" onClick={onLock}>
@@ -113,8 +172,12 @@ export function HomeScreen({
         </Button>
       </header>
 
-      {!online && <Banner tone="offline">{t.offline}</Banner>}
-      {notice && <Banner tone="info">{notice}</Banner>}
+      {/* One status line at a time: being offline matters more than the last notice. */}
+      {!online ? (
+        <Banner tone="offline">{t.offline}</Banner>
+      ) : (
+        notice && <Banner tone="info">{notice}</Banner>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <Button
@@ -162,19 +225,34 @@ export function HomeScreen({
                 : t.allSent}
         </p>
         <ul className="flex flex-col gap-2">
-          {items?.map((i) => (
-            <li
-              key={i.id}
-              className="flex items-center justify-between rounded-xl bg-surface px-4 py-3 text-sm"
-              data-testid="outbox-item"
-              data-status={i.status}
-            >
-              <span>{fill(t.report, { time: formatTime(i.createdAt) })}</span>
-              <span className={i.status === "rejected" ? "font-semibold text-flag" : "text-ink-2"}>
-                {t.status[i.status]}
-              </span>
-            </li>
-          ))}
+          {items?.map((i) => {
+            const label = labels[i.id];
+            const place = label ? places[label.placeId] : undefined;
+            const Icon = label?.captureType === "video" ? VideoIcon : CameraIcon;
+            return (
+              <li
+                key={i.id}
+                className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3 py-3"
+                data-testid="outbox-item"
+                data-status={i.status}
+              >
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-line-soft">
+                  <Icon aria-hidden="true" className="size-5 text-ink-2" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-semibold">
+                    {label
+                      ? m.incidentTypes[label.observerType as IncidentType]
+                      : fill(t.report, { time: formatTime(i.createdAt) })}
+                  </span>
+                  <span className="block truncate text-[13px] text-ink-2">
+                    {[place?.name, formatTime(i.createdAt)].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+                <StatusBadge kind={statusKind[i.status]}>{t.status[i.status]}</StatusBadge>
+              </li>
+            );
+          })}
         </ul>
         {items?.some((i) => i.status === "rejected") && (
           <p className="text-xs text-ink-2">{t.rejectedHelp}</p>

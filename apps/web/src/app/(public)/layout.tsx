@@ -10,7 +10,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
   return (
     <div className={`${playfair.variable} flex min-h-dvh flex-col`}>
       <header className="border-b border-line bg-surface">
-        <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-7">
+        <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-7">
           <Link href="/about" className="flex items-center gap-2.5">
             <Logo />
             <span className="text-[17px] font-bold">Meridian</span>
@@ -31,7 +31,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
           </Link>
         </div>
       </header>
-      <main id="main" className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-7">
+      <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-7">
         {children}
       </main>
       <footer className="border-t border-line px-4 py-6 text-center text-xs text-ink-2">

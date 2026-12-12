@@ -104,46 +104,49 @@ export function AccessLog() {
           </SelectContent>
         </Select>
       </div>
-      <div className="overflow-x-auto rounded-xl border border-line bg-surface">
-        <Table aria-label={t.title}>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t.when}</TableHead>
-              <TableHead>{t.who}</TableHead>
-              <TableHead>{t.what}</TableHead>
-              <TableHead>{t.subject}</TableHead>
-              <TableHead>{t.fingerprint}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {items === null
-              ? [0, 1, 2, 3].map((i) => (
-                  <TableRow key={i}>
-                    <TableCell colSpan={5}>
-                      <Skeleton className="h-6 w-full" />
-                    </TableCell>
-                  </TableRow>
-                ))
-              : items.map((e) => (
-                  <TableRow key={e.seq} data-testid="log-row">
-                    <TableCell className="text-sm whitespace-nowrap tabular-nums">
-                      {formatDateTime(e.at)}
-                    </TableCell>
-                    <TableCell className="text-sm">{e.actor?.displayName ?? t.system}</TableCell>
-                    <TableCell className="text-sm font-medium">{t.actions[e.action]}</TableCell>
-                    <TableCell className="max-w-80 font-mono text-xs break-all text-ink-2">
-                      {Object.entries(e.subject)
-                        .map(([k, v]) => `${k}: ${String(v)}`)
-                        .join(" · ")}
-                    </TableCell>
-                    <TableCell className="font-mono text-xs text-ink-2" title={e.hash}>
-                      {e.hash.slice(0, 12)}…
-                    </TableCell>
-                  </TableRow>
-                ))}
-          </TableBody>
-        </Table>
-      </div>
+      {/* A failed first load shows only the error, not loading rows that never finish. */}
+      {!(error && items === null) && (
+        <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+          <Table aria-label={t.title}>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t.when}</TableHead>
+                <TableHead>{t.who}</TableHead>
+                <TableHead>{t.what}</TableHead>
+                <TableHead>{t.subject}</TableHead>
+                <TableHead>{t.fingerprint}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {items === null
+                ? [0, 1, 2, 3].map((i) => (
+                    <TableRow key={i}>
+                      <TableCell colSpan={5}>
+                        <Skeleton className="h-6 w-full" />
+                      </TableCell>
+                    </TableRow>
+                  ))
+                : items.map((e) => (
+                    <TableRow key={e.seq} data-testid="log-row">
+                      <TableCell className="text-sm whitespace-nowrap tabular-nums">
+                        {formatDateTime(e.at)}
+                      </TableCell>
+                      <TableCell className="text-sm">{e.actor?.displayName ?? t.system}</TableCell>
+                      <TableCell className="text-sm font-medium">{t.actions[e.action]}</TableCell>
+                      <TableCell className="max-w-80 font-mono text-xs break-all text-ink-2">
+                        {Object.entries(e.subject)
+                          .map(([k, v]) => `${k}: ${String(v)}`)
+                          .join(" · ")}
+                      </TableCell>
+                      <TableCell className="font-mono text-xs text-ink-2" title={e.hash}>
+                        {e.hash.slice(0, 12)}…
+                      </TableCell>
+                    </TableRow>
+                  ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
       {items?.length === 0 && <p className="text-sm text-ink-2">{t.empty}</p>}
       {cursor && (
         <Button variant="outline" className="self-start" onClick={() => void more()}>

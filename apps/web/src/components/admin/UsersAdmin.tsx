@@ -185,7 +185,10 @@ function UserRow({
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>{t.cancel}</AlertDialogCancel>
-                <AlertDialogAction onClick={() => void onUpdate(u, { disabled: !disabled })}>
+                <AlertDialogAction
+                  variant={disabled ? "default" : "destructive"}
+                  onClick={() => void onUpdate(u, { disabled: !disabled })}
+                >
                   {disabled ? t.enable : t.disable}
                 </AlertDialogAction>
               </AlertDialogFooter>

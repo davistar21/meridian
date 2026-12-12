@@ -1,4 +1,9 @@
-import type { PseudonymCredential, SignedManifest } from "@meridian/core";
+import type {
+  CaptureType,
+  IncidentType,
+  PseudonymCredential,
+  SignedManifest,
+} from "@meridian/core";
 import { ApiRequestError } from "@/lib/api/client";
 import { api } from "@/lib/api/endpoints";
 import { isMocked } from "@/lib/api/mode";
@@ -32,6 +37,28 @@ export interface OutboxItem {
   media?: Sealed;
   sensorLog?: Sealed;
   blobKeys?: { media?: string; sensorLog?: string };
+  /**
+   * What the report was about, sealed with the PIN key like everything else,
+   * so the outbox can say "Vote buying, photo" instead of just a time. It is
+   * kept on the receipt after sending; the evidence itself is not.
+   */
+  label?: Sealed;
+}
+
+export interface OutboxLabel {
+  observerType: IncidentType;
+  placeId: string;
+  captureType: CaptureType;
+}
+
+/** Opens an item's label, or null for items saved before labels existed. */
+export async function readLabel(key: CryptoKey, item: OutboxItem): Promise<OutboxLabel | null> {
+  if (!item.label) return null;
+  try {
+    return await openJson<OutboxLabel>(key, item.label);
+  } catch {
+    return null;
+  }
 }
 
 export async function enqueue(
@@ -50,6 +77,11 @@ export async function enqueue(
     media: await sealBytes(key, media),
     sensorLog: await sealBytes(key, sensorLog),
     blobKeys: {},
+    label: await sealJson(key, {
+      observerType: input.signedManifest.manifest.observerType,
+      placeId: input.signedManifest.manifest.placeId,
+      captureType: input.signedManifest.manifest.captureType,
+    } satisfies OutboxLabel),
   };
   await idb.put(OUTBOX, item);
   return item;
@@ -130,6 +162,7 @@ async function sendOne(key: CryptoKey, credential: PseudonymCredential, item: Ou
       attempts: item.attempts,
       problem: res.status === "rejected" ? "rejected" : null,
       sentAt: new Date().toISOString(),
+      ...(item.label ? { label: item.label } : {}),
     };
     await idb.put(OUTBOX, receipt);
   } catch (err) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { NotebookPenIcon } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -33,7 +34,16 @@ export function PinLock({ onUnlock }: { onUnlock: (u: Unlocked) => void }) {
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-1 flex-col justify-center gap-5">
-      <h1 className="text-center text-2xl font-bold tracking-tight">{t.title}</h1>
+      {/* Plain on purpose: this screen is the disguise, so no Meridian branding. */}
+      <div className="flex flex-col items-center gap-3">
+        <span
+          aria-hidden="true"
+          className="flex size-14 items-center justify-center rounded-2xl bg-surface shadow-sm ring-1 ring-line"
+        >
+          <NotebookPenIcon className="size-7 text-ink-2" />
+        </span>
+        <h1 className="text-center text-2xl font-bold tracking-tight">{t.title}</h1>
+      </div>
       <Field data-invalid={wrong ? true : undefined}>
         <FieldLabel htmlFor={`${id}-pin`} className="justify-center">
           {t.prompt}

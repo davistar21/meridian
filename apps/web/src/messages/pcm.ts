@@ -102,6 +102,7 @@ export const pcm: DeepPartial<Messages> = {
       noPlaces: "No place match.",
       placesFailed: "Places no load. Check your network and try again.",
       nearest: "Near you",
+      change: "Change am",
       type: "Wetin you see",
       typeRequired: "Choose wetin you see.",
       placeRequired: "Choose one place.",

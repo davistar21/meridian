@@ -9,9 +9,9 @@ export default async function AccessLogPage() {
   const user = await requireStaff();
   const t = getMessages().accessLog;
   return (
-    <div className="flex flex-col gap-5 px-4 py-6 sm:px-7">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-8">
       <div>
-        <h1 className="font-serif text-3xl font-semibold">{t.title}</h1>
+        <h1 className="font-serif text-4xl font-semibold tracking-tight">{t.title}</h1>
         <p className="mt-1 max-w-3xl text-sm text-ink-2">{t.subtitle}</p>
       </div>
       {/* The API checks the role again. */}

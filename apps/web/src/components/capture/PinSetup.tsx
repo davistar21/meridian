@@ -1,5 +1,6 @@
 "use client";
 
+import { CameraIcon, LockIcon, UserRoundXIcon } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 import { Banner } from "@/components/meridian";
 import { Button } from "@/components/ui/button";
@@ -16,13 +17,23 @@ export function Welcome({ onNext }: { onNext: () => void }) {
   return (
     <section className="flex flex-1 flex-col gap-5">
       <LanguagePicker />
-      <h1 className="text-2xl font-bold tracking-tight">{t.welcome.title}</h1>
+      <h1 className="mt-2 text-3xl font-bold tracking-tight">{t.welcome.title}</h1>
       <ul className="flex flex-col gap-3 text-[15px] leading-relaxed">
-        {t.welcome.points.map((p) => (
-          <li key={p} className="rounded-xl bg-surface p-4">
-            {p}
-          </li>
-        ))}
+        {t.welcome.points.map((p, i) => {
+          // One icon per point, in the order the copy gives them: sealed, anonymous, locked.
+          const Icon = [CameraIcon, UserRoundXIcon, LockIcon][i] ?? LockIcon;
+          return (
+            <li key={p} className="flex gap-3 rounded-xl border border-line bg-surface p-4">
+              <span
+                aria-hidden="true"
+                className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-700"
+              >
+                <Icon className="size-5" />
+              </span>
+              <span>{p}</span>
+            </li>
+          );
+        })}
       </ul>
       <Button size="lg" className="mt-auto w-full" onClick={onNext}>
         {t.welcome.next}

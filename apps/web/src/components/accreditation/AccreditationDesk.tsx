@@ -68,7 +68,19 @@ export function AccreditationDesk() {
         )}
       </div>
       <div className="flex flex-col gap-6">
-        {current && <CodeCard issued={current} onNext={next} />}
+        {current ? (
+          <CodeCard issued={current} onNext={next} />
+        ) : (
+          <section
+            aria-labelledby="code-waiting"
+            className="flex flex-col gap-2 rounded-xl border-2 border-dashed border-line p-6"
+          >
+            <h2 id="code-waiting" className="font-serif text-xl font-semibold text-ink-3">
+              {t.code.title}
+            </h2>
+            <p className="text-sm text-ink-2">{t.code.waiting}</p>
+          </section>
+        )}
         <section aria-labelledby="issued-title" className="flex flex-col gap-2">
           <h2 id="issued-title" className="font-serif text-xl font-semibold">
             {t.issued.title}
@@ -376,16 +388,16 @@ function CodeCard({ issued, onNext }: { issued: Issued; onNext: () => void }) {
   return (
     <section
       aria-labelledby="code-title"
-      className="flex flex-col items-center gap-4 rounded-xl border border-line bg-surface p-5"
+      className="flex flex-col items-center gap-4 rounded-xl border-2 border-primary bg-surface p-6 shadow-md"
       data-testid="code-card"
     >
       <h2 id="code-title" className="self-start font-serif text-xl font-semibold">
         {t.code.title}
       </h2>
       <div className={expired ? "opacity-20" : undefined}>
-        <QrCode value={enrolmentPayload(issued)} label={t.code.qrLabel} />
+        <QrCode value={enrolmentPayload(issued)} label={t.code.qrLabel} size={320} />
       </div>
-      <p className="text-lg font-semibold tabular-nums" aria-live="polite">
+      <p className="font-serif text-2xl font-semibold tabular-nums" aria-live="polite">
         {expired ? t.code.expired : fill(t.code.expiresIn, { time: mmss })}
       </p>
       <div className="flex w-full flex-col gap-1">
@@ -412,7 +424,7 @@ function CodeCard({ issued, onNext }: { issued: Issued; onNext: () => void }) {
         </div>
       </div>
       <p className="self-start text-sm text-ink-2">{t.code.singleUse}</p>
-      <Button onClick={onNext} className="self-start">
+      <Button onClick={onNext} size="lg" className="w-full">
         {t.code.next}
       </Button>
     </section>

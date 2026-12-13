@@ -9,7 +9,7 @@ import {
 import { RefreshCwIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
-import { Banner, StatusBadge } from "@/components/meridian";
+import { Banner, rowClickable, StatusBadge } from "@/components/meridian";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
@@ -289,27 +289,23 @@ function QueueRow({ incident: i }: { incident: IncidentSummary }) {
     <TableRow
       data-testid="incident-row"
       data-duress={i.duress || undefined}
-      className={cn(i.duress && "bg-duress-soft/50 hover:bg-duress-soft")}
+      className={cn(rowClickable, i.duress && "bg-duress-soft/60 hover:bg-duress-soft")}
     >
-      <TableCell
-        className={cn(
-          "max-w-80 border-l-4 border-l-transparent py-3",
-          i.duress && "border-l-duress",
-        )}
-      >
+      <TableCell className="max-w-80 py-3">
+        {/* The link's hit area covers the whole row. */}
         <Link
           href={`/dashboard/incidents/${i.id}`}
-          className="font-semibold text-ink underline-offset-4 hover:text-primary-700 hover:underline"
+          className="block truncate font-semibold text-ink after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
         >
           {i.place?.name ?? t.noPlace}
         </Link>
         {i.place && (
-          <div className="text-[13px] text-ink-2">
-            {m.placeKinds[i.place.kind]} · {i.place.code}
+          <div className="truncate text-[13px] text-ink-2">
+            {m.placeKinds[i.place.kind]} <span className="font-mono">{i.place.code}</span>
           </div>
         )}
       </TableCell>
-      <TableCell>{m.incidentTypes[i.type]}</TableCell>
+      <TableCell className="max-w-48 truncate">{m.incidentTypes[i.type]}</TableCell>
       <TableCell className="text-right tabular-nums">{i.witnessCount}</TableCell>
       <TableCell>
         <div className="flex flex-wrap gap-1.5">
@@ -326,7 +322,9 @@ function QueueRow({ incident: i }: { incident: IncidentSummary }) {
           </div>
         )}
       </TableCell>
-      <TableCell className="text-right tabular-nums">{formatDateTime(i.lastReportAt)}</TableCell>
+      <TableCell className="text-right whitespace-nowrap tabular-nums">
+        {formatDateTime(i.lastReportAt)}
+      </TableCell>
     </TableRow>
   );
 }
@@ -348,8 +346,8 @@ function QueueCard({ incident: i }: { incident: IncidentSummary }) {
       data-testid="incident-card"
       data-duress={i.duress || undefined}
       className={cn(
-        "relative rounded-xl border border-l-4 border-line border-l-transparent bg-surface p-3 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-primary",
-        i.duress && "border-l-duress bg-duress-soft/50",
+        "relative rounded-xl border border-line bg-surface p-3 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-primary",
+        i.duress && "border-duress/40 bg-duress-soft/60",
       )}
     >
       <div className="flex items-start justify-between gap-3">
@@ -357,7 +355,7 @@ function QueueCard({ incident: i }: { incident: IncidentSummary }) {
           {/* The whole card is the link's hit area. */}
           <Link
             href={`/dashboard/incidents/${i.id}`}
-            className="font-semibold text-ink outline-none after:absolute after:inset-0"
+            className="block truncate font-semibold text-ink outline-none after:absolute after:inset-0"
           >
             {i.place?.name ?? t.noPlace}
           </Link>

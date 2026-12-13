@@ -3,7 +3,7 @@
 import { CreateUserRequest, Role, type StaffCredentials, type StaffUser } from "@meridian/core";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { QrCode } from "@/components/accreditation/QrCode";
-import { Banner, StatusBadge } from "@/components/meridian";
+import { Banner, DetailsDialog, RowButton, rowClickable, StatusBadge } from "@/components/meridian";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/table";
 import { api } from "@/lib/api/endpoints";
 import { fill, formatDateTime } from "@/lib/incidents/format";
+import { cn } from "@/lib/utils";
 import { getMessages } from "@/messages";
 
 const m = getMessages();
@@ -131,70 +132,88 @@ function UserRow({
   self: boolean;
   onUpdate: (u: StaffUser, body: { role?: Role; disabled?: boolean }) => Promise<void>;
 }) {
+  const [open, setOpen] = useState(false);
   const disabled = u.disabledAt !== null;
+  const status = (
+    <StatusBadge kind={disabled ? "inconclusive" : "pass"}>
+      {disabled ? t.disabled : t.active}
+    </StatusBadge>
+  );
   return (
-    <TableRow data-testid="user-row" className={disabled ? "opacity-60" : undefined}>
-      <TableCell>
-        <div className="font-medium">
-          {u.displayName} {self && <Badge variant="outline">{t.you}</Badge>}
-        </div>
-        <div className="text-xs text-ink-2">{u.email}</div>
+    <TableRow data-testid="user-row" className={cn(rowClickable, disabled && "text-ink-2")}>
+      <TableCell className="max-w-72">
+        <RowButton label={fill(t.open, { name: u.displayName })} onClick={() => setOpen(true)}>
+          <span className="block truncate font-medium">
+            {u.displayName} {self && <Badge variant="outline">{t.you}</Badge>}
+          </span>
+          <span className="block truncate text-[13px] text-ink-2">{u.email}</span>
+        </RowButton>
       </TableCell>
-      <TableCell>
-        {self ? (
-          m.roles[u.role]
-        ) : (
-          <Select value={u.role} onValueChange={(v) => void onUpdate(u, { role: v as Role })}>
-            <SelectTrigger className="w-48" aria-label={`${t.role}: ${u.displayName}`}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent position="popper">
-              {Role.options.map((r) => (
-                <SelectItem key={r} value={r}>
-                  {m.roles[r]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-      </TableCell>
-      <TableCell>
-        <StatusBadge kind={disabled ? "inconclusive" : "pass"}>
-          {disabled ? t.disabled : t.active}
-        </StatusBadge>
-      </TableCell>
-      <TableCell className="text-sm text-ink-2 tabular-nums">
+      <TableCell className="whitespace-nowrap">{m.roles[u.role]}</TableCell>
+      <TableCell>{status}</TableCell>
+      <TableCell className="text-sm whitespace-nowrap text-ink-2 tabular-nums">
         {formatDateTime(u.createdAt)}
       </TableCell>
-      <TableCell className="text-right">
-        {!self && (
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="outline" size="sm">
-                {disabled ? t.enable : t.disable}
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>
-                  {fill(disabled ? t.confirmEnable : t.confirmDisable, { name: u.displayName })}
-                </AlertDialogTitle>
-                <AlertDialogDescription>
-                  {disabled ? t.confirmEnableBody : t.confirmDisableBody}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>{t.cancel}</AlertDialogCancel>
-                <AlertDialogAction
-                  variant={disabled ? "default" : "destructive"}
-                  onClick={() => void onUpdate(u, { disabled: !disabled })}
-                >
+      <TableCell>
+        <DetailsDialog
+          open={open}
+          onOpenChange={setOpen}
+          title={u.displayName}
+          {...(self ? { description: t.selfNote } : {})}
+          rows={[
+            { label: t.email, value: u.email },
+            {
+              label: t.role,
+              value: self ? (
+                m.roles[u.role]
+              ) : (
+                <Select value={u.role} onValueChange={(v) => void onUpdate(u, { role: v as Role })}>
+                  <SelectTrigger className="w-56" aria-label={`${t.role}: ${u.displayName}`}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent position="popper">
+                    {Role.options.map((r) => (
+                      <SelectItem key={r} value={r}>
+                        {m.roles[r]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ),
+            },
+            { label: t.status, value: status },
+            { label: t.created, value: formatDateTime(u.createdAt) },
+          ]}
+        >
+          {!self && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant={disabled ? "outline" : "destructive"}>
                   {disabled ? t.enable : t.disable}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        )}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>
+                    {fill(disabled ? t.confirmEnable : t.confirmDisable, { name: u.displayName })}
+                  </AlertDialogTitle>
+                  <AlertDialogDescription>
+                    {disabled ? t.confirmEnableBody : t.confirmDisableBody}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>{t.cancel}</AlertDialogCancel>
+                  <AlertDialogAction
+                    variant={disabled ? "default" : "destructive"}
+                    onClick={() => void onUpdate(u, { disabled: !disabled })}
+                  >
+                    {disabled ? t.enable : t.disable}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+        </DetailsDialog>
       </TableCell>
     </TableRow>
   );

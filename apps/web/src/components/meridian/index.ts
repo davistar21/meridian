@@ -7,3 +7,10 @@ export { HashText, shortHash, type HashTextProps } from "./HashText";
 export { StatusBadge, type StatusBadgeProps, type StatusKind } from "./StatusBadge";
 export { DatePicker, type DatePickerProps } from "./DatePicker";
 export { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
+export {
+  DetailsDialog,
+  RowButton,
+  rowClickable,
+  type DetailRow,
+  type DetailsDialogProps,
+} from "./DetailsDialog";

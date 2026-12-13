@@ -21,8 +21,10 @@ const verdictKind: Record<Verdict, StatusKind> = {
 function Check({ label, verdict }: { label: string; verdict: Verdict }) {
   return (
     <li className="flex items-center justify-between gap-3 py-1.5">
-      <span className="text-sm">{label}</span>
-      <StatusBadge kind={verdictKind[verdict]}>{t.verdicts[verdict]}</StatusBadge>
+      <span className="min-w-0 text-sm">{label}</span>
+      <span className="shrink-0">
+        <StatusBadge kind={verdictKind[verdict]}>{t.verdicts[verdict]}</StatusBadge>
+      </span>
     </li>
   );
 }
@@ -71,77 +73,80 @@ export function ReportCard({
   return (
     <article
       aria-labelledby={`report-${r.id}`}
-      className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4 sm:flex-row"
+      className="@container rounded-xl border border-line bg-surface p-4"
       data-testid="report-card"
     >
-      {r.mediaUrl ? (
-        <div className="sm:w-72 sm:shrink-0 lg:w-96">
-          {!mediaFailed && r.captureType === "photo" ? (
-            // Signed, short-lived URL from blob storage; next/image would proxy and cache it.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={r.mediaUrl}
-              alt={fill(t.mediaAlt, { n })}
-              className="aspect-[4/3] w-full rounded-lg bg-muted object-cover"
-              onError={() => setMediaFailed(true)}
-            />
-          ) : !mediaFailed ? (
-            // Raw evidence straight from an observer's phone: no captions exist for it.
-            // eslint-disable-next-line jsx-a11y/media-has-caption
-            <video
-              src={r.mediaUrl}
-              controls
-              preload="metadata"
-              onError={() => setMediaFailed(true)}
-              className="aspect-[4/3] w-full rounded-lg bg-muted"
-            />
-          ) : (
-            <div className="flex aspect-[4/3] w-full items-center justify-center rounded-lg bg-muted p-3 text-center text-sm text-ink-2">
-              {t.mediaFailed}
-            </div>
-          )}
-        </div>
-      ) : null}
+      {/* Side by side only when the card itself is wide enough, whatever the window size. */}
+      <div className="flex flex-col gap-4 @2xl:flex-row">
+        {r.mediaUrl ? (
+          <div className="@2xl:w-72 @2xl:shrink-0 @4xl:w-96">
+            {!mediaFailed && r.captureType === "photo" ? (
+              // Signed, short-lived URL from blob storage; next/image would proxy and cache it.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={r.mediaUrl}
+                alt={fill(t.mediaAlt, { n })}
+                className="aspect-[4/3] w-full rounded-lg bg-muted object-cover"
+                onError={() => setMediaFailed(true)}
+              />
+            ) : !mediaFailed ? (
+              // Raw evidence straight from an observer's phone: no captions exist for it.
+              // eslint-disable-next-line jsx-a11y/media-has-caption
+              <video
+                src={r.mediaUrl}
+                controls
+                preload="metadata"
+                onError={() => setMediaFailed(true)}
+                className="aspect-[4/3] w-full rounded-lg bg-muted"
+              />
+            ) : (
+              <div className="flex aspect-[4/3] w-full items-center justify-center rounded-lg bg-muted p-3 text-center text-sm text-ink-2">
+                {t.mediaFailed}
+              </div>
+            )}
+          </div>
+        ) : null}
 
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 id={`report-${r.id}`} className="font-semibold">
-            {fill(t.report, { n })} · {r.captureType === "photo" ? t.photo : t.video}
-          </h3>
-          <span className="text-sm text-ink-2 tabular-nums">
-            {formatDateTime(r.capturedAt)}
-            {!r.mediaUrl && ` · ${t.noMedia}`}
-          </span>
-        </div>
-
-        {/* Only worth a line when this observer chose a different type from the incident's. */}
-        {r.observerType !== incidentType && (
-          <p className="text-sm">
-            <span className="text-ink-2">{t.observerSaid} </span>
-            <span className="font-semibold">
-              {r.observerType ? m.incidentTypes[r.observerType] : t.noObserverType}
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 id={`report-${r.id}`} className="font-semibold">
+              {fill(t.report, { n })} · {r.captureType === "photo" ? t.photo : t.video}
+            </h3>
+            <span className="text-sm text-ink-2 tabular-nums">
+              {formatDateTime(r.capturedAt)}
+              {!r.mediaUrl && ` · ${t.noMedia}`}
             </span>
-          </p>
-        )}
+          </div>
 
-        {r.duress && <StatusBadge kind="duress">{t.reportDuress}</StatusBadge>}
-
-        {hint && (
-          <aside className="rounded-lg border border-dashed border-line p-3 text-sm">
-            <p className="text-xs font-semibold tracking-wide text-ink-2 uppercase">
-              {t.hintTitle}
+          {/* Only worth a line when this observer chose a different type from the incident's. */}
+          {r.observerType !== incidentType && (
+            <p className="text-sm">
+              <span className="text-ink-2">{t.observerSaid} </span>
+              <span className="font-semibold">
+                {r.observerType ? m.incidentTypes[r.observerType] : t.noObserverType}
+              </span>
             </p>
-            <p className="mt-1">
-              {fill(t.hint, {
-                type: m.incidentTypes[hint.suggestedType],
-                confidence: Math.round(hint.confidence * 100),
-              })}
-            </p>
-            <p className="mt-1 text-ink-2">{hint.reason}</p>
-          </aside>
-        )}
+          )}
 
-        <Checks checks={checks} />
+          {r.duress && <StatusBadge kind="duress">{t.reportDuress}</StatusBadge>}
+
+          {hint && (
+            <aside className="rounded-lg border border-dashed border-line p-3 text-sm">
+              <p className="text-xs font-semibold tracking-wide text-ink-2 uppercase">
+                {t.hintTitle}
+              </p>
+              <p className="mt-1">
+                {fill(t.hint, {
+                  type: m.incidentTypes[hint.suggestedType],
+                  confidence: Math.round(hint.confidence * 100),
+                })}
+              </p>
+              <p className="mt-1 text-ink-2">{hint.reason}</p>
+            </aside>
+          )}
+
+          <Checks checks={checks} />
+        </div>
       </div>
     </article>
   );

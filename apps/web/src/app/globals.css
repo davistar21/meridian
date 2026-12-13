@@ -187,3 +187,9 @@
     }
   }
 }
+
+/* Selected text: the saffron highlight with ink text (about 11:1). */
+::selection {
+  background-color: var(--color-saffron-300);
+  color: var(--color-ink);
+}

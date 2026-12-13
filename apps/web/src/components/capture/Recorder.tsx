@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Banner } from "@/components/meridian";
+import { Banner, ConfirmDialog } from "@/components/meridian";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { EvidenceBuilder, type LocationFix } from "@/lib/observer/evidence";
@@ -204,9 +204,24 @@ export function Recorder({
       {phase === "live" && mode === "video" && <p className="text-sm text-ink-2">{t.motionHint}</p>}
       {/* Camera-style controls: one big shutter in the middle, cancel off to the side. */}
       <div className="mt-auto grid grid-cols-[1fr_auto_1fr] items-center pt-2">
-        <Button variant="ghost" size="lg" className="justify-self-start" onClick={onCancel}>
-          {t.cancel}
-        </Button>
+        {mode === "video" && phase === "live" ? (
+          // Mid-recording, Cancel throws away footage: ask first.
+          <ConfirmDialog
+            title={t.cancelTitle}
+            body={t.cancelBody}
+            confirm={t.cancelConfirm}
+            cancel={t.keepRecording}
+            onConfirm={onCancel}
+          >
+            <Button variant="ghost" size="lg" className="justify-self-start">
+              {t.cancel}
+            </Button>
+          </ConfirmDialog>
+        ) : (
+          <Button variant="ghost" size="lg" className="justify-self-start" onClick={onCancel}>
+            {t.cancel}
+          </Button>
+        )}
         <button
           type="button"
           aria-label={phase === "starting" ? t.starting : mode === "video" ? t.stop : t.capture}

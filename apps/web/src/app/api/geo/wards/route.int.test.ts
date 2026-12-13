@@ -6,7 +6,7 @@ import { lgas } from "@/server/db/schema";
 import { GET } from "./route";
 
 async function lgaId() {
-  const [lga] = await testDb().select().from(lgas).where(eq(lgas.code, "DS-ALPHA-L1"));
+  const [lga] = await testDb().select().from(lgas).where(eq(lgas.code, "38-01"));
   return lga!.id;
 }
 

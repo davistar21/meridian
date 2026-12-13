@@ -42,11 +42,11 @@ describe("POST /api/auth/login", () => {
     expect(cookie).toContain("HttpOnly");
     expect(cookie).toContain("SameSite=Lax");
     expect(cookie).toContain("Max-Age=43200");
-    expect(cookie).not.toContain("demo.meridian");
+    expect(cookie).not.toContain("meridian.test");
   });
 
   it("normalizes the email", async () => {
-    const res = await POST(login(credentials("  ANALYST@DEMO.MERIDIAN  ")), noParams);
+    const res = await POST(login(credentials("  AISHA.BELLO@MERIDIAN.TEST  ")), noParams);
     expect(res.status).toBe(200);
     expect(LoginResponse.parse(await res.json()).user.role).toBe("vetted_analyst");
   });
@@ -54,7 +54,7 @@ describe("POST /api/auth/login", () => {
   it("returns the same 401 for an unknown email and a wrong password", async () => {
     const unknown = await POST(
       login({
-        email: "nobody@demo.meridian",
+        email: "nobody@meridian.test",
         password: DEMO_PASSWORD,
         totp: totpCode(DEMO_TOTP_SECRET),
       }),
@@ -128,7 +128,7 @@ describe("POST /api/auth/login", () => {
   });
 
   it("rate-limits repeated failures for one email", async () => {
-    const email = "nobody@demo.meridian";
+    const email = "nobody@meridian.test";
     for (let i = 0; i < 5; i++) {
       const res = await POST(login(credentials(email)), noParams);
       expect(res.status).toBe(401);

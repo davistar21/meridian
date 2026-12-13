@@ -2,7 +2,8 @@
 
 import { CustodyAction, type AccessLogEntry, type ListAccessLogResponse } from "@meridian/core";
 import { useEffect, useId, useState } from "react";
-import { Banner } from "@/components/meridian";
+import Link from "next/link";
+import { Banner, DetailsDialog, RowButton, rowClickable } from "@/components/meridian";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -31,6 +32,23 @@ const t = getMessages().accessLog;
 type Filter = CustodyAction | "all";
 
 /** The custody log, newest first, with the whole hash chain re-checked on each load. */
+const m = getMessages();
+
+/** Roles and yes/no read as words; everything else as stored. */
+function fieldValue(key: string, v: string | boolean) {
+  if (typeof v === "boolean") return v ? t.yes : t.no;
+  if (/Role$/.test(key) && v in m.roles) return m.roles[v as keyof typeof m.roles];
+  return v;
+}
+
+/** One line for the table: the first thing the entry is about, shortened. */
+function summary(e: AccessLogEntry) {
+  const [key, v] = Object.entries(e.subject)[0] ?? [];
+  if (!key || v === undefined) return "";
+  const value = typeof v === "string" && /Id$/.test(key) ? `${v.slice(0, 8)}…` : fieldValue(key, v);
+  return `${t.fields[key] ?? key} ${value}`;
+}
+
 export function AccessLog() {
   const id = useId();
   const [filter, setFilter] = useState<Filter>("all");
@@ -38,6 +56,7 @@ export function AccessLog() {
   const [chain, setChain] = useState<ListAccessLogResponse["chain"] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<AccessLogEntry | null>(null);
 
   useEffect(() => {
     let current = true;
@@ -93,7 +112,7 @@ export function AccessLog() {
           <SelectTrigger id={id} className="w-64">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent position="popper">
             <SelectItem value="all">{t.all}</SelectItem>
             <SelectSeparator />
             {CustodyAction.options.map((a) => (
@@ -127,18 +146,22 @@ export function AccessLog() {
                     </TableRow>
                   ))
                 : items.map((e) => (
-                    <TableRow key={e.seq} data-testid="log-row">
+                    <TableRow key={e.seq} data-testid="log-row" className={rowClickable}>
                       <TableCell className="text-sm whitespace-nowrap tabular-nums">
-                        {formatDateTime(e.at)}
+                        <RowButton label={fill(t.open, { seq: e.seq })} onClick={() => setOpen(e)}>
+                          {formatDateTime(e.at)}
+                        </RowButton>
                       </TableCell>
-                      <TableCell className="text-sm">{e.actor?.displayName ?? t.system}</TableCell>
-                      <TableCell className="text-sm font-medium">{t.actions[e.action]}</TableCell>
-                      <TableCell className="max-w-80 font-mono text-xs break-all text-ink-2">
-                        {Object.entries(e.subject)
-                          .map(([k, v]) => `${k}: ${String(v)}`)
-                          .join(" · ")}
+                      <TableCell className="max-w-44 truncate text-sm">
+                        {e.actor?.displayName ?? t.system}
                       </TableCell>
-                      <TableCell className="font-mono text-xs text-ink-2" title={e.hash}>
+                      <TableCell className="max-w-60 truncate text-sm font-medium">
+                        {t.actions[e.action]}
+                      </TableCell>
+                      <TableCell className="max-w-64 truncate text-sm text-ink-2">
+                        {summary(e)}
+                      </TableCell>
+                      <TableCell className="font-mono text-xs whitespace-nowrap text-ink-2">
                         {e.hash.slice(0, 12)}…
                       </TableCell>
                     </TableRow>
@@ -146,6 +169,31 @@ export function AccessLog() {
             </TableBody>
           </Table>
         </div>
+      )}
+      {open && (
+        <DetailsDialog
+          open
+          onOpenChange={(o) => !o && setOpen(null)}
+          title={fill(t.entryTitle, { seq: open.seq })}
+          description={t.entryHelp}
+          rows={[
+            { label: t.when, value: formatDateTime(open.at) },
+            { label: t.who, value: open.actor?.displayName ?? t.system },
+            { label: t.what, value: t.actions[open.action] },
+            ...Object.entries(open.subject).map(([k, v]) => ({
+              label: t.fields[k] ?? k,
+              value: fieldValue(k, v),
+              mono: typeof v === "string" && /Id$|sha256/.test(k),
+            })),
+            { label: t.fingerprint, value: open.hash, mono: true },
+          ]}
+        >
+          {typeof open.subject.incidentId === "string" && (
+            <Button asChild variant="outline">
+              <Link href={`/dashboard/incidents/${open.subject.incidentId}`}>{t.openIncident}</Link>
+            </Button>
+          )}
+        </DetailsDialog>
       )}
       {items?.length === 0 && <p className="text-sm text-ink-2">{t.empty}</p>}
       {cursor && (

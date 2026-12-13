@@ -36,6 +36,8 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
       </main>
       <footer className="border-t border-line px-4 py-6 text-center text-xs text-ink-2">
         {t.footer}
+        {/* Only outside production: a real deployment carries no sample-data notices. */}
+        {process.env.NODE_ENV !== "production" && <span className="block">{t.footerSample}</span>}
       </footer>
     </div>
   );

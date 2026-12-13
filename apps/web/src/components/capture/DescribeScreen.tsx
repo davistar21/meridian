@@ -2,7 +2,7 @@
 
 import { IncidentType, type Place, type PseudonymCredential } from "@meridian/core";
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
-import { Banner } from "@/components/meridian";
+import { Banner, ConfirmDialog } from "@/components/meridian";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -251,15 +251,24 @@ export function DescribeScreen({
 
       {/* Pinned to the bottom so sending never needs a scroll, with the first problem right above it. */}
       <div className="sticky bottom-0 -mx-5 mt-auto flex flex-col gap-2 border-t border-line bg-ground/95 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
+        {/* A visual repeat of the field's own error, which screen readers already hear. */}
         {firstError && (
-          <p role="alert" className="text-sm font-semibold text-flag">
+          <p aria-hidden="true" className="text-sm font-semibold text-flag">
             {firstError}
           </p>
         )}
         <div className="flex gap-3">
-          <Button type="button" variant="outline" size="lg" className="flex-1" onClick={onDiscard}>
-            {t.discard}
-          </Button>
+          <ConfirmDialog
+            title={t.discardTitle}
+            body={t.discardBody}
+            confirm={t.discard}
+            cancel={t.keep}
+            onConfirm={onDiscard}
+          >
+            <Button type="button" variant="outline" size="lg" className="flex-1">
+              {t.discard}
+            </Button>
+          </ConfirmDialog>
           <Button type="submit" size="lg" className="flex-1" disabled={pending}>
             {pending && <Spinner />}
             {pending ? t.saving : t.save}

@@ -4,7 +4,7 @@ import type { PseudonymCredential } from "@meridian/core";
 import type { IncidentType, Place } from "@meridian/core";
 import { CameraIcon, LockIcon, VideoIcon } from "lucide-react";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { Banner, StatusBadge, type StatusKind } from "@/components/meridian";
+import { Banner, ConfirmDialog, StatusBadge, type StatusKind } from "@/components/meridian";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { fill, formatTime } from "@/lib/incidents/format";
@@ -258,14 +258,17 @@ export function HomeScreen({
           <p className="text-xs text-ink-2">{t.rejectedHelp}</p>
         )}
         {items?.some((i) => i.status === "sent") && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="self-start"
-            onClick={() => void clearSent().then(refresh)}
+          <ConfirmDialog
+            title={t.clearTitle}
+            body={t.clearBody}
+            confirm={t.clearConfirm}
+            cancel={t.keepList}
+            onConfirm={() => void clearSent().then(refresh)}
           >
-            {t.clearSent}
-          </Button>
+            <Button variant="ghost" size="sm" className="self-start">
+              {t.clearSent}
+            </Button>
+          </ConfirmDialog>
         )}
       </section>
       <div className="mt-auto pt-2">

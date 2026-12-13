@@ -21,6 +21,15 @@ describe("GET /api/incidents", () => {
     expect(body.nextCursor).toBeNull();
   });
 
+  it("shows the legal role only incidents sent to legal", async () => {
+    const res = await GET(requestAs("legal", "/api/incidents"), noParams);
+    const body = ListIncidentsResponse.parse(await res.json());
+    expect(body.items.map((i) => i.id).sort()).toEqual([
+      "00000000-0000-4000-8000-000000000001",
+      "00000000-0000-4000-8000-000000000003",
+    ]);
+  });
+
   it("applies ward precision for a volunteer and exact for a vetted analyst", async () => {
     const asVolunteer = await GET(requestAs("volunteer", "/api/incidents"), noParams);
     const volunteer = ListIncidentsResponse.parse(await asVolunteer.json());

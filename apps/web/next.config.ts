@@ -26,6 +26,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // No floating Next.js badge over the app in development (it shows in demos).
+  devIndicators: false,
   output: "standalone",
   poweredByHeader: false,
   transpilePackages: ["@meridian/core", "@meridian/verifier"],

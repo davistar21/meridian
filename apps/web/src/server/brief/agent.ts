@@ -80,19 +80,33 @@ async function groqChat(
 ): Promise<ChatMessage> {
   const { GROQ_API_KEY, BRIEF_MODEL } = env();
   for (let attempt = 0; attempt < 3; attempt++) {
-    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      signal,
-      headers: { authorization: `Bearer ${GROQ_API_KEY}`, "content-type": "application/json" },
-      body: JSON.stringify({
-        model: BRIEF_MODEL,
-        temperature: 0.2,
-        // Short private reasoning keeps each brief inside free-tier token limits.
-        reasoning_effort: "low",
-        messages,
-        ...options,
-      }),
-    });
+    let res: Response;
+    try {
+      res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        signal,
+        headers: { authorization: `Bearer ${GROQ_API_KEY}`, "content-type": "application/json" },
+        body: JSON.stringify({
+          model: BRIEF_MODEL,
+          temperature: 0.2,
+          // Short private reasoning keeps each brief inside free-tier token limits.
+          reasoning_effort: "low",
+          messages,
+          ...options,
+        }),
+      });
+    } catch (err) {
+      // A dropped or timed-out connection, not a provider answer. Retry once,
+      // unless our own overall time limit is what stopped it.
+      if (signal.aborted)
+        throw new ApiError("unavailable", "The assistant took too long. Try again.");
+      logger.warn(
+        { attempt, reason: err instanceof Error ? err.message : "unknown" },
+        "brief model unreachable",
+      );
+      if (attempt === 0) continue;
+      break;
+    }
     if (res.ok) {
       const json = (await res.json()) as { choices?: { message?: ChatMessage }[] };
       const message = json.choices?.[0]?.message;

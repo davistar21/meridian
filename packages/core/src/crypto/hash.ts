@@ -19,5 +19,10 @@ export function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   ) {
     return bytes.buffer;
   }
-  return bytes.slice().buffer as ArrayBuffer;
+  // Copy into a fresh array. Not bytes.slice(): on a Node Buffer that is a
+  // view of the same (often pooled, larger) memory, so .buffer would hash
+  // bytes that aren't ours.
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer;
 }

@@ -2,7 +2,7 @@
 
 import { IncidentType, type Place, type PseudonymCredential } from "@meridian/core";
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
-import { Banner } from "@/components/meridian";
+import { Banner, ConfirmDialog } from "@/components/meridian";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -257,9 +257,17 @@ export function DescribeScreen({
           </p>
         )}
         <div className="flex gap-3">
-          <Button type="button" variant="outline" size="lg" className="flex-1" onClick={onDiscard}>
-            {t.discard}
-          </Button>
+          <ConfirmDialog
+            title={t.discardTitle}
+            body={t.discardBody}
+            confirm={t.discard}
+            cancel={t.keep}
+            onConfirm={onDiscard}
+          >
+            <Button type="button" variant="outline" size="lg" className="flex-1">
+              {t.discard}
+            </Button>
+          </ConfirmDialog>
           <Button type="submit" size="lg" className="flex-1" disabled={pending}>
             {pending && <Spinner />}
             {pending ? t.saving : t.save}

@@ -40,7 +40,8 @@ type Turn =
   | { tools: { name: string; args: unknown }[] }
   | { text: string }
   | { json: unknown }
-  | { status: number; code?: string };
+  | { status: number; code?: string }
+  | { network: true };
 
 interface SentBody {
   tools?: { function: { name: string } }[];
@@ -55,6 +56,7 @@ function scriptModel(turns: Turn[]) {
     bodies.push(JSON.parse(String(init.body)) as SentBody);
     const turn = turns.shift();
     if (!turn) throw new Error("model called too often");
+    if ("network" in turn) throw new TypeError("fetch failed");
     if ("status" in turn) {
       return new Response(JSON.stringify({ error: { code: turn.code } }), {
         status: turn.status,
@@ -162,6 +164,17 @@ describe("incident brief assistant", () => {
       { status: 429, code: "rate_limit_exceeded" },
     ]);
     await expect(run()).rejects.toMatchObject({ code: "rate_limited" });
+  });
+
+  it("retries once when the connection drops", async () => {
+    const { fetchMock } = scriptModel([{ network: true }, { text: "Draft." }, { json: brief }]);
+    await expect(run()).resolves.toMatchObject({ summary: brief.summary });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("says it couldn't reach the assistant when the network stays down", async () => {
+    scriptModel([{ network: true }, { network: true }]);
+    await expect(run()).rejects.toMatchObject({ code: "unavailable" });
   });
 
   it("stops looking things up on the last turn", async () => {

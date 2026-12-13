@@ -266,6 +266,8 @@ function reportRowsFor(
       liveness: livenessFor(verdict),
       duress: fixture.duressIndex === reportIndex,
       mediaBlobKey: demoMediaKey(fixture.id, reportIndex, captureType),
+      // Arrived a minute after capture, so seeded reviews come after their reports.
+      createdAt: new Date(capturedAt.getTime() + 60_000),
     } satisfies typeof incidentReports.$inferInsert;
   });
 }

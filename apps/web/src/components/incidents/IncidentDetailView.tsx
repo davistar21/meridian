@@ -117,22 +117,39 @@ function Ready({
           {i.multiWitness && <StatusBadge kind="multiWitness" />}
           {i.collusionFlag && <StatusBadge kind="flag">{m.queue.collusion}</StatusBadge>}
         </div>
-        <h1 className="font-serif text-4xl font-semibold tracking-tight">
-          {m.incidentTypes[i.type]} · {i.place?.name ?? m.queue.noPlace}
+        <h1 className="flex flex-col gap-1 font-serif text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl">
+          <span>{m.incidentTypes[i.type]}</span>{" "}
+          <span className="font-sans text-xl font-medium tracking-normal text-ink-2 sm:text-2xl">
+            {fill(t.at, { place: i.place?.name ?? m.queue.noPlace })}
+          </span>
         </h1>
-        <p className="text-base text-ink-2">
-          {i.place && `${m.placeKinds[i.place.kind]} ${i.place.code} · `}
-          {i.witnessCount === 1 ? t.oneWitness : fill(t.witnesses, { n: i.witnessCount })} ·{" "}
-          {fill(t.firstReport, { time: formatDateTime(i.firstReportAt) })},{" "}
-          {fill(t.lastReport, { time: formatDateTime(i.lastReportAt) })}
-        </p>
+        <dl className="mt-3 grid grid-cols-2 gap-x-8 gap-y-3 text-sm sm:flex sm:flex-wrap">
+          {i.place && (
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-ink-2">{m.placeKinds[i.place.kind]}</dt>
+              <dd className="font-mono text-[15px]">{i.place.code}</dd>
+            </div>
+          )}
+          <div className="flex flex-col gap-0.5">
+            <dt className="text-ink-2">{t.witnessesLabel}</dt>
+            <dd className="text-[15px] font-medium tabular-nums">{i.witnessCount}</dd>
+          </div>
+          <div className="flex flex-col gap-0.5">
+            <dt className="text-ink-2">{t.firstReportLabel}</dt>
+            <dd className="text-[15px] tabular-nums">{formatDateTime(i.firstReportAt)}</dd>
+          </div>
+          <div className="flex flex-col gap-0.5">
+            <dt className="text-ink-2">{t.lastReportLabel}</dt>
+            <dd className="text-[15px] tabular-nums">{formatDateTime(i.lastReportAt)}</dd>
+          </div>
+        </dl>
         {i.location.precision === "exact" && (
           <p className="text-[13px] text-ink-2">{t.exactLocation}</p>
         )}
       </header>
 
       {i.latestReview && since > 0 && (
-        <Banner tone="info" className="border-2 border-primary font-semibold">
+        <Banner tone="info" className="font-semibold">
           {fill(t.newReports, { n: since })}
         </Banner>
       )}

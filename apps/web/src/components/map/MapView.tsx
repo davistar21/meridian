@@ -276,7 +276,7 @@ function Scene({ groups }: { groups: PlaceGroup[] }) {
           className="pointer-events-none absolute z-10 rounded-lg bg-ink px-2 py-1 text-xs text-white"
           style={{ left: hover.x + 12, top: hover.y + 12 }}
         >
-          {hover.g.name ?? t.unnamed} ·{" "}
+          <span className="block font-semibold">{hover.g.name ?? t.unnamed}</span>
           {fill(t.placeSummary, {
             incidents: hover.g.incidents.length,
             witnesses: hover.g.witnesses,

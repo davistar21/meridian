@@ -25,7 +25,7 @@ test.describe("as a vetted analyst", () => {
 
     await page.getByRole("link", { name: "Demo PU 019, Market Square" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "BVAS failure · Demo PU 019, Market Square",
+      "BVAS failure at Demo PU 019, Market Square",
     );
     // The hint appears because the classifier disagrees with the observer.
     await expect(page.getByText("The classifier thinks this may be Late opening")).toBeVisible();

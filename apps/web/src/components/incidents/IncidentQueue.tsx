@@ -124,39 +124,49 @@ export function IncidentQueue() {
 
   return (
     <div className="flex flex-col gap-5">
+      {/* One panel, four counts. Each is a filter; pressing it again shows everything. */}
       <div
         role="group"
         aria-label={t.summaryLabel}
-        className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+        className="grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-surface lg:grid-cols-4"
       >
         {(
           [
-            ["needs_review", t.needsReview, "border-t-primary"],
-            ["duress", t.duress, "border-t-duress"],
-            ["multi", t.multiWitness, "border-t-primary-400"],
-            ["legal", m.outcomes.legal, "border-t-ink-3"],
+            ["needs_review", t.needsReview],
+            ["duress", t.duress],
+            ["multi", t.multiWitness],
+            ["legal", m.outcomes.legal],
           ] as const
-        ).map(([view, label, accent]) => (
+        ).map(([view, label], index) => (
           <button
             key={view}
             type="button"
             aria-pressed={review === view}
             onClick={() => setReview(review === view ? "all" : view)}
             className={cn(
-              "flex flex-col items-start gap-1 rounded-xl border border-t-4 border-line bg-surface px-4 py-3 text-left transition-colors hover:bg-line-soft",
-              accent,
-              review === view && "bg-primary-50 ring-2 ring-primary",
+              "flex cursor-pointer flex-col items-start gap-2 px-5 py-4 text-left transition-colors duration-150 outline-none hover:bg-line-soft focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset",
+              index % 2 === 1 && "border-l border-line",
+              index > 1 && "max-lg:border-t lg:border-l",
+              review === view && "bg-primary-50 hover:bg-primary-50",
             )}
           >
             <span
               className={cn(
+                "text-sm",
+                review === view ? "font-semibold text-primary-700" : "text-ink-2",
+              )}
+            >
+              {label}
+            </span>
+            <span
+              className={cn(
                 "font-serif text-4xl leading-none font-semibold tabular-nums",
                 view === "duress" && counts.duress > 0 && "text-duress",
+                review === view && view !== "duress" && "text-primary-700",
               )}
             >
               {state.kind === "ready" ? counts[view] : "–"}
             </span>
-            <span className="text-sm font-medium text-ink-2">{label}</span>
           </button>
         ))}
       </div>

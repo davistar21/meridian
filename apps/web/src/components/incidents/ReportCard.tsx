@@ -77,9 +77,9 @@ export function ReportCard({
       data-testid="report-card"
     >
       {/* Side by side only when the card itself is wide enough, whatever the window size. */}
-      <div className="flex flex-col gap-4 @2xl:flex-row">
+      <div className="flex flex-col gap-4 @xl:flex-row">
         {r.mediaUrl ? (
-          <div className="@2xl:w-72 @2xl:shrink-0 @4xl:w-96">
+          <div className="@xl:w-64 @xl:shrink-0 @3xl:w-80">
             {!mediaFailed && r.captureType === "photo" ? (
               // Signed, short-lived URL from blob storage; next/image would proxy and cache it.
               // eslint-disable-next-line @next/next/no-img-element
@@ -110,11 +110,14 @@ export function ReportCard({
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 id={`report-${r.id}`} className="font-semibold">
-              {fill(t.report, { n })} · {r.captureType === "photo" ? t.photo : t.video}
+              {fill(t.report, { n })}{" "}
+              <span className="font-normal text-ink-2">
+                {r.captureType === "photo" ? t.photo : t.video}
+              </span>
             </h3>
             <span className="text-sm text-ink-2 tabular-nums">
               {formatDateTime(r.capturedAt)}
-              {!r.mediaUrl && ` · ${t.noMedia}`}
+              {!r.mediaUrl && <span className="block text-right">{t.noMedia}</span>}
             </span>
           </div>
 
@@ -132,9 +135,7 @@ export function ReportCard({
 
           {hint && (
             <aside className="rounded-lg border border-dashed border-line p-3 text-sm">
-              <p className="text-xs font-semibold tracking-wide text-ink-2 uppercase">
-                {t.hintTitle}
-              </p>
+              <p className="text-sm font-semibold text-ink">{t.hintTitle}</p>
               <p className="mt-1">
                 {fill(t.hint, {
                   type: m.incidentTypes[hint.suggestedType],

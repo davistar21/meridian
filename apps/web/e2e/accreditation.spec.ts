@@ -38,9 +38,9 @@ test("an officer seals an observer, deploys them, and gets a QR code", async ({
   await expect(card.getByRole("img", { name: "Enrolment QR code" })).toBeVisible();
   await expect(card.getByTestId("typed-code")).toHaveText(`K7Q4-MXD2-9ABC ik-demo-ward3-${day}`);
   await expect(card).toContainText(/Expires in 1[45]:\d\d/);
-  await expect(page.getByTestId("issued-list")).toContainText(`Demo Ward 3 · ${day}`);
+  await expect(page.getByTestId("issued-list")).toContainText("Demo Ward 3");
 
-  await page.getByRole("button", { name: "Register the next observer" }).click();
+  await page.getByRole("button", { name: "Next observer" }).click();
   await expect(page.getByLabel("Full name")).toHaveValue("");
 });
 

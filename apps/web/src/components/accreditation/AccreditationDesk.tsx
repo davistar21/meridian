@@ -27,6 +27,8 @@ interface Issued {
   code: string;
   issuerKeyId: string;
   expiresAt: string;
+  escrowId: string;
+  wardId: string;
   wardName: string;
   electionDate: string;
   at: string;
@@ -69,7 +71,14 @@ export function AccreditationDesk() {
       </div>
       <div className="flex flex-col gap-6">
         {current ? (
-          <CodeCard issued={current} onNext={next} />
+          <CodeCard
+            issued={current}
+            onNext={next}
+            onRenewed={(i) => {
+              setCurrent(i);
+              setIssued((list) => [i, ...list.filter((x) => x.code !== current.code)]);
+            }}
+          />
         ) : (
           <section
             aria-labelledby="code-waiting"
@@ -90,12 +99,20 @@ export function AccreditationDesk() {
           ) : (
             <ul className="flex flex-col gap-1 text-sm" data-testid="issued-list">
               {issued.map((i) => (
-                <li key={i.code} className="rounded-lg bg-surface px-3 py-2">
-                  {fill(t.issued.row, {
-                    ward: i.wardName,
-                    date: i.electionDate,
-                    time: formatTime(i.at),
-                  })}
+                <li
+                  key={i.code}
+                  className="flex items-baseline justify-between gap-3 rounded-lg bg-surface px-3 py-2"
+                >
+                  <span className="min-w-0 truncate font-medium">{i.wardName}</span>
+                  <span className="shrink-0 text-ink-2 tabular-nums">
+                    {fill(t.issued.row, {
+                      date: new Date(`${i.electionDate}T12:00:00`).toLocaleDateString("en-GB", {
+                        day: "numeric",
+                        month: "short",
+                      }),
+                      time: formatTime(i.at),
+                    })}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -273,6 +290,8 @@ function DeployForm({
       const res = (await api.enrolment.create({ escrowId, wardId, electionDate: date })).data;
       onIssued({
         ...res,
+        escrowId,
+        wardId,
         wardName: wards.items.find((w) => w.id === wardId)?.name ?? "",
         electionDate: date,
         at: new Date().toISOString(),
@@ -378,9 +397,35 @@ function useNow(intervalMs: number) {
   return now;
 }
 
-function CodeCard({ issued, onNext }: { issued: Issued; onNext: () => void }) {
+function CodeCard({
+  issued,
+  onNext,
+  onRenewed,
+}: {
+  issued: Issued;
+  onNext: () => void;
+  onRenewed: (i: Issued) => void;
+}) {
   const now = useNow(1_000);
   const [copied, setCopied] = useState(false);
+  const [renewing, setRenewing] = useState(false);
+  const [renewFailed, setRenewFailed] = useState(false);
+
+  // Same observer, ward and day: the server swaps in a fresh code and the old one stops working.
+  async function renew() {
+    setRenewing(true);
+    setRenewFailed(false);
+    try {
+      const { escrowId, wardId, electionDate } = issued;
+      const res = (await api.enrolment.create({ escrowId, wardId, electionDate })).data;
+      setCopied(false);
+      onRenewed({ ...issued, ...res, at: new Date().toISOString() });
+    } catch {
+      setRenewFailed(true);
+    } finally {
+      setRenewing(false);
+    }
+  }
   const left = Math.max(0, new Date(issued.expiresAt).getTime() - now);
   const expired = left === 0;
   const mmss = `${Math.floor(left / 60_000)}:${String(Math.floor((left % 60_000) / 1000)).padStart(2, "0")}`;
@@ -392,9 +437,12 @@ function CodeCard({ issued, onNext }: { issued: Issued; onNext: () => void }) {
       className="flex flex-col items-center gap-4 rounded-xl border-2 border-primary bg-surface p-6 shadow-md"
       data-testid="code-card"
     >
-      <h2 id="code-title" className="self-start font-serif text-xl font-semibold">
-        {t.code.title}
-      </h2>
+      <div className="flex flex-col gap-1 self-stretch">
+        <h2 id="code-title" className="font-serif text-xl font-semibold">
+          {t.code.title}
+        </h2>
+        <p className="text-sm text-ink-2">{t.code.help}</p>
+      </div>
       <div className={expired ? "opacity-20" : undefined}>
         <QrCode value={enrolmentPayload(issued)} label={t.code.qrLabel} size={320} />
       </div>
@@ -424,10 +472,32 @@ function CodeCard({ issued, onNext }: { issued: Issued; onNext: () => void }) {
           </Button>
         </div>
       </div>
-      <p className="self-start text-sm text-ink-2">{t.code.singleUse}</p>
-      <Button onClick={onNext} size="lg" className="w-full">
-        {t.code.next}
-      </Button>
+      {renewFailed && (
+        <div className="self-stretch">
+          <Banner tone="error">{t.code.renewFailed}</Banner>
+        </div>
+      )}
+      <div className="flex w-full flex-col gap-2 sm:flex-row">
+        <Button
+          onClick={() => void renew()}
+          disabled={renewing}
+          size="lg"
+          variant={expired ? "default" : "outline"}
+          className="sm:flex-1"
+        >
+          {renewing && <Spinner />}
+          {t.code.renew}
+        </Button>
+        <Button
+          onClick={onNext}
+          size="lg"
+          variant={expired ? "outline" : "default"}
+          className="sm:flex-1"
+        >
+          {t.code.next}
+        </Button>
+      </div>
+      <p className="self-start text-xs text-ink-3">{t.code.renewNote}</p>
     </section>
   );
 }

@@ -58,10 +58,12 @@ export function EvidencePanel({ incidentId }: { incidentId: string }) {
     if (!packId) return;
     let current = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let failures = 0;
     async function load(id: string) {
       try {
         const res = await api.evidence.get(id);
         if (!current) return;
+        failures = 0;
         setState({ kind: "pack", pack: res.data, mocked: res.mocked });
         if (res.data.status === "building") timer = setTimeout(() => void load(id), POLL_MS);
       } catch (err) {
@@ -70,6 +72,11 @@ export function EvidencePanel({ incidentId }: { incidentId: string }) {
         if (err instanceof ApiRequestError && err.info.status === 404) {
           lastPack.delete(incidentId);
           setState({ kind: "none" });
+          return;
+        }
+        // A slow or dropped check isn't a failed pack: try a few more times first.
+        if (++failures < 3) {
+          timer = setTimeout(() => void load(id), POLL_MS);
           return;
         }
         setState({ kind: "error", message: errorMessage(err, t.loadFailed) });
@@ -108,6 +115,11 @@ export function EvidencePanel({ incidentId }: { incidentId: string }) {
       </div>
 
       {state.kind === "error" && <Banner tone="error">{state.message}</Banner>}
+      {state.kind === "error" && packId && (
+        <Button variant="outline" className="w-full" onClick={() => setTick((n) => n + 1)}>
+          {t.checkAgain}
+        </Button>
+      )}
 
       {(state.kind === "none" || state.kind === "starting" || state.kind === "error") && (
         <>

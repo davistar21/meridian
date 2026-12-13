@@ -234,6 +234,7 @@ export const en = {
     failed: "The pack couldn't be built.",
     rebuild: "Build it again",
     loadFailed: "Couldn't check the pack.",
+    checkAgain: "Check again",
     forbidden: "Only the legal role can build and sign evidence packs.",
     hash: "Pack · SHA-256",
     hashNote: "Also written to the custody log. The offline verifier checks the file against it.",

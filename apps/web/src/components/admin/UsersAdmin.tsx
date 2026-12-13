@@ -357,7 +357,7 @@ function CredentialsCard({ created, onDone }: { created: Created; onDone: () => 
 function Secret({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg bg-muted px-3 py-2">
-      <div className="text-xs font-semibold tracking-wide text-ink-2 uppercase">{label}</div>
+      <div className="text-sm font-semibold text-ink">{label}</div>
       <code className="block font-mono text-sm break-all select-all">{value}</code>
     </div>
   );

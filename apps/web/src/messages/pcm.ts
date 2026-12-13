@@ -72,6 +72,7 @@ export const pcm: DeepPartial<Messages> = {
         title: "Show this number to the officer",
         body: "Dem go check your ID, then approve you. No close this screen.",
         numberLabel: "Your number",
+        pending: "We dey wait for the officer",
         approved: "Dem don approve you. We dey set up your anonymous ID",
         rejected: "The officer no approve am. Ask dem wetin to do next.",
         startAgain: "Start again",

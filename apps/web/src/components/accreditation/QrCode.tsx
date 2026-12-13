@@ -30,7 +30,8 @@ export function QrCode({
       width={size}
       height={size}
       shapeRendering="crispEdges"
-      className="rounded-lg bg-white"
+      // Shrinks to fit a narrow column; never grows past `size`.
+      className="h-auto max-w-full rounded-lg bg-white"
     >
       <rect width="100%" height="100%" fill="#fff" />
       <path d={cells.join("")} fill="#000" />

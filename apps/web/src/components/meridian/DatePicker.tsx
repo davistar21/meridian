@@ -49,10 +49,10 @@ export function DatePicker({ id, value, onChange, min, disabled, invalid }: Date
           variant="outline"
           disabled={disabled}
           aria-invalid={invalid || undefined}
-          className="h-11 w-full justify-start gap-2 font-normal"
+          className="h-11 w-full min-w-0 justify-start gap-2 font-normal"
         >
           <CalendarIcon className="size-4 text-ink-2" aria-hidden="true" />
-          {label}
+          <span className="truncate">{label}</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">

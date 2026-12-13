@@ -18,7 +18,7 @@ const PIN = "2468";
 const SAFETY_PIN = "1357";
 const TICKET = "K7Q4-MXD2-9ABC ik-demo-ward3-2027-01-16";
 
-async function setUpAndEnrol(page: Page) {
+async function setUpPins(page: Page) {
   await page.goto("/capture");
   await page.getByRole("button", { name: "Set up PINs" }).click();
   await page.getByLabel("PIN", { exact: true }).fill(PIN);
@@ -29,12 +29,38 @@ async function setUpAndEnrol(page: Page) {
   await expect(page.getByRole("heading", { name: "Join your ward" })).toBeVisible({
     timeout: 30_000,
   });
-  await page.getByLabel("Or type the code and key").fill(TICKET);
+}
+
+async function setUpAndEnrol(page: Page) {
+  await setUpPins(page);
+  await page.getByLabel("Or type what's under the code").fill(TICKET);
   await page.getByRole("button", { name: "Join", exact: true }).click();
   await expect(page.getByRole("button", { name: "Record video" })).toBeVisible({
     timeout: 30_000,
   });
 }
+
+test("an observer joins a group session and is enrolled once approved", async ({ page }) => {
+  test.setTimeout(120_000);
+  await setUpPins(page);
+  // What the officer's screen shows under the QR code: handle, then this minute's code.
+  await page.getByLabel("Or type what's under the code").fill("MKS3Q7RD 7KD-Q2M");
+  await page.getByRole("button", { name: "Join", exact: true }).click();
+
+  await expect(page.getByRole("heading", { name: "Your details" })).toBeVisible();
+  await page.getByRole("button", { name: "Send to the officer" }).click();
+  await expect(page.getByText("Fill this in.").first()).toBeVisible();
+  await page.getByLabel("Full name").fill("Sample Observer");
+  await page.getByLabel("Phone number").fill("08000000000");
+  await page.getByLabel("Organisation").fill("Sample Group");
+  await page.getByRole("button", { name: "Send to the officer" }).click();
+
+  await expect(page.getByTestId("match-code")).toHaveText("4821", { timeout: 30_000 });
+  // The mock approves after two polls; the phone then redeems its code blind.
+  await expect(page.getByRole("button", { name: "Record video" })).toBeVisible({
+    timeout: 30_000,
+  });
+});
 
 test("an observer enrols, takes a photo, and it sends", async ({ page }) => {
   test.setTimeout(120_000);

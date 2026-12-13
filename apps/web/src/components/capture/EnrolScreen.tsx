@@ -357,7 +357,7 @@ function Waiting({
           {failure && <Banner tone="error">{failure}</Banner>}
           <p role="status" className="flex items-center gap-2 text-sm text-ink-2">
             <Spinner />
-            {step.kind === "approved" ? t.waiting.approved : t.waiting.body}
+            {step.kind === "approved" ? t.waiting.approved : t.waiting.pending}
           </p>
         </>
       )}

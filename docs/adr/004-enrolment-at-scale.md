@@ -29,9 +29,9 @@ What this doesn't stop: one person enrolling twice under two invented identities
 
 ### 2. Roster import (names never leave the officer's computer)
 
-- The officer opens the organisation's CSV (`full_name, phone, organisation`, plus an optional `ward_code`). The browser seals every row for the custodians and registers the sealed records in batches of up to 200.
+- The officer opens the organisation's CSV (`full_name` and `phone` columns, `organisation` optional; other columns are kept as they are). The browser seals every row for the custodians and registers the sealed records in batches of up to 200, in one transaction per batch.
 - The browser then offers the **same file back with an `escrow_record` column**. The organisation already holds this file; Meridian never stores names, and the mapping from name to escrow record exists only in their copy.
-- On deployment day, the desk opens that file **locally** (it isn't uploaded) so the officer can search for a person and issue their code without retyping anything. If a row has a `ward_code`, the ward is preselected.
+- On deployment day, the desk opens that file **locally** (it isn't uploaded) so the officer can search for a person and issue their code without retyping anything. Rows that already have an escrow record are skipped on a second import.
 
 ### 3. Several wards per observer
 
@@ -44,4 +44,5 @@ What this doesn't stop: one person enrolling twice under two invented identities
 - Enrolment no longer needs the officer to type each identity, and a single officer can approve a queue in seconds per person.
 - Two new tables: `enrolment_sessions`, which holds the HMAC secret and is closed after use, and `enrolment_requests`, which holds the match number, a hash of the request token and a status. Neither holds a name.
 - The phone app stores several credentials. Older single-credential installs are read as a list of one.
+- A phone that is closed while waiting for approval loses its place: the officer rejects the stale number and the observer joins again. Keeping the pending request on the phone is a follow-up.
 - Multi-ward QR codes are larger; 12 wards stays well inside what a phone camera reads from a laptop screen.

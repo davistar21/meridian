@@ -12,12 +12,20 @@ export const metadata: Metadata = {
   description: "Evidence you can trust, from someone no one can find.",
   referrer: "no-referrer",
   robots: { index: false, follow: false },
+  // The observer app (/capture) sets its own plain Notes icons over these.
+  icons: {
+    icon: [
+      { url: "/meridian-icon.svg", type: "image/svg+xml" },
+      { url: "/meridian-icon-32.png", sizes: "32x32", type: "image/png" },
+    ],
+    apple: "/meridian-apple-icon.png",
+  },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#f6f7f9",
+  themeColor: "#ffffff",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

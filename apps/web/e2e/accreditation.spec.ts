@@ -30,16 +30,15 @@ test("an officer seals an observer, deploys them, and gets a QR code", async ({
   await page.getByRole("option", { name: "Demo LGA" }).click();
   await page.getByRole("combobox", { name: "Ward" }).click();
   await page.getByRole("option", { name: "Demo Ward 3" }).click();
-  await page.getByLabel("Election day").fill("2027-01-16");
+  // The election day defaults to today (Lagos time); the picker is checked by eye.
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
   await page.getByRole("button", { name: "Issue enrolment code" }).click();
 
   const card = page.getByTestId("code-card");
   await expect(card.getByRole("img", { name: "Enrolment QR code" })).toBeVisible();
-  await expect(card.getByTestId("typed-code")).toHaveText(
-    "K7Q4-MXD2-9ABC ik-demo-ward3-2027-01-16",
-  );
+  await expect(card.getByTestId("typed-code")).toHaveText(`K7Q4-MXD2-9ABC ik-demo-ward3-${day}`);
   await expect(card).toContainText(/Expires in 1[45]:\d\d/);
-  await expect(page.getByTestId("issued-list")).toContainText("Demo Ward 3 · 2027-01-16");
+  await expect(page.getByTestId("issued-list")).toContainText(`Demo Ward 3 · ${day}`);
 
   await page.getByRole("button", { name: "Register the next observer" }).click();
   await expect(page.getByLabel("Full name")).toHaveValue("");

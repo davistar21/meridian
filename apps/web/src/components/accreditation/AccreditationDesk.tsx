@@ -2,7 +2,7 @@
 
 import { b64urlDecode, sealIdentity } from "@meridian/core";
 import { useEffect, useId, useState, type FormEvent } from "react";
-import { Banner, HashText } from "@/components/meridian";
+import { Banner, DatePicker, HashText } from "@/components/meridian";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -244,9 +244,10 @@ function DeployForm({
   const [wardId, setWardId] = useState("");
   // Today in Nigeria: the server rejects reports filmed outside the election
   // window, so a same-day rehearsal needs today's date.
-  const [date, setDate] = useState(() =>
+  const [today] = useState(() =>
     new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date()),
   );
+  const [date, setDate] = useState(today);
   const [invalid, setInvalid] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -301,7 +302,7 @@ function DeployForm({
         <SelectTrigger id={`${id}-${key}`} className="w-full">
           <SelectValue placeholder={t.deploy.choose} />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent position="popper">
           {options.map((o) => (
             <SelectItem key={o.id} value={o.id}>
               {o.name}
@@ -350,12 +351,12 @@ function DeployForm({
         {select("ward", t.deploy.ward, wardId, wards.items, setWardId, !lgaId)}
         <Field>
           <FieldLabel htmlFor={`${id}-date`}>{t.deploy.date}</FieldLabel>
-          <Input
+          <DatePicker
             id={`${id}-date`}
-            type="date"
             value={date}
+            min={today}
             disabled={disabled}
-            onChange={(e) => setDate(e.target.value)}
+            onChange={setDate}
           />
         </Field>
         {invalid && <FieldError>{t.deploy.required}</FieldError>}

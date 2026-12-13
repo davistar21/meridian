@@ -301,12 +301,14 @@ export async function seedIncidentFixtures(db: Db): Promise<void> {
   for (const [incidentIndex, fixture] of FIXTURES.entries()) {
     const ward = wardRows[incidentIndex];
     if (!ward) throw new Error("missing fixture ward");
-    // Each fixture happens at the first polling unit in its ward.
+    // Each fixture happens at a different kind of polling unit in its ward
+    // (a school, a town hall, a market...), so the places read like real ones.
     const [place] = await db
       .select({ id: pollingUnits.id, location: pollingUnits.location })
       .from(pollingUnits)
       .where(eq(pollingUnits.wardId, ward.id))
       .orderBy(asc(pollingUnits.code))
+      .offset((incidentIndex * 3) % 10)
       .limit(1);
     if (!place) throw new Error("seed polling units before incidents");
     const reports = reportRowsFor(fixture, ward, place, incidentIndex);

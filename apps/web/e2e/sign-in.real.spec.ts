@@ -31,7 +31,7 @@ test("a seeded analyst signs in with a real code, sees their role, and signs out
   await page.getByLabel("Authenticator code").fill(totpCode(DEMO.totpSecret));
 
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByTestId("staff-name")).toHaveText("Demo Vetted Analyst");
+  await expect(page.getByTestId("staff-name")).toHaveText("Aisha Bello");
   await expect(page.getByText("Vetted analyst", { exact: true })).toBeVisible();
 
   const session = (await context.cookies()).find((c) => c.name === "meridian_session");

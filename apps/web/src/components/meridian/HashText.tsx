@@ -14,7 +14,8 @@ export interface HashTextProps {
 
 /** Shorten a long hash for display, grouped in fours for easy comparison. */
 export function shortHash(value: string, keep = 12): string {
-  const group = (s: string) => s.match(/.{1,4}/g)?.join(" ") ?? s;
+  // IDs that already have separators (UUIDs) keep their own shape.
+  const group = (s: string) => (s.includes("-") ? s : (s.match(/.{1,4}/g)?.join(" ") ?? s));
   if (!keep || value.length <= keep * 2 + 1) return group(value);
   return `${group(value.slice(0, keep))} … ${group(value.slice(-keep))}`;
 }
@@ -42,9 +43,7 @@ export function HashText({ label, value, keep = 12 }: HashTextProps) {
       className="flex items-center justify-between gap-3 rounded-lg bg-muted px-3 py-2.5"
     >
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-[11.5px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-          {label}
-        </span>
+        <span className="text-xs text-ink-2">{label}</span>
         <span className="truncate font-mono text-[13.5px]" title={value}>
           {shortHash(value, keep)}
         </span>

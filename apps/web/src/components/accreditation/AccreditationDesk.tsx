@@ -1,6 +1,7 @@
 "use client";
 
 import { b64urlDecode, sealIdentity } from "@meridian/core";
+import { CheckIcon, LockKeyholeIcon } from "lucide-react";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { Banner, DatePicker, HashText } from "@/components/meridian";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ import { ApiRequestError } from "@/lib/api/client";
 import { api } from "@/lib/api/endpoints";
 import { fill, formatTime } from "@/lib/incidents/format";
 import { enrolmentPayload } from "@/lib/observer/enrol";
+import { cn } from "@/lib/utils";
 import { getMessages } from "@/messages";
 import { QrCode } from "./QrCode";
 
@@ -52,74 +54,127 @@ export function AccreditationDesk() {
     setRound((n) => n + 1);
   }
 
+  const step = current ? 3 : escrowId ? 2 : 1;
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <div className="flex flex-col gap-6">
-        {process.env.NODE_ENV !== "production" && <Banner tone="mock">{t.sampleOnly}</Banner>}
-        <RegisterForm key={`r${round}`} escrowId={escrowId} onRegistered={setEscrowId} />
-        {escrowId && (
-          <DeployForm
-            key={`d${round}`}
-            escrowId={escrowId}
-            disabled={current !== null}
-            onIssued={(i) => {
-              setCurrent(i);
-              setIssued((list) => [i, ...list]);
-            }}
-          />
-        )}
-      </div>
-      <div className="flex flex-col gap-6">
-        {current ? (
-          <CodeCard
-            issued={current}
-            onNext={next}
-            onRenewed={(i) => {
-              setCurrent(i);
-              setIssued((list) => [i, ...list.filter((x) => x.code !== current.code)]);
-            }}
-          />
-        ) : (
-          <section
-            aria-labelledby="code-waiting"
-            className="flex flex-col gap-2 rounded-xl border-2 border-dashed border-line p-6"
-          >
-            <h2 id="code-waiting" className="font-serif text-xl font-semibold text-ink-3">
-              {t.code.title}
-            </h2>
-            <p className="text-sm text-ink-2">{t.code.waiting}</p>
-          </section>
-        )}
-        <section aria-labelledby="issued-title" className="flex flex-col gap-2">
-          <h2 id="issued-title" className="font-serif text-xl font-semibold">
-            {t.issued.title}
-          </h2>
-          {issued.length === 0 ? (
-            <p className="text-sm text-ink-2">{t.issued.none}</p>
+    <div className="flex flex-col gap-6">
+      <Steps current={step} />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex min-w-0 flex-col gap-4">
+          {current ? (
+            <CodeCard
+              issued={current}
+              onNext={next}
+              onRenewed={(i) => {
+                setCurrent(i);
+                setIssued((list) => [i, ...list.filter((x) => x.code !== current.code)]);
+              }}
+            />
           ) : (
-            <ul className="flex flex-col gap-1 text-sm" data-testid="issued-list">
-              {issued.map((i) => (
-                <li
-                  key={i.code}
-                  className="flex items-baseline justify-between gap-3 rounded-lg bg-surface px-3 py-2"
-                >
-                  <span className="min-w-0 truncate font-medium">{i.wardName}</span>
-                  <span className="shrink-0 text-ink-2 tabular-nums">
-                    {fill(t.issued.row, {
-                      date: new Date(`${i.electionDate}T12:00:00`).toLocaleDateString("en-GB", {
-                        day: "numeric",
-                        month: "short",
-                      }),
-                      time: formatTime(i.at),
-                    })}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <>
+              <RegisterForm key={`r${round}`} escrowId={escrowId} onRegistered={setEscrowId} />
+              {escrowId && (
+                <DeployForm
+                  key={`d${round}`}
+                  escrowId={escrowId}
+                  disabled={false}
+                  onIssued={(i) => {
+                    setCurrent(i);
+                    setIssued((list) => [i, ...list]);
+                  }}
+                />
+              )}
+            </>
           )}
-        </section>
+        </div>
+
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
+          <section
+            aria-labelledby="issued-title"
+            className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5"
+          >
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 id="issued-title" className="font-serif text-lg font-semibold">
+                {t.issued.title}
+              </h2>
+              <span className="text-sm text-ink-2 tabular-nums">{issued.length}</span>
+            </div>
+            {issued.length === 0 ? (
+              <p className="text-sm text-ink-2">{t.issued.none}</p>
+            ) : (
+              <ul className="-mx-2 flex flex-col text-sm" data-testid="issued-list">
+                {issued.map((i) => (
+                  <li key={i.code} className="flex flex-col rounded-lg px-2 py-2">
+                    <span className="truncate font-medium">{i.wardName}</span>
+                    <span className="text-ink-2 tabular-nums">
+                      {fill(t.issued.row, {
+                        date: new Date(`${i.electionDate}T12:00:00`).toLocaleDateString("en-GB", {
+                          day: "numeric",
+                          month: "short",
+                        }),
+                        time: formatTime(i.at),
+                      })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section aria-labelledby="privacy-title" className="flex flex-col gap-2 px-1">
+            <h2 id="privacy-title" className="flex items-center gap-2 text-sm font-semibold">
+              <LockKeyholeIcon aria-hidden className="size-4 text-ink-2" />
+              {t.privacy.title}
+            </h2>
+            <p className="text-sm text-pretty text-ink-2">{t.privacy.body}</p>
+            {process.env.NODE_ENV !== "production" && (
+              <p className="text-xs text-ink-3">{t.sampleOnly}</p>
+            )}
+          </section>
+        </aside>
       </div>
     </div>
+  );
+}
+
+/** Where the officer is in the three steps. A real sequence, so it keeps its numbers. */
+function Steps({ current }: { current: 1 | 2 | 3 }) {
+  const steps = [t.steps.register, t.steps.deploy, t.steps.code];
+  return (
+    <ol className="flex items-center gap-2 sm:gap-3" aria-label={t.steps.label}>
+      {steps.map((label, index) => {
+        const n = index + 1;
+        const state = n < current ? "done" : n === current ? "current" : "next";
+        return (
+          <li
+            key={label}
+            aria-current={state === "current" ? "step" : undefined}
+            className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3"
+          >
+            <span
+              className={cn(
+                "grid size-7 shrink-0 place-items-center rounded-full text-sm font-semibold tabular-nums transition-colors duration-200",
+                state === "done" && "bg-primary-100 text-primary-700",
+                state === "current" && "bg-primary text-white",
+                state === "next" && "border border-line bg-surface text-ink-3",
+              )}
+            >
+              {state === "done" ? <CheckIcon aria-hidden className="size-4" /> : n}
+            </span>
+            <span
+              className={cn(
+                "truncate text-sm",
+                state === "current" ? "font-semibold text-ink" : "text-ink-2",
+                state !== "current" && "max-sm:sr-only",
+              )}
+            >
+              {label}
+              {state === "done" && <span className="sr-only"> ({t.steps.done})</span>}
+            </span>
+            {n < steps.length && <span aria-hidden className="h-px min-w-4 flex-1 bg-line" />}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -184,6 +239,7 @@ function RegisterForm({
       <Input
         id={`${id}-${key}`}
         type={type}
+        inputMode={type === "tel" ? "tel" : undefined}
         autoComplete="off"
         disabled={done}
         value={fields[key]}
@@ -194,32 +250,47 @@ function RegisterForm({
     </Field>
   );
 
+  if (done) {
+    return (
+      <section
+        aria-label={t.register.title}
+        className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5 sm:flex-row sm:items-center sm:gap-5"
+        data-testid="registered"
+      >
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-50 text-primary-700">
+          <LockKeyholeIcon aria-hidden className="size-5" />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <p className="font-semibold">{t.register.sealedTitle}</p>
+          <p className="text-sm text-pretty text-ink-2">{t.register.sealed}</p>
+        </div>
+        <div className="sm:w-64 sm:shrink-0">
+          <HashText label={t.register.record} value={escrowId} />
+        </div>
+      </section>
+    );
+  }
+
   return (
     <form
       onSubmit={onSubmit}
       noValidate
-      className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5"
+      className="flex flex-col gap-5 rounded-xl border border-line bg-surface p-5 sm:p-6"
     >
-      <h2 className="font-serif text-xl font-semibold">{t.register.title}</h2>
+      <div className="flex flex-col gap-1">
+        <h2 className="font-serif text-xl font-semibold">{t.register.title}</h2>
+        <p className="text-sm text-pretty text-ink-2">{t.register.help}</p>
+      </div>
       {failure && <Banner tone="error">{failure}</Banner>}
-      {done ? (
-        <div className="flex flex-col gap-2" data-testid="registered">
-          <Banner tone="info">{t.register.sealed}</Banner>
-          <HashText label={t.register.record} value={escrowId} />
-        </div>
-      ) : (
-        <>
-          <FieldGroup>
-            {field("fullName", t.register.fullName)}
-            {field("phone", t.register.phone, "tel")}
-            {field("organisation", t.register.organisation)}
-          </FieldGroup>
-          <Button type="submit" disabled={pending} className="self-start">
-            {pending && <Spinner />}
-            {pending ? t.register.submitting : t.register.submit}
-          </Button>
-        </>
-      )}
+      <FieldGroup className="grid gap-4 sm:grid-cols-2">
+        <div className="sm:col-span-2">{field("fullName", t.register.fullName)}</div>
+        {field("phone", t.register.phone, "tel")}
+        {field("organisation", t.register.organisation)}
+      </FieldGroup>
+      <Button type="submit" disabled={pending} size="lg" className="self-start">
+        {pending && <Spinner />}
+        {pending ? t.register.submitting : t.register.submit}
+      </Button>
     </form>
   );
 }
@@ -336,14 +407,17 @@ function DeployForm({
     <form
       onSubmit={onSubmit}
       noValidate
-      className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5"
+      className="flex flex-col gap-5 rounded-xl border border-line bg-surface p-5 sm:p-6"
     >
-      <h2 className="font-serif text-xl font-semibold">{t.deploy.title}</h2>
+      <div className="flex flex-col gap-1">
+        <h2 className="font-serif text-xl font-semibold">{t.deploy.title}</h2>
+        <p className="text-sm text-pretty text-ink-2">{t.deploy.help}</p>
+      </div>
       {failure && <Banner tone="error">{failure}</Banner>}
       {(states.failed || lgas.failed || wards.failed) && (
         <Banner tone="error">{t.deploy.geoFailed}</Banner>
       )}
-      <FieldGroup>
+      <FieldGroup className="grid gap-4 sm:grid-cols-2">
         {select(
           "state",
           t.deploy.state,
@@ -378,9 +452,9 @@ function DeployForm({
             onChange={setDate}
           />
         </Field>
-        {invalid && <FieldError>{t.deploy.required}</FieldError>}
+        {invalid && <FieldError className="sm:col-span-2">{t.deploy.required}</FieldError>}
       </FieldGroup>
-      <Button type="submit" disabled={pending || disabled} className="self-start">
+      <Button type="submit" disabled={pending || disabled} size="lg" className="self-start">
         {pending && <Spinner />}
         {pending ? t.deploy.submitting : t.deploy.submit}
       </Button>
@@ -434,7 +508,7 @@ function CodeCard({
   return (
     <section
       aria-labelledby="code-title"
-      className="flex flex-col items-center gap-4 rounded-xl border-2 border-primary bg-surface p-6 shadow-md"
+      className="flex flex-col items-center gap-5 rounded-xl border border-line bg-surface p-5 sm:p-8"
       data-testid="code-card"
     >
       <div className="flex flex-col gap-1 self-stretch">

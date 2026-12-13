@@ -124,10 +124,12 @@ function Result({ report }: { report: PackReport }) {
       <div className="flex flex-col gap-1">
         <HashText label={t.zipHash} value={report.zipSha256} keep={0} />
         <p className="text-xs text-ink-2">{t.zipHashNote}</p>
-        <p className="text-sm text-ink-2">
-          {report.packId && fill(t.pack, { id: report.packId })}
-          {report.incidentId && ` · ${fill(t.incident, { id: report.incidentId })}`}
-        </p>
+        {report.packId && (
+          <p className="text-sm text-ink-2">{fill(t.pack, { id: report.packId })}</p>
+        )}
+        {report.incidentId && (
+          <p className="text-sm text-ink-2">{fill(t.incident, { id: report.incidentId })}</p>
+        )}
       </div>
 
       <div>

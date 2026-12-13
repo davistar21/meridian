@@ -77,7 +77,7 @@ export function BriefPanel({ incidentId, type }: { incidentId: string; type: Inc
           </p>
 
           <div>
-            <h3 className="text-xs font-semibold tracking-wide text-ink-2 uppercase">{t.points}</h3>
+            <h3 className="text-sm font-semibold text-ink">{t.points}</h3>
             <ul className="mt-1 flex list-disc flex-col gap-1 pl-5">
               {brief.points.map((p, k) => (
                 <li key={k}>
@@ -89,9 +89,7 @@ export function BriefPanel({ incidentId, type }: { incidentId: string; type: Inc
 
           {brief.openQuestions.length > 0 && (
             <div>
-              <h3 className="text-xs font-semibold tracking-wide text-ink-2 uppercase">
-                {t.questions}
-              </h3>
+              <h3 className="text-sm font-semibold text-ink">{t.questions}</h3>
               <ul className="mt-1 flex list-disc flex-col gap-1 pl-5">
                 {brief.openQuestions.map((q, k) => (
                   <li key={k}>{q}</li>

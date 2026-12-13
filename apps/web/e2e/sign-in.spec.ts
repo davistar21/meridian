@@ -38,7 +38,9 @@ test("signs in when the sixth digit is typed, then signs out", async ({ page }) 
 
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByTestId("staff-name")).toHaveText("Demo Admin");
-  await expect(page.getByText("Admin", { exact: true }).last()).toBeVisible();
+  await expect(
+    page.getByText("Admin", { exact: true }).filter({ visible: true }).first(),
+  ).toBeVisible();
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);

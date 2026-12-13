@@ -45,7 +45,11 @@ function fieldValue(key: string, v: string | boolean) {
 function summary(e: AccessLogEntry) {
   const [key, v] = Object.entries(e.subject)[0] ?? [];
   if (!key || v === undefined) return "";
-  const value = typeof v === "string" && /Id$/.test(key) ? `${v.slice(0, 8)}…` : fieldValue(key, v);
+  // Start and end of an ID: IDs made in sequence often share their first characters.
+  const value =
+    typeof v === "string" && /Id$/.test(key) && v.length > 12
+      ? `${v.slice(0, 4)}…${v.slice(-4)}`
+      : fieldValue(key, v);
   return `${t.fields[key] ?? key} ${value}`;
 }
 

@@ -14,7 +14,7 @@ test("legal builds an evidence pack and signs the certificate", async ({ page })
   await page.getByRole("button", { name: "Build evidence pack" }).click();
   await expect(page.getByText(/Building the pack/)).toBeVisible();
   await expect(page.getByLabel("Your full name")).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText("Pack · SHA-256")).toBeVisible();
+  await expect(page.getByText("Pack fingerprint (SHA-256)")).toBeVisible();
 
   await page.getByRole("button", { name: "Sign certificate" }).click();
   await expect(page.getByText("Tick the box to attest.")).toBeVisible();

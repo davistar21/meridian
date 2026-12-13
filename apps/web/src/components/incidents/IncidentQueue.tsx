@@ -167,7 +167,7 @@ export function IncidentQueue() {
             <SelectTrigger id={ids.review} className="w-40 sm:w-48">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent position="popper">
               <SelectItem value="needs_review">{t.needsReview}</SelectItem>
               <SelectItem value="all">{t.all}</SelectItem>
               <SelectItem value="duress">{t.duress}</SelectItem>
@@ -187,7 +187,7 @@ export function IncidentQueue() {
             <SelectTrigger id={ids.type} className="w-44 sm:w-56">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent position="popper">
               <SelectItem value="all">{t.allTypes}</SelectItem>
               <SelectSeparator />
               {IncidentType.options.map((o) => (

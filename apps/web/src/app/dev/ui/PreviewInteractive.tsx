@@ -50,7 +50,7 @@ export function PreviewInteractive() {
               <SelectTrigger id="ward" className="w-full">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent position="popper">
                 <SelectItem value="w3">Demo Ward 3</SelectItem>
                 <SelectItem value="w4">Demo Ward 4</SelectItem>
                 <SelectItem value="w5">Demo Ward 5</SelectItem>

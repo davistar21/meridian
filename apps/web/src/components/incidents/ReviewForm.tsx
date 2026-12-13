@@ -180,7 +180,7 @@ export function ReviewForm({
                 >
                   <SelectValue placeholder={t.pickType} />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent position="popper">
                   {IncidentType.options
                     .filter((o) => o !== incident.type)
                     .map((o) => (

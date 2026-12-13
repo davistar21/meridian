@@ -93,7 +93,7 @@ export function AccessLog() {
           <SelectTrigger id={id} className="w-64">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent position="popper">
             <SelectItem value="all">{t.all}</SelectItem>
             <SelectSeparator />
             {CustodyAction.options.map((a) => (

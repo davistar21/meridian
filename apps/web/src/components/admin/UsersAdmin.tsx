@@ -148,7 +148,7 @@ function UserRow({
             <SelectTrigger className="w-48" aria-label={`${t.role}: ${u.displayName}`}>
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent position="popper">
               {Role.options.map((r) => (
                 <SelectItem key={r} value={r}>
                   {m.roles[r]}
@@ -288,7 +288,7 @@ function CreateForm({ onCreated }: { onCreated: (c: Created) => void }) {
             >
               <SelectValue placeholder={t.pickRole} />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent position="popper">
               {Role.options.map((r) => (
                 <SelectItem key={r} value={r}>
                   {m.roles[r]}

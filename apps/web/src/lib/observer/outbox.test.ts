@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EvidenceBuilder, signCapture } from "./evidence";
 import { resetIdbForTests } from "./idb";
 import { enqueue, flushOutbox, listOutbox } from "./outbox";
+import { api } from "@/lib/api/endpoints";
 import { createVault, deviceKey } from "./vault";
 
 const credential = {
@@ -23,7 +24,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function queueOne() {
+async function queueOne(wardId?: string) {
   const { key } = await createVault("1234", "9999", 1_000);
   const b = new EvidenceBuilder();
   await b.addChunk(new Uint8Array([1, 2, 3]), []);
@@ -42,7 +43,7 @@ async function queueOne() {
   });
   await enqueue(
     key,
-    { signedManifest, note: null, duress: false },
+    { signedManifest, note: null, duress: false, ...(wardId ? { wardId } : {}) },
     evidence.media,
     evidence.sensorLog,
   );
@@ -60,7 +61,7 @@ describe("outbox", () => {
   it("sends, then wipes the evidence and keeps a receipt", async () => {
     vi.stubEnv("NEXT_PUBLIC_API_MOCKS", "noah");
     const key = await queueOne();
-    await flushOutbox(key, credential);
+    await flushOutbox(key, [credential]);
     const [item] = await listOutbox();
     expect(item?.status).toBe("sent");
     expect(item?.media).toBeUndefined();
@@ -71,10 +72,24 @@ describe("outbox", () => {
     vi.stubEnv("NEXT_PUBLIC_API_MOCKS", "none");
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
     const key = await queueOne();
-    await flushOutbox(key, credential);
+    await flushOutbox(key, [credential]);
     const [item] = await listOutbox();
     expect(item?.status).toBe("waiting");
     expect(item?.problem).toBe("offline");
     expect(item?.attempts).toBe(1);
+  });
+
+  it("sends each report with the credential for its place's ward", async () => {
+    vi.stubEnv("NEXT_PUBLIC_API_MOCKS", "noah");
+    const submit = vi.spyOn(api.reports, "submit");
+    const otherWard = {
+      ...credential,
+      issuerKeyId: "ik-2",
+      wardId: "00000000-0000-4000-8000-0000000000a4",
+    };
+    const key = await queueOne(otherWard.wardId);
+    await flushOutbox(key, [credential, otherWard]);
+    expect(submit.mock.calls[0]?.[0].credential).toEqual(otherWard);
+    submit.mockRestore();
   });
 });

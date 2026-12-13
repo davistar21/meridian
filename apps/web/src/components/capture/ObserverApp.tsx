@@ -4,7 +4,7 @@ import type { PseudonymCredential } from "@meridian/core";
 import { useEffect, useState } from "react";
 import { Banner } from "@/components/meridian";
 import { Spinner } from "@/components/ui/spinner";
-import { hasVault, loadCredential, saveCredential, type Unlocked } from "@/lib/observer/vault";
+import { hasVault, loadCredentials, saveCredentials, type Unlocked } from "@/lib/observer/vault";
 import { getMessages } from "@/messages";
 import { Calculator } from "./Calculator";
 import { DescribeScreen } from "./DescribeScreen";
@@ -23,10 +23,13 @@ type Screen =
   | { kind: "pins" }
   | { kind: "locked" }
   | { kind: "enrol"; session: Unlocked }
-  | { kind: "home"; session: Unlocked; credential: PseudonymCredential; notice: string | null }
-  | { kind: "record"; session: Unlocked; credential: PseudonymCredential; mode: "video" | "photo" }
-  | { kind: "describe"; session: Unlocked; credential: PseudonymCredential; capture: Capture }
-  | { kind: "decoy"; session: Unlocked; credential: PseudonymCredential | null };
+  | { kind: "home"; session: Unlocked; credentials: Credentials; notice: string | null }
+  | { kind: "record"; session: Unlocked; credentials: Credentials; mode: "video" | "photo" }
+  | { kind: "describe"; session: Unlocked; credentials: Credentials; capture: Capture }
+  | { kind: "decoy"; session: Unlocked; credentials: Credentials | null };
+
+/** One per ward the observer covers. */
+type Credentials = PseudonymCredential[];
 
 const supported = () =>
   typeof indexedDB !== "undefined" &&
@@ -65,10 +68,12 @@ export function ObserverApp() {
   }, []);
 
   async function opened(session: Unlocked) {
-    const credential = await loadCredential(session.key);
-    if (session.duress) return setScreen({ kind: "decoy", session, credential });
+    const credentials = await loadCredentials(session.key);
+    if (session.duress) return setScreen({ kind: "decoy", session, credentials });
     setScreen(
-      credential ? { kind: "home", session, credential, notice: null } : { kind: "enrol", session },
+      credentials?.length
+        ? { kind: "home", session, credentials, notice: null }
+        : { kind: "enrol", session },
     );
   }
 
@@ -90,9 +95,9 @@ export function ObserverApp() {
     case "enrol":
       return (
         <EnrolScreen
-          onEnrolled={async (credential) => {
-            await saveCredential(screen.session.key, credential);
-            setScreen({ kind: "home", session: screen.session, credential, notice: null });
+          onEnrolled={async (credentials) => {
+            await saveCredentials(screen.session.key, credentials);
+            setScreen({ kind: "home", session: screen.session, credentials, notice: null });
           }}
         />
       );
@@ -100,7 +105,7 @@ export function ObserverApp() {
       return (
         <HomeScreen
           vaultKey={screen.session.key}
-          credential={screen.credential}
+          credentials={screen.credentials}
           notice={screen.notice}
           onRecord={(mode) => setScreen({ ...screen, kind: "record", mode })}
           onLock={() => setScreen({ kind: "locked" })}
@@ -118,7 +123,7 @@ export function ObserverApp() {
       return (
         <DescribeScreen
           capture={screen.capture}
-          credential={screen.credential}
+          wardIds={screen.credentials.map((c) => c.wardId)}
           vaultKey={screen.session.key}
           duress={screen.session.duress}
           onDiscard={() => setScreen({ ...screen, kind: "home", notice: null })}
@@ -128,8 +133,8 @@ export function ObserverApp() {
     case "decoy":
       return (
         <>
-          {screen.credential && (
-            <BackgroundSender vaultKey={screen.session.key} credential={screen.credential} />
+          {screen.credentials && (
+            <BackgroundSender vaultKey={screen.session.key} credentials={screen.credentials} />
           )}
           <Calculator />
         </>
@@ -138,7 +143,7 @@ export function ObserverApp() {
 }
 
 /** Keeps the outbox sending behind the decoy calculator; renders nothing. */
-function BackgroundSender(props: { vaultKey: CryptoKey; credential: PseudonymCredential }) {
-  useOutbox(props.vaultKey, props.credential);
+function BackgroundSender(props: { vaultKey: CryptoKey; credentials: Credentials }) {
+  useOutbox(props.vaultKey, props.credentials);
   return null;
 }

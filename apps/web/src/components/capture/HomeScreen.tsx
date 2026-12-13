@@ -16,7 +16,7 @@ import {
   type OutboxItem,
   type OutboxLabel,
 } from "@/lib/observer/outbox";
-import { loadWardPlaces } from "@/lib/observer/places";
+import { loadPlaces } from "@/lib/observer/places";
 import { getMessages } from "@/messages";
 import { LanguagePicker } from "./LanguagePicker";
 import { requestMotionPermission } from "./sensors";
@@ -45,19 +45,20 @@ function electionDay(date: string) {
 }
 
 /** Decrypts each item's label and the ward's place names, for the outbox rows. */
-function useLabels(vaultKey: CryptoKey, wardId: string, items: OutboxItem[] | null) {
+function useLabels(vaultKey: CryptoKey, wardIds: readonly string[], items: OutboxItem[] | null) {
+  const wardKey = wardIds.join(",");
   const [labels, setLabels] = useState<Record<string, OutboxLabel>>({});
   const [places, setPlaces] = useState<Record<string, Place>>({});
 
   useEffect(() => {
     let current = true;
-    void loadWardPlaces(vaultKey, wardId)
+    void loadPlaces(vaultKey, wardKey.split(","))
       .then((list) => current && setPlaces(Object.fromEntries(list.map((p) => [p.id, p]))))
       .catch(() => undefined);
     return () => {
       current = false;
     };
-  }, [vaultKey, wardId]);
+  }, [vaultKey, wardKey]);
 
   useEffect(() => {
     let current = true;
@@ -96,7 +97,8 @@ export function useOnline() {
  * Keeps the outbox moving: sends now, when the connection comes back, and
  * every 30 seconds while the app is open. Used by the decoy calculator too.
  */
-export function useOutbox(vaultKey: CryptoKey, credential: PseudonymCredential) {
+export function useOutbox(vaultKey: CryptoKey, credentials: PseudonymCredential[]) {
+  const wardKey = credentials.map((c) => c.wardId).join(",");
   const [items, setItems] = useState<OutboxItem[] | null>(null);
   const [sending, setSending] = useState(false);
   const online = useOnline();
@@ -104,12 +106,12 @@ export function useOutbox(vaultKey: CryptoKey, credential: PseudonymCredential) 
   const send = useCallback(async () => {
     setSending(true);
     try {
-      await flushOutbox(vaultKey, credential);
+      await flushOutbox(vaultKey, credentials);
     } finally {
       setItems(await listOutbox());
       setSending(false);
     }
-  }, [vaultKey, credential]);
+  }, [vaultKey, credentials]);
 
   useEffect(() => {
     let current = true;
@@ -127,30 +129,34 @@ export function useOutbox(vaultKey: CryptoKey, credential: PseudonymCredential) 
   useEffect(() => {
     if (!online) return;
     const back = setTimeout(() => void send(), 0);
-    // Keep the ward's places on the phone so a report can name one offline.
-    void loadWardPlaces(vaultKey, credential.wardId).catch(() => undefined);
+    // Keep the wards' places on the phone so a report can name one offline.
+    void loadPlaces(vaultKey, wardKey.split(",")).catch(() => undefined);
     return () => clearTimeout(back);
-  }, [online, send, vaultKey, credential.wardId]);
+  }, [online, send, vaultKey, wardKey]);
 
   return { items, sending, online, send, refresh: async () => setItems(await listOutbox()) };
 }
 
 export function HomeScreen({
   vaultKey,
-  credential,
+  credentials,
   notice,
   onRecord,
   onLock,
 }: {
   vaultKey: CryptoKey;
-  credential: PseudonymCredential;
+  credentials: PseudonymCredential[];
   notice: string | null;
   onRecord: (mode: "video" | "photo") => void;
   onLock: () => void;
 }) {
-  const { items, sending, online, send, refresh } = useOutbox(vaultKey, credential);
+  const { items, sending, online, send, refresh } = useOutbox(vaultKey, credentials);
   const waiting = items?.filter((i) => i.status === "waiting" || i.status === "sending") ?? [];
-  const { labels, places } = useLabels(vaultKey, credential.wardId, items);
+  const { labels, places } = useLabels(
+    vaultKey,
+    credentials.map((c) => c.wardId),
+    items,
+  );
 
   async function start(mode: "video" | "photo") {
     await requestMotionPermission(); // must run inside the tap on iOS
@@ -163,7 +169,7 @@ export function HomeScreen({
         <div>
           <h1 className="text-2xl font-bold tracking-tight">{m.capture.appName}</h1>
           <p className="text-sm text-ink-2">
-            {t.day} · {electionDay(credential.electionDate)}
+            {t.day} · {electionDay(credentials[0]?.electionDate ?? "")}
           </p>
         </div>
         <Button variant="ghost" size="sm" onClick={onLock}>

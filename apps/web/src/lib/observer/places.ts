@@ -21,3 +21,8 @@ export async function loadWardPlaces(key: CryptoKey, wardId: string): Promise<Pl
     throw err;
   }
 }
+
+/** Places in every ward this observer covers (one credential per ward). */
+export async function loadPlaces(key: CryptoKey, wardIds: readonly string[]): Promise<Place[]> {
+  return (await Promise.all(wardIds.map((w) => loadWardPlaces(key, w)))).flat();
+}

@@ -278,8 +278,8 @@ export const en = {
   },
   site: {
     nav: { verify: "Verify a pack", about: "About", privacy: "Privacy", staff: "Staff sign in" },
-    footer:
-      "Meridian is an election-observation tool for civil society organisations. Synthetic data only until a real deployment.",
+    footer: "Meridian is an election-observation tool for civil society organisations.",
+    footerSample: "Development build: every person, place and report here is made up.",
   },
   verify: {
     title: "Verify an evidence pack",
@@ -353,7 +353,7 @@ export const en = {
       },
       {
         h: "Data protection",
-        p: "Under the Nigeria Data Protection Act 2023, the civil society organisation running Meridian is the data controller. A real deployment needs a lawful basis, a data protection impact assessment and a retention schedule. This demo uses synthetic people only.",
+        p: "Under the Nigeria Data Protection Act 2023, the civil society organisation running Meridian is the data controller. A real deployment needs a lawful basis, a data protection impact assessment and a retention schedule.",
       },
     ],
   },
@@ -582,7 +582,7 @@ export const en = {
     subtitle:
       "Register an observer, then deploy them to one ward for one election day. Their identity is sealed in this browser; Meridian can't read it.",
     notOfficer: "Only accreditation officers can register and deploy observers.",
-    sampleOnly: "Sample data only. Don't enter real people's details until the pilot starts.",
+    sampleOnly: "Development build. Don't enter real people's details here.",
     register: {
       title: "1. Register",
       fullName: "Full name",

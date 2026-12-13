@@ -25,6 +25,8 @@ describe("sha256", () => {
 
   it("hashes only the viewed bytes of a pooled Node Buffer", async () => {
     // Small Buffers share one pool; Buffer#slice is a view, not a copy.
+    // core is typed for the browser too, so reach Node's Buffer without its types.
+    const { Buffer } = globalThis as unknown as { Buffer: { from(s: string): Uint8Array } };
     const pooled = Buffer.from("abc");
     expect(pooled.buffer.byteLength).toBeGreaterThan(pooled.byteLength);
     expect(await sha256Hex(pooled)).toBe(await sha256Hex(utf8("abc")));

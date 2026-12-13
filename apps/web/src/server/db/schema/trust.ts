@@ -12,6 +12,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { wards } from "./geo";
+import { users } from "./users";
 
 export const custodianEnum = pgEnum("custodian", Custodian.options as [string, ...string[]]);
 
@@ -93,4 +94,56 @@ export const enrolmentCodes = pgTable(
     uniqueIndex("enrolment_codes_code_hash_unique").on(t.codeHash),
     uniqueIndex("enrolment_codes_escrow_ward_date_unique").on(t.escrowId, t.wardId, t.electionDate),
   ],
+);
+
+/**
+ * Group enrolment sessions (ADR-004). The secret drives the code on the
+ * officer's screen, which changes every minute. No names here.
+ */
+export const enrolmentSessions = pgTable(
+  "enrolment_sessions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Short handle observers type with the code if the camera fails. */
+    handle: text("handle").notNull(),
+    secret: text("secret").notNull(),
+    wardId: uuid("ward_id")
+      .notNull()
+      .references(() => wards.id),
+    electionDate: date("election_date", { mode: "string" }).notNull(),
+    cap: integer("cap").notNull(),
+    opensAt: timestamp("opens_at", { withTimezone: true }).notNull(),
+    closesAt: timestamp("closes_at", { withTimezone: true }).notNull(),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("enrolment_sessions_handle_unique").on(t.handle)],
+);
+
+/**
+ * One observer asking to join a session: their sealed identity (an escrow
+ * record), the match number shown on their phone, and a hash of the token
+ * that lets only that phone collect the code once approved.
+ */
+export const enrolmentRequests = pgTable(
+  "enrolment_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    sessionId: uuid("session_id")
+      .notNull()
+      .references(() => enrolmentSessions.id),
+    escrowId: uuid("escrow_id")
+      .notNull()
+      .references(() => escrowRecords.id),
+    matchCode: text("match_code").notNull(),
+    tokenHash: text("token_hash").notNull(),
+    status: text("status").$type<"pending" | "approved" | "rejected" | "delivered">().notNull(),
+    decidedBy: uuid("decided_by").references(() => users.id),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("enrolment_requests_session_match_unique").on(t.sessionId, t.matchCode)],
 );

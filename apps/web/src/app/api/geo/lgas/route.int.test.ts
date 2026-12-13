@@ -6,7 +6,7 @@ import { states } from "@/server/db/schema";
 import { GET } from "./route";
 
 async function stateId() {
-  const [state] = await testDb().select().from(states).where(eq(states.code, "DS-ALPHA"));
+  const [state] = await testDb().select().from(states).where(eq(states.code, "38"));
   return state!.id;
 }
 

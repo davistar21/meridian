@@ -6,7 +6,7 @@ import { states } from "@/server/db/schema";
 import { GET } from "./route";
 
 async function stateId() {
-  const [state] = await testDb().select().from(states).where(eq(states.code, "DS-ALPHA"));
+  const [state] = await testDb().select().from(states).where(eq(states.code, "38"));
   return state!.id;
 }
 
@@ -32,7 +32,7 @@ describe("GET /api/public/summary", () => {
     );
     const body = PublicSummaryResponse.parse(await res.json());
     expect(body.items).toHaveLength(3);
-    expect(body.items.every((i) => i.stateName === "Demo State Alpha")).toBe(true);
+    expect(body.items.every((i) => i.stateName === "Ilemoye")).toBe(true);
   });
 
   it("returns 400 for a malformed stateId", async () => {

@@ -6,7 +6,7 @@ import { wards } from "@/server/db/schema";
 import { GET } from "./route";
 
 async function wardId() {
-  const [ward] = await testDb().select().from(wards).where(eq(wards.code, "DS-ALPHA-L1-W01"));
+  const [ward] = await testDb().select().from(wards).where(eq(wards.code, "38-01-01"));
   return ward!.id;
 }
 

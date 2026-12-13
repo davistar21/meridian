@@ -199,13 +199,13 @@ makes it fail and name the altered piece.
 and a shared authenticator secret. These are synthetic and must never be used
 outside development.
 
-| Email                     | Role                    |
-| ------------------------- | ----------------------- |
-| `admin@demo.meridian`     | `admin`                 |
-| `officer@demo.meridian`   | `accreditation_officer` |
-| `analyst@demo.meridian`   | `vetted_analyst`        |
-| `volunteer@demo.meridian` | `volunteer`             |
-| `legal@demo.meridian`     | `legal`                 |
+| Email                            | Role                    |
+| -------------------------------- | ----------------------- |
+| `folasade.adeyemi@meridian.test` | `admin`                 |
+| `chinedu.okafor@meridian.test`   | `accreditation_officer` |
+| `aisha.bello@meridian.test`      | `vetted_analyst`        |
+| `ifeoma.nwosu@meridian.test`     | `volunteer`             |
+| `kehinde.olawale@meridian.test`  | `legal`                 |
 
 - Password: `demo-password`
 - TOTP secret: `JBSWY3DPEHPK3PXP`

@@ -10,8 +10,8 @@ describe("GET /api/auth/me", () => {
     expect(res.headers.get("x-meridian-mock")).toBeNull();
     const body = MeResponse.parse(await res.json());
     expect(body.user.role).toBe("volunteer");
-    expect(body.user.displayName).toBe("Demo Volunteer");
-    expect(body.user.email).toBe("volunteer@demo.meridian");
+    expect(body.user.displayName).toBe("Ifeoma Nwosu");
+    expect(body.user.email).toBe("ifeoma.nwosu@meridian.test");
   });
 
   it("rejects signed-out requests", async () => {

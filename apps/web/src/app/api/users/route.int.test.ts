@@ -96,7 +96,7 @@ describe("POST /api/users", () => {
   it("creates a real account whose credentials can sign in", async () => {
     const email = uniqueEmail("new.analyst");
     const created = await POST(
-      create({ displayName: "Demo New Analyst", email, role: "vetted_analyst" }),
+      create({ displayName: "Zainab Yusuf", email, role: "vetted_analyst" }),
       noParams,
     );
     expect(created.status).toBe(201);

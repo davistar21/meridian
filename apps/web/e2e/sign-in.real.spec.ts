@@ -8,7 +8,7 @@ import { totpCode } from "../src/server/auth/totp";
  * Credentials are the synthetic demo seed from docs/setup.md.
  */
 const DEMO = {
-  email: "analyst@demo.meridian",
+  email: "aisha.bello@meridian.test",
   password: "demo-password",
   totpSecret: "JBSWY3DPEHPK3PXP",
 };

@@ -10,7 +10,7 @@ const UNKNOWN_ID = "11111111-1111-4111-8111-111111111111";
 describe("listWards", () => {
   it("returns the LGA's wards in code order with lat/lng centroids", async () => {
     const db = testDb();
-    const [lga] = await db.select().from(lgas).where(eq(lgas.code, "DS-ALPHA-L1"));
+    const [lga] = await db.select().from(lgas).where(eq(lgas.code, "38-01"));
     const result = await listWards(db, lga!.id);
     expect(result).toHaveLength(5);
     expect(result.map((w) => w.code)).toEqual([...result.map((w) => w.code)].sort());
@@ -27,14 +27,14 @@ describe("listStates", () => {
   it("returns the seeded states in code order", async () => {
     const result = await listStates(testDb());
     expect(result).toHaveLength(2);
-    expect(result.map((s) => s.code)).toEqual(["DS-ALPHA", "DS-BETA"]);
+    expect(result.map((s) => s.code)).toEqual(["38", "39"]);
   });
 });
 
 describe("listLgas", () => {
   it("returns the state's LGAs in code order", async () => {
     const db = testDb();
-    const [state] = await db.select().from(states).where(eq(states.code, "DS-ALPHA"));
+    const [state] = await db.select().from(states).where(eq(states.code, "38"));
     const result = await listLgas(db, state!.id);
     expect(result).toHaveLength(3);
     expect(result.every((l) => l.stateId === state!.id)).toBe(true);
@@ -48,7 +48,7 @@ describe("listLgas", () => {
 describe("listPollingUnits", () => {
   it("returns the ward's polling units with lat/lng locations", async () => {
     const db = testDb();
-    const [ward] = await db.select().from(wards).where(eq(wards.code, "DS-ALPHA-L1-W01"));
+    const [ward] = await db.select().from(wards).where(eq(wards.code, "38-01-01"));
     const result = await listPollingUnits(db, ward!.id);
     expect(result).toHaveLength(10);
     expect(result[0]!.location.lat).toBeCloseTo(ward!.centroid.y, 0);

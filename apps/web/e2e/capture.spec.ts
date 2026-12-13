@@ -47,7 +47,10 @@ test("an observer joins a group session and is enrolled once approved", async ({
   await page.getByLabel("Or type what's under the code").fill("MKS3Q7RD 7KD-Q2M");
   await page.getByRole("button", { name: "Join", exact: true }).click();
 
-  await expect(page.getByRole("heading", { name: "Your details" })).toBeVisible();
+  // On mocks, joining makes three throwaway 3072-bit custodian keys in the browser: slow.
+  await expect(page.getByRole("heading", { name: "Your details" })).toBeVisible({
+    timeout: 30_000,
+  });
   await page.getByRole("button", { name: "Send to the officer" }).click();
   await expect(page.getByText("Fill this in.").first()).toBeVisible();
   await page.getByLabel("Full name").fill("Sample Observer");

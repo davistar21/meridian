@@ -148,6 +148,21 @@ async function loadReviews(db: Db, ids: readonly string[]): Promise<Map<string, 
   return map;
 }
 
+/**
+ * Legal officers see only what reviewers sent them: incidents that any review
+ * has sent to legal. Once sent, it stays theirs, even after they act on it.
+ * Anything else reads as not found, so the role can't learn it exists.
+ */
+function legalMaySee(role: Role, reviewRows: readonly ReviewRow[] = []): boolean {
+  return role !== "legal" || reviewRows.some((r) => decisionFor(r).outcome === "legal");
+}
+
+/** Throws not found when a legal officer asks for an incident not sent to them. */
+export async function assertIncidentVisible(db: Db, id: string, session: Session): Promise<void> {
+  if (session.role !== "legal") return;
+  if (!legalMaySee(session.role, (await loadReviews(db, [id])).get(id))) throw notFound("Incident");
+}
+
 interface ReportIdentityRow extends IncidentReportIdentity {
   incidentId: string;
   capturedAt: Date;
@@ -289,9 +304,10 @@ export async function listIncidents(
   const all = rows
     .flatMap((row) => {
       const reports = byIncident.get(row.id) ?? [];
-      return reports.length === 0
+      const reviewRows = reviewsByIncident.get(row.id);
+      return reports.length === 0 || !legalMaySee(session.role, reviewRows)
         ? []
-        : [summaryFor(row, reports, session.role, reviewsByIncident.get(row.id))];
+        : [summaryFor(row, reports, session.role, reviewRows)];
     })
     .filter((i) => {
       if (!query.review) return true;
@@ -372,6 +388,7 @@ export async function getIncident(db: Db, id: string, session: Session): Promise
   if (reportRows.length === 0) throw notFound("Incident");
 
   const reviewRows = (await loadReviews(db, [id])).get(id) ?? [];
+  if (!legalMaySee(session.role, reviewRows)) throw notFound("Incident");
 
   const summary = summaryFor(row, reportRows, session.role, reviewRows);
 
@@ -445,6 +462,7 @@ export async function reviewIncident(
   session: Session,
 ): Promise<ReviewIncidentResponse> {
   if (!["vetted_analyst", "legal"].includes(session.role)) throw forbidden();
+  await assertIncidentVisible(db, id, session);
 
   const review = await db.transaction(async (tx) => {
     const [current] = await tx
@@ -518,6 +536,7 @@ export async function submitReview(
   session: Session,
 ): Promise<SubmitReviewResponse> {
   if (!["vetted_analyst", "legal"].includes(session.role)) throw forbidden();
+  await assertIncidentVisible(db, id, session);
 
   const saved = await db.transaction(async (tx) => {
     const [current] = await tx

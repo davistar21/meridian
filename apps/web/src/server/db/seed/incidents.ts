@@ -5,6 +5,7 @@ import type {
   IncidentType,
   LivenessResult,
   ReviewAction,
+  ReviewOutcome,
   Verdict,
 } from "@meridian/core";
 import { asc, eq } from "drizzle-orm";
@@ -23,6 +24,8 @@ import { nigeriaDay } from "../../incidents/day";
 interface FixtureReview {
   actor: "vetted_analyst" | "legal";
   action: ReviewAction;
+  /** Where the reviewer sent it; "legal" makes it visible to legal officers. */
+  outcome?: ReviewOutcome;
   at: string;
   comment: string;
 }
@@ -52,8 +55,9 @@ const FIXTURES: readonly Fixture[] = [
     review: {
       actor: "vetted_analyst",
       action: "confirm",
+      outcome: "legal",
       at: "2026-11-29T11:05:00Z",
-      comment: "Three independent pseudonyms, same polling unit.",
+      comment: "Three independent pseudonyms, same polling unit. Sending to legal for a pack.",
     },
   },
   {
@@ -75,10 +79,11 @@ const FIXTURES: readonly Fixture[] = [
     duressIndex: 0,
     startedAt: "2026-11-28T16:05:00Z",
     review: {
-      actor: "legal",
+      actor: "vetted_analyst",
       action: "escalate",
+      outcome: "legal",
       at: "2026-11-28T16:20:00Z",
-      comment: "Duress flag raised; notify the state coordinator.",
+      comment: "Duress flag raised; legal to advise before the state coordinator is told.",
     },
   },
   {
@@ -351,6 +356,9 @@ export async function seedIncidentFixtures(db: Db): Promise<void> {
           action: fixture.review.action,
           type: fixture.type,
           comment: fixture.review.comment,
+          ...(fixture.review.outcome
+            ? { outcome: fixture.review.outcome, credible: fixture.review.action !== "dismiss" }
+            : {}),
           createdAt: new Date(fixture.review.at),
         })
         .onConflictDoNothing();

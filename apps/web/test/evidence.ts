@@ -1,6 +1,6 @@
 import { eq, inArray } from "drizzle-orm";
 import { recordAccess } from "../src/server/custody/service";
-import { incidentReports, incidents, reports } from "../src/server/db/schema";
+import { incidentReports, incidents, reports, reviews } from "../src/server/db/schema";
 import { DEMO_USERS } from "../src/server/db/seed/synthetic";
 import { requestPack } from "../src/server/evidence/service";
 import { getBlobStore } from "../src/server/storage/blob";
@@ -8,6 +8,7 @@ import { testDb } from "./helpers";
 import { prepareReport, sendReport, twoPlaces } from "./ingest";
 
 export const legalId = DEMO_USERS.find((u) => u.role === "legal")!.id;
+const analystId = DEMO_USERS.find((u) => u.role === "vetted_analyst")!.id;
 
 /** Read a stored blob back into one buffer. */
 export async function readBlob(key: string): Promise<Buffer> {
@@ -48,6 +49,16 @@ export async function incidentWithReports() {
     .update(incidentReports)
     .set({ incidentId: own!.id })
     .where(inArray(incidentReports.reportId, [goodId, badId]));
+  // An analyst sends it to legal; legal officers can't open anything else.
+  await testDb().insert(reviews).values({
+    incidentId: own!.id,
+    byUserId: analystId,
+    action: "confirm",
+    type: original!.type,
+    outcome: "legal",
+    credible: true,
+    comment: "For legal.",
+  });
   return { incidentId: own!.id, goodId, badId, good };
 }
 

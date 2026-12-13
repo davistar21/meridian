@@ -47,6 +47,12 @@ describe("GET /api/incidents/:id", () => {
     expect(body.location.precision).toBe("exact");
   });
 
+  it("hides incidents not sent to legal from the legal role", async () => {
+    const OPEN = "00000000-0000-4000-8000-000000000002";
+    const res = await GET(requestAs("legal", `/api/incidents/${OPEN}`), params(OPEN));
+    expect(res.status).toBe(404);
+  });
+
   it("surfaces multi-witness, collusion and duress", async () => {
     const multi = await GET(
       requestAs("volunteer", `/api/incidents/${CONFIRMED}`),

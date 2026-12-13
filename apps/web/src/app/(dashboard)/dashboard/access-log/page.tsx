@@ -15,7 +15,7 @@ export default async function AccessLogPage() {
         <p className="mt-1 max-w-3xl text-sm text-ink-2">{t.subtitle}</p>
       </div>
       {/* The API checks the role again. */}
-      {user.role === "admin" || user.role === "legal" ? (
+      {user.role === "admin" ? (
         <AccessLog />
       ) : (
         <Banner tone="info">{getMessages().users.notAdmin}</Banner>

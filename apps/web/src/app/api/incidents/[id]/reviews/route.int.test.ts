@@ -27,8 +27,8 @@ describe("POST /api/incidents/:id/reviews", () => {
     expect(body.incident.status).toBe("confirmed");
   });
 
-  it("lets legal escalate an incident", async () => {
-    const id = "00000000-0000-4000-8000-000000000006";
+  it("lets legal escalate an incident sent to legal", async () => {
+    const id = "00000000-0000-4000-8000-000000000001";
     const res = await POST(
       post("legal", id, { action: "escalate", comment: "Send to the state coordinator" }),
       params(id),
@@ -37,6 +37,12 @@ describe("POST /api/incidents/:id/reviews", () => {
     const body = ReviewIncidentResponse.parse(await res.json());
     expect(body.incident.status).toBe("escalated");
     expect(body.review.comment).toBe("Send to the state coordinator");
+  });
+
+  it("gives legal a 404 for an incident not sent to legal", async () => {
+    const id = "00000000-0000-4000-8000-000000000006";
+    const res = await POST(post("legal", id, { action: "escalate" }), params(id));
+    expect(res.status).toBe(404);
   });
 
   it("records a correction's type", async () => {

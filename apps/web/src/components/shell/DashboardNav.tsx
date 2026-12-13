@@ -21,7 +21,7 @@ const items: { href: string; label: string; roles: readonly Role[] }[] = [
     label: "Map",
     roles: ["vetted_analyst", "legal", "volunteer", "admin"],
   },
-  { href: "/dashboard/access-log", label: "Access log", roles: ["admin", "legal"] },
+  { href: "/dashboard/access-log", label: "Access log", roles: ["admin"] },
   { href: "/dashboard/users", label: "Staff", roles: ["admin"] },
 ];
 

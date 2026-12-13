@@ -15,7 +15,10 @@ test.describe("as a vetted analyst", () => {
 
   test("the queue puts duress first and opens an incident", async ({ page }) => {
     await page.goto("/dashboard");
-    const rows = page.getByTestId("incident-row");
+    // Wide screens show a table, phones show cards; check whichever is on screen.
+    const rows = page.locator(
+      "[data-testid=incident-row]:visible, [data-testid=incident-card]:visible",
+    );
     await expect(rows.first()).toBeVisible();
     await expect(rows.first()).toHaveAttribute("data-duress", "true");
     await expect(rows).toHaveCount(4); // the fifth already has a review
@@ -47,7 +50,11 @@ test.describe("as a vetted analyst", () => {
     await expect(history).toContainText("Sent to Situation room lead");
 
     await page.getByRole("link", { name: "All incidents" }).click();
-    await expect(page.getByTestId("incident-row").first()).toBeVisible();
+    await expect(
+      page
+        .locator("[data-testid=incident-row]:visible, [data-testid=incident-card]:visible")
+        .first(),
+    ).toBeVisible();
     await expect(page.getByRole("link", { name: "Demo PU 012, Town Hall" })).toHaveCount(0);
   });
 

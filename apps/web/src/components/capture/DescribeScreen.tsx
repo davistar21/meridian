@@ -251,8 +251,9 @@ export function DescribeScreen({
 
       {/* Pinned to the bottom so sending never needs a scroll, with the first problem right above it. */}
       <div className="sticky bottom-0 -mx-5 mt-auto flex flex-col gap-2 border-t border-line bg-ground/95 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
+        {/* A visual repeat of the field's own error, which screen readers already hear. */}
         {firstError && (
-          <p role="alert" className="text-sm font-semibold text-flag">
+          <p aria-hidden="true" className="text-sm font-semibold text-flag">
             {firstError}
           </p>
         )}

@@ -48,7 +48,7 @@ test("an observer enrols, takes a photo, and it sends", async ({ page }) => {
   // The nearest place to the GPS fix is chosen for the observer.
   await expect(page.getByRole("radio", { name: /Demo PU 012, Town Hall/ })).toBeChecked();
   await page.getByRole("button", { name: "Seal and send" }).click();
-  await expect(page.getByText("Choose what you saw.")).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Choose what you saw." })).toBeVisible();
   await page.getByRole("radio", { name: "Vote buying" }).check();
   await page.getByRole("button", { name: "Seal and send" }).click();
 
@@ -69,7 +69,7 @@ test("a video is sealed chunk by chunk, and Other needs a note", async ({ page }
 
   await page.getByRole("radio", { name: "Other" }).check();
   await page.getByRole("button", { name: "Seal and send" }).click();
-  await expect(page.getByText("Add a short note.")).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Add a short note." })).toBeVisible();
   await page.getByLabel("Note").fill("Crowd blocking the entrance");
   await page.getByRole("button", { name: "Seal and send" }).click();
 

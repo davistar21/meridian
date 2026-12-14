@@ -29,6 +29,7 @@ import { ApiError, forbidden, notFound } from "../http/errors";
 import { logger } from "../logger";
 import { getBlobStore } from "../storage/blob";
 import { canSeePreciseLocation, canViewMedia, locationViewFor } from "./access";
+import { emitIncidentReviewed } from "../integrations/webhooks";
 import { recordIncidentAccess } from "./audit";
 import { incidentCounts, type IncidentReportIdentity } from "./counts";
 
@@ -602,6 +603,12 @@ export async function submitReview(
         updatedAt: new Date(),
       })
       .where(eq(incidents.id, id));
+    // Queued in the same transaction: no webhook fires for a review that rolled back.
+    await emitIncidentReviewed(tx, id, {
+      at: inserted.at.toISOString(),
+      outcome: input.outcome,
+      escalatedTo: inserted.escalatedTo,
+    });
     return inserted;
   });
 

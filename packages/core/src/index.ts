@@ -12,6 +12,7 @@ export * from "./contracts/users";
 export * from "./contracts/public";
 export * from "./contracts/jobs";
 export * from "./contracts/custody";
+export * from "./contracts/integrations";
 export * from "./taxonomy";
 export * from "./crypto";
 export * from "./contracts/brief";

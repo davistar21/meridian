@@ -38,10 +38,14 @@ async function appendThree(tag: string) {
       subject: { incidentId: `${tag}-${n}` },
     });
   }
-  return testDb()
-    .select()
-    .from(custodyLog)
-    .where(sql`${custodyLog.subject}->>'incidentId' like ${`${tag}-%`}`);
+  return (
+    testDb()
+      .select()
+      .from(custodyLog)
+      .where(sql`${custodyLog.subject}->>'incidentId' like ${`${tag}-%`}`)
+      // Without an order, Postgres may return the rows in any order and the chain check flakes.
+      .orderBy(custodyLog.seq)
+  );
 }
 
 describe("custody log", () => {

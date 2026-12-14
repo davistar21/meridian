@@ -78,7 +78,7 @@ def verify(raw_body: bytes, header: str, secret: str, tolerance_s: int = 300) ->
 
 The analysis worker sends posts, not the web request, so a slow receiver never slows a review.
 
-- **Success and retries.** Any 2xx answer counts as delivered. Anything else, or no answer within 10 s, is retried 6 times in all, about 1 minute apart at most, then marked failed.
+- **Success and retries.** Any 2xx answer counts as delivered. Anything else, or no answer within 10 s, is tried 6 times in all over about a minute (waits of 2, 4, 8, 16 and 32 s), then marked failed.
 - **Duplicates.** Retries send the same bytes with the same `Meridian-Delivery` id, so use that id to drop duplicates.
 - **Ordering.** Order isn't guaranteed: use `reviewedAt`.
 - **The admin screen.** It shows the last 20 posts for each webhook, with the answer code or error.

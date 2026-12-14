@@ -83,3 +83,39 @@ export const LocateResponse = z.object({
   distanceM: z.number().nonnegative(),
 });
 export type LocateResponse = z.infer<typeof LocateResponse>;
+
+/** INEC delimitation code for a polling unit: state-LGA-ward-unit, e.g. 24-05-09-012. */
+export const PollingUnitCode = z.string().regex(/^\d{2}-\d{2}-\d{2}-\d{3}$/);
+
+/** Rows per import request; the screen sends a big file in several requests. */
+export const POLLING_UNIT_IMPORT_MAX_ROWS = 2000;
+
+export const PollingUnitImportRow = z.object({
+  code: PollingUnitCode,
+  name: z.string().trim().min(1).max(200),
+  wardName: z.string().trim().min(1).max(120),
+  lgaName: z.string().trim().min(1).max(120),
+  stateName: z.string().trim().min(1).max(120),
+  // Nigeria's bounding box, so swapped or missing coordinates are caught.
+  lat: z.number().min(4).max(14),
+  lng: z.number().min(2.5).max(15),
+});
+export type PollingUnitImportRow = z.infer<typeof PollingUnitImportRow>;
+
+/** POST /api/geo/polling-units/import (admin). dryRun counts without writing. */
+export const ImportPollingUnitsRequest = z.object({
+  rows: z.array(PollingUnitImportRow).min(1).max(POLLING_UNIT_IMPORT_MAX_ROWS),
+  dryRun: z.boolean().default(false),
+});
+export type ImportPollingUnitsRequest = z.infer<typeof ImportPollingUnitsRequest>;
+
+export const ImportPollingUnitsResponse = z.object({
+  dryRun: z.boolean(),
+  newStates: z.number().int(),
+  newLgas: z.number().int(),
+  newWards: z.number().int(),
+  newPollingUnits: z.number().int(),
+  updatedPollingUnits: z.number().int(),
+  unchangedPollingUnits: z.number().int(),
+});
+export type ImportPollingUnitsResponse = z.infer<typeof ImportPollingUnitsResponse>;

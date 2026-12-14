@@ -1,4 +1,6 @@
 import {
+  ImportPollingUnitsResponse,
+  type ImportPollingUnitsRequest,
   CreateWebhookResponse,
   ListWebhookDeliveriesResponse,
   ListWebhooksResponse,
@@ -132,6 +134,11 @@ export const api = {
   },
 
   geo: {
+    importPollingUnits: (body: In<typeof ImportPollingUnitsRequest>) =>
+      call("geo.importPollingUnits", ImportPollingUnitsResponse, "/api/geo/polling-units/import", {
+        method: "POST",
+        body,
+      }),
     states: () =>
       call("geo.states", ListStatesResponse, "/api/geo/states", { mock: geo.listStates }),
     lgas: (stateId: string) =>

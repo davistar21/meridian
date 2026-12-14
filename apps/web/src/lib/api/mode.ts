@@ -13,6 +13,7 @@ export const ENDPOINT_OWNERS = {
   "users.list": "demilade",
   "users.create": "demilade",
   "users.update": "demilade",
+  "geo.importPollingUnits": "demilade",
   "webhooks.list": "demilade",
   "webhooks.create": "demilade",
   "webhooks.update": "demilade",

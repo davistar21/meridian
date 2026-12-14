@@ -23,6 +23,8 @@ interface Details {
   signedManifest: SignedManifest;
   note: string | null;
   duress: boolean;
+  /** The place's ward, so the report goes with that ward's credential. Absent on older items. */
+  wardId?: string;
 }
 
 export interface OutboxItem {
@@ -63,7 +65,7 @@ export async function readLabel(key: CryptoKey, item: OutboxItem): Promise<Outbo
 
 export async function enqueue(
   key: CryptoKey,
-  input: { signedManifest: SignedManifest; note: string | null; duress: boolean },
+  input: { signedManifest: SignedManifest; note: string | null; duress: boolean; wardId?: string },
   media: Uint8Array,
   sensorLog: Uint8Array,
 ): Promise<OutboxItem> {
@@ -116,9 +118,11 @@ async function upload(
 }
 
 /** Try to send one item. Leaves it waiting on a network problem; keeps blob keys to resume. */
-async function sendOne(key: CryptoKey, credential: PseudonymCredential, item: OutboxItem) {
+async function sendOne(key: CryptoKey, credentials: PseudonymCredential[], item: OutboxItem) {
   if (!item.details || !item.media || !item.sensorLog) return;
   const details = await openJson<Details>(key, item.details);
+  const credential = credentials.find((c) => c.wardId === details.wardId) ?? credentials[0];
+  if (!credential) return;
   const { manifest } = details.signedManifest;
   item.status = "sending";
   item.attempts += 1;
@@ -177,12 +181,12 @@ async function sendOne(key: CryptoKey, credential: PseudonymCredential, item: Ou
 let running: Promise<void> | null = null;
 
 /** Send everything waiting, one at a time. Safe to call often; runs once at a time. */
-export function flushOutbox(key: CryptoKey, credential: PseudonymCredential): Promise<void> {
+export function flushOutbox(key: CryptoKey, credentials: PseudonymCredential[]): Promise<void> {
   return (running ??= (async () => {
     try {
       for (const item of await listOutbox()) {
         if (item.status === "waiting" || item.status === "sending") {
-          await sendOne(key, credential, item);
+          await sendOne(key, credentials, item);
         }
       }
     } finally {

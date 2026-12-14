@@ -1,4 +1,4 @@
-import { AccreditationDesk } from "@/components/accreditation/AccreditationDesk";
+import { ObserversWorkspace } from "@/components/accreditation/ObserversWorkspace";
 import { Banner } from "@/components/meridian";
 import { PageBody, PageHeader } from "@/components/shell/PageHeader";
 import { requireStaff } from "@/lib/auth/current-staff";
@@ -14,7 +14,7 @@ export default async function ObserversPage() {
       <PageHeader title={t.title} description={t.subtitle} />
       {/* The API checks the role again; this only avoids a form that can't work. */}
       {user.role === "accreditation_officer" ? (
-        <AccreditationDesk />
+        <ObserversWorkspace />
       ) : (
         <Banner tone="info">{t.notOfficer}</Banner>
       )}

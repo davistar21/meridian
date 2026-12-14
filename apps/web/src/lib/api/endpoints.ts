@@ -1,5 +1,17 @@
 import {
   CreateEnrolmentCodeResponse,
+  CreateEnrolmentRequestResponse,
+  EnrolmentRequestStatusResponse,
+  EnrolmentRequestView,
+  EnrolmentSessionDetail,
+  EnrolmentSessionSummary,
+  JoinEnrolmentSessionResponse,
+  ListEnrolmentSessionsResponse,
+  RegisterObserversBatchResponse,
+  type CreateEnrolmentRequestRequest,
+  type CreateEnrolmentSessionRequest,
+  type JoinEnrolmentSessionRequest,
+  type RegisterObserversBatchRequest,
   CreateEvidencePackResponse,
   CreateUploadResponse,
   CreateUserResponse,
@@ -164,6 +176,68 @@ export const api = {
         body,
         mock: noah.registerObserver,
       }),
+    registerBatch: (body: In<typeof RegisterObserversBatchRequest>) =>
+      call("observers.registerBatch", RegisterObserversBatchResponse, "/api/observers/batch", {
+        method: "POST",
+        body,
+        mock: () => noah.registerObserversBatch(body),
+      }),
+  },
+
+  enrolmentSessions: {
+    list: () =>
+      call("enrolmentSessions.list", ListEnrolmentSessionsResponse, "/api/enrolment-sessions", {
+        mock: noah.listEnrolmentSessions,
+      }),
+    create: (body: In<typeof CreateEnrolmentSessionRequest>) =>
+      call("enrolmentSessions.create", EnrolmentSessionSummary, "/api/enrolment-sessions", {
+        method: "POST",
+        body,
+        mock: () => noah.createEnrolmentSession(body),
+      }),
+    get: (id: string) =>
+      call("enrolmentSessions.get", EnrolmentSessionDetail, `/api/enrolment-sessions/${seg(id)}`, {
+        mock: () => noah.getEnrolmentSession(id),
+      }),
+    close: (id: string) =>
+      call(
+        "enrolmentSessions.close",
+        EnrolmentSessionDetail,
+        `/api/enrolment-sessions/${seg(id)}/close`,
+        {
+          method: "POST",
+          mock: () => noah.closeEnrolmentSession(id),
+        },
+      ),
+    join: (body: In<typeof JoinEnrolmentSessionRequest>) =>
+      call("enrolmentSessions.join", JoinEnrolmentSessionResponse, "/api/enrolment-sessions/join", {
+        method: "POST",
+        body,
+        mock: () => noah.joinEnrolmentSession(),
+      }),
+  },
+
+  enrolmentRequests: {
+    create: (body: In<typeof CreateEnrolmentRequestRequest>) =>
+      call("enrolmentRequests.create", CreateEnrolmentRequestResponse, "/api/enrolment-requests", {
+        method: "POST",
+        body,
+        mock: noah.createEnrolmentRequest,
+      }),
+    decide: (id: string, approve: boolean) =>
+      call(
+        "enrolmentRequests.decide",
+        EnrolmentRequestView,
+        `/api/enrolment-requests/${seg(id)}/decision`,
+        { method: "POST", body: { approve }, mock: () => noah.decideEnrolmentRequest(id, approve) },
+      ),
+    status: (id: string, token: string) =>
+      call(
+        "enrolmentRequests.status",
+        EnrolmentRequestStatusResponse,
+        `/api/enrolment-requests/${seg(id)}/status`,
+        { method: "POST", body: { token }, mock: () => noah.enrolmentRequestStatus(id) },
+      ),
   },
 
   custodianKeys: {

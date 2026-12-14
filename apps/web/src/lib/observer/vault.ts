@@ -162,6 +162,20 @@ export async function openJson<T>(key: CryptoKey, sealed: Sealed): Promise<T> {
   return JSON.parse(new TextDecoder().decode(await openBytes(key, sealed))) as T;
 }
 
+/** One credential per ward the observer covers (ADR-004). */
+export async function saveCredentials(key: CryptoKey, credentials: PseudonymCredential[]) {
+  await idb.put(KV, await sealJson(key, credentials), "credentials");
+  await idb.delete(KV, "credential");
+}
+
+/** Older installs kept a single credential; read it as a list of one. */
+export async function loadCredentials(key: CryptoKey): Promise<PseudonymCredential[] | null> {
+  const list = await idb.get<Sealed>(KV, "credentials");
+  if (list) return openJson<PseudonymCredential[]>(key, list);
+  const one = await loadCredential(key);
+  return one ? [one] : null;
+}
+
 export async function saveCredential(key: CryptoKey, credential: PseudonymCredential) {
   await idb.put(KV, await sealJson(key, credential), "credential");
 }

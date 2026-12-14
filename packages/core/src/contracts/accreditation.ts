@@ -104,3 +104,115 @@ export const RegisterCustodianKeyRequest = z.object({
 });
 export const RegisterCustodianKeyResponse = CustodianKey;
 export const ListCustodianKeysResponse = z.object({ items: z.array(CustodianKey) });
+
+/** A sealed identity, as the officer's browser or the observer's phone sends it. */
+export const SealedEscrow = RegisterObserverRequest.shape.escrow;
+
+/**
+ * POST /api/observers/batch   (role: accreditation_officer)
+ *
+ * Roster import: up to 200 sealed identities at once, in the order sent. The
+ * response lists escrow IDs in the same order (ADR-004).
+ */
+export const RegisterObserversBatchRequest = z.object({
+  escrows: z.array(SealedEscrow).min(1).max(200),
+});
+export const RegisterObserversBatchResponse = z.object({ escrowIds: z.array(Id) });
+
+// ---------------------------------------------------------------------------
+// Group enrolment sessions (ADR-004)
+// ---------------------------------------------------------------------------
+
+export const ENROLMENT_SESSION_MAX_CAP = 500;
+
+/** POST /api/enrolment-sessions   (role: accreditation_officer) */
+export const CreateEnrolmentSessionRequest = z.object({
+  wardId: Id,
+  electionDate: ElectionDate,
+  cap: z.number().int().min(1).max(ENROLMENT_SESSION_MAX_CAP),
+  minutes: z.number().int().min(15).max(480),
+});
+
+export const EnrolmentRequestStatus = z.enum(["pending", "approved", "rejected", "delivered"]);
+export type EnrolmentRequestStatus = z.infer<typeof EnrolmentRequestStatus>;
+
+export const EnrolmentSessionSummary = z.object({
+  id: Id,
+  /** Short handle observers type if the camera fails, with the current code. */
+  handle: z.string(),
+  wardId: Id,
+  wardName: z.string(),
+  electionDate: ElectionDate,
+  cap: z.number().int(),
+  opensAt: IsoDateTime,
+  closesAt: IsoDateTime,
+  closedAt: IsoDateTime.nullable(),
+  /** Pending plus approved (and enrolled): the places used against the cap. */
+  used: z.number().int(),
+  pending: z.number().int(),
+  enrolled: z.number().int(),
+});
+export type EnrolmentSessionSummary = z.infer<typeof EnrolmentSessionSummary>;
+
+export const ListEnrolmentSessionsResponse = z.object({
+  items: z.array(EnrolmentSessionSummary),
+});
+
+export const EnrolmentRequestView = z.object({
+  id: Id,
+  matchCode: z.string(),
+  status: EnrolmentRequestStatus,
+  createdAt: IsoDateTime,
+  decidedAt: IsoDateTime.nullable(),
+});
+export type EnrolmentRequestView = z.infer<typeof EnrolmentRequestView>;
+
+/** GET /api/enrolment-sessions/:id   (role: accreditation_officer) */
+export const EnrolmentSessionDetail = EnrolmentSessionSummary.extend({
+  /** The code on screen now; null once the session is closed or out of its window. */
+  code: z.string().nullable(),
+  /** Seconds until the code changes. */
+  secondsLeft: z.number().int(),
+  requests: z.array(EnrolmentRequestView),
+});
+export type EnrolmentSessionDetail = z.infer<typeof EnrolmentSessionDetail>;
+
+/** POST /api/enrolment-requests/:id/decision   (role: accreditation_officer) */
+export const DecideEnrolmentRequest = z.object({ approve: z.boolean() });
+
+/**
+ * POST /api/enrolment-sessions/join   (no session: the observer's phone)
+ * The rotating code proves the phone was in the room in the last two minutes.
+ */
+export const JoinEnrolmentSessionRequest = z.object({
+  handle: z.string().min(4).max(16),
+  code: z.string().min(4).max(16),
+});
+export const JoinEnrolmentSessionResponse = z.object({
+  /** Lets the phone send its request in the next 15 minutes. */
+  joinPass: z.string(),
+  wardName: z.string(),
+  electionDate: ElectionDate,
+  custodianKeys: z.array(CustodianKey).length(3),
+});
+
+/** POST /api/enrolment-requests   (no session: the observer's phone) */
+export const CreateEnrolmentRequestRequest = z.object({
+  joinPass: z.string(),
+  escrow: SealedEscrow,
+});
+export const CreateEnrolmentRequestResponse = z.object({
+  requestId: Id,
+  /** Shown large on the phone; the officer matches it in the queue. */
+  matchCode: z.string(),
+  /** Secret: proves this phone made the request. Only its hash is stored. */
+  token: z.string(),
+});
+
+/** POST /api/enrolment-requests/:id/status   (no session: the observer's phone) */
+export const EnrolmentRequestStatusRequest = z.object({ token: z.string() });
+export const EnrolmentRequestStatusResponse = z.object({
+  status: EnrolmentRequestStatus,
+  /** Only once, when an approved request is first collected. */
+  ticket: z.object({ code: z.string(), issuerKeyId: z.string() }).nullable(),
+});

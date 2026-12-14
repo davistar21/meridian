@@ -1,6 +1,6 @@
 "use client";
 
-import { IncidentType, type Place, type PseudonymCredential } from "@meridian/core";
+import { IncidentType, type Place } from "@meridian/core";
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { Banner, ConfirmDialog } from "@/components/meridian";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { signCapture, type LocationFix } from "@/lib/observer/evidence";
 import { enqueue } from "@/lib/observer/outbox";
 import { deviceKey } from "@/lib/observer/vault";
-import { loadWardPlaces } from "@/lib/observer/places";
+import { loadPlaces } from "@/lib/observer/places";
 import { getMessages } from "@/messages";
 import type { Capture } from "./Recorder";
 
@@ -46,20 +46,22 @@ type Errors = Partial<Record<"place" | "type" | "note", string>>;
 
 export function DescribeScreen({
   capture,
-  credential,
+  wardIds,
   vaultKey,
   duress,
   onSaved,
   onDiscard,
 }: {
   capture: Capture;
-  credential: PseudonymCredential;
+  /** Every ward this observer covers: one credential each. */
+  wardIds: readonly string[];
   vaultKey: CryptoKey;
   duress: boolean;
   onSaved: () => void;
   onDiscard: () => void;
 }) {
   const id = useId();
+  const wardKey = wardIds.join(",");
   const [places, setPlaces] = useState<Place[] | null>(null);
   const [placesFailed, setPlacesFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -75,7 +77,7 @@ export function DescribeScreen({
 
   useEffect(() => {
     let current = true;
-    loadWardPlaces(vaultKey, credential.wardId).then(
+    loadPlaces(vaultKey, wardIds).then(
       (items) => {
         if (!current) return;
         setPlaces(items);
@@ -88,7 +90,8 @@ export function DescribeScreen({
     return () => {
       current = false;
     };
-  }, [vaultKey, credential.wardId, capture.location, attempt]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- wardKey stands for wardIds
+  }, [vaultKey, wardKey, capture.location, attempt]);
 
   const near = useMemo(() => nearest(places ?? [], capture.location), [places, capture.location]);
   const chosen = places?.find((p) => p.id === placeId) ?? null;
@@ -123,7 +126,12 @@ export function DescribeScreen({
       });
       await enqueue(
         vaultKey,
-        { signedManifest, note: note.trim() || null, duress },
+        {
+          signedManifest,
+          note: note.trim() || null,
+          duress,
+          ...(chosen ? { wardId: chosen.wardId } : {}),
+        },
         capture.evidence.media,
         capture.evidence.sensorLog,
       );

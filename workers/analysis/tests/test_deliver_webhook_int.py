@@ -84,9 +84,13 @@ def test_signs_the_stored_body_and_marks_it_delivered(conn: psycopg.Connection[A
 
 def test_a_refusal_is_retried_then_given_up(conn: psycopg.Connection[Any]) -> None:
     did = make(conn)
+
+    def refuse(*_: Any) -> Response:
+        return Response(500)
+
     for attempt in range(1, MAX_ATTEMPTS + 1):
         with pytest.raises(DeliveryFailed):
-            deliver(conn, did, lambda *_: Response(500))
+            deliver(conn, did, refuse)
         expected = "failed" if attempt == MAX_ATTEMPTS else "retrying"
         assert status(conn, did) == (expected, attempt, 500, "Answered 500")
 
@@ -105,7 +109,11 @@ def test_a_network_error_is_recorded(conn: psycopg.Connection[Any]) -> None:
 
 def test_a_turned_off_webhook_sends_nothing(conn: psycopg.Connection[Any]) -> None:
     did = make(conn, active=False)
-    assert deliver(conn, did, lambda *_: pytest.fail("should not send")) == {"skipped": "inactive"}
+
+    def never(*_: Any) -> Response:
+        pytest.fail("should not send")
+
+    assert deliver(conn, did, never) == {"skipped": "inactive"}
     assert status(conn, did)[0] == "failed"
 
 

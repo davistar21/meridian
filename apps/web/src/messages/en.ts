@@ -361,8 +361,34 @@ export const en = {
         p: "Checks such as 'not a photo of a screen' and 'movement matches the phone's sensors' help analysts decide. They never decide on their own: a person reviews every incident.",
       },
       {
+        h: "Works with what you use",
+        p: "Meridian doesn't ask a team to change its tools. These connections exist today; each follows the same privacy rules as the screens.",
+        items: [
+          {
+            name: "Spreadsheets",
+            p: "Incidents download as CSV for Excel, Google Sheets or a statistics package. Accreditation officers load observer lists from the same kind of file.",
+          },
+          {
+            name: "Maps",
+            p: "Incidents download as GeoJSON for QGIS, ArcGIS or a web map. Points are ward centres unless the person exporting may see exact locations.",
+          },
+          {
+            name: "Your own systems",
+            p: "Signed webhooks post each reviewed incident to an address you choose, with ward and polling unit only. Chat tools such as Slack expect their own format, so they need a small relay in between.",
+          },
+          {
+            name: "INEC's polling units",
+            p: "Admins load INEC's polling-unit list from a CSV, so observers pick from the real units for the states being covered.",
+          },
+          {
+            name: "Courts and lawyers",
+            p: "Evidence packs are a ZIP file. Anyone can check one on the public verify page without an account; the check runs in their browser and the file never leaves their computer.",
+          },
+        ],
+      },
+      {
         h: "What it doesn't do",
-        p: "It doesn't count votes or publish results. A browser can't prove it runs on a genuine phone, so reports are labelled device-bound rather than hardware-verified.",
+        p: "It doesn't count votes or publish results, and it has no link to INEC's own systems such as IReV or BVAS. A browser can't prove it runs on a genuine phone, so reports are labelled device-bound rather than hardware-verified.",
       },
     ],
   },

@@ -261,6 +261,16 @@ export const en = {
     emptyTitle: "Nothing waiting",
     emptyNeedsReview: "Every incident has a review. New reports will show up here by themselves.",
     emptyFiltered: "No incidents match these filters.",
+    export: {
+      button: "Export",
+      scopeAll: "Every incident you can see, in any review state.",
+      scopeType: "{type} incidents you can see, in any review state.",
+      csv: "CSV",
+      csvHint: "For Excel, Google Sheets or a statistics package.",
+      geojson: "GeoJSON",
+      geojsonHint:
+        "For QGIS, ArcGIS or a web map. Points are ward centres unless your role sees exact locations.",
+    },
   },
   evidence: {
     title: "Evidence pack",

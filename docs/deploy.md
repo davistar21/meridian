@@ -32,7 +32,10 @@ Builds need about 4 GB of RAM. If a build is killed on a B2s, add swap: `sudo fa
 
 - **Blob CORS**, so phones can upload. From a machine with the repo and the connection string:
   `APP_ORIGINS=https://<MERIDIAN_DOMAIN> BLOB_CONNECTION_STRING='…' pnpm --filter @meridian/web blob:cors`
-- **First admin**: the database starts empty. Create the first admin and the custodians before the demo, the same way they're set up locally.
+- **First admin**: the database starts empty. On the VM:
+  `docker compose -f infra/compose.prod.yaml --env-file infra/prod.env run --rm -e ADMIN_EMAIL=you@example.org -e ADMIN_NAME="Your Name" migrate pnpm --filter @meridian/web first-admin`
+  It prints the password and an authenticator link once. That admin adds everyone else from the Users page. It refuses once an admin exists.
+- **Custodians**: real custodians make their keys offline and register only the public half. The demo key script refuses to run in production.
 
 ## Updating
 

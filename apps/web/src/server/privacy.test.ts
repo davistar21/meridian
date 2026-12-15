@@ -24,5 +24,6 @@ describe("privacy guard", () => {
       return FORBIDDEN.filter((re) => re.test(text)).map((re) => `${file}: ${re}`);
     });
     expect(offenders).toEqual([]);
-  });
+    // Reads every server file, which is slow while the whole suite runs in parallel.
+  }, 30_000);
 });

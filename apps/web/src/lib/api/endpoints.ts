@@ -1,4 +1,14 @@
 import {
+  ImportPollingUnitsResponse,
+  type ImportPollingUnitsRequest,
+  CreateWebhookResponse,
+  ListWebhookDeliveriesResponse,
+  ListWebhooksResponse,
+  Webhook,
+  type CreateWebhookRequest,
+  type UpdateWebhookRequest,
+} from "@meridian/core";
+import {
   CreateEnrolmentCodeResponse,
   CreateEnrolmentRequestResponse,
   EnrolmentRequestStatusResponse,
@@ -96,12 +106,39 @@ export const api = {
       call("users.update", UpdateUserResponse, `/api/users/${seg(id)}`, { method: "PATCH", body }),
   },
 
+  webhooks: {
+    list: () => call("webhooks.list", ListWebhooksResponse, "/api/webhooks"),
+    create: (body: In<typeof CreateWebhookRequest>) =>
+      call("webhooks.create", CreateWebhookResponse, "/api/webhooks", { method: "POST", body }),
+    update: (id: string, body: In<typeof UpdateWebhookRequest>) =>
+      call("webhooks.update", Webhook, `/api/webhooks/${seg(id)}`, { method: "PATCH", body }),
+    remove: (id: string) =>
+      call("webhooks.remove", z.object({ ok: z.literal(true) }), `/api/webhooks/${seg(id)}`, {
+        method: "DELETE",
+      }),
+    test: (id: string) =>
+      call("webhooks.test", z.object({ deliveryId: z.string() }), `/api/webhooks/${seg(id)}/test`, {
+        method: "POST",
+      }),
+    deliveries: (id: string) =>
+      call(
+        "webhooks.deliveries",
+        ListWebhookDeliveriesResponse,
+        `/api/webhooks/${seg(id)}/deliveries`,
+      ),
+  },
+
   accessLog: {
     list: (query: Partial<ListAccessLogQuery> = {}) =>
       call("accessLog.list", ListAccessLogResponse, "/api/access-log", { query }),
   },
 
   geo: {
+    importPollingUnits: (body: In<typeof ImportPollingUnitsRequest>) =>
+      call("geo.importPollingUnits", ImportPollingUnitsResponse, "/api/geo/polling-units/import", {
+        method: "POST",
+        body,
+      }),
     states: () =>
       call("geo.states", ListStatesResponse, "/api/geo/states", { mock: geo.listStates }),
     lgas: (stateId: string) =>

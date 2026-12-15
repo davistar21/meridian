@@ -131,6 +131,13 @@ export function ReportCard({
             </p>
           )}
 
+          {r.status === "rejected" && (
+            <div className="flex flex-col items-start gap-1.5">
+              <StatusBadge kind="flag">{t.reportRejected}</StatusBadge>
+              <p className="text-sm text-ink-2">{t.reportRejectedHelp}</p>
+            </div>
+          )}
+
           {r.duress && <StatusBadge kind="duress">{t.reportDuress}</StatusBadge>}
 
           {hint && (

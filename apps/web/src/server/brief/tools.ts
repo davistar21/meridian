@@ -35,7 +35,10 @@ function report(r: ReportSummary, n: number) {
     observerSaid: r.observerType,
     duress: r.duress,
     gpsMetresFromPlace: r.distanceFromPlaceM ?? null,
-    authenticity: r.liveness?.verdict ?? "not analysed yet",
+    authenticity:
+      r.status === "rejected"
+        ? "rejected: the file failed its integrity check, so this report is not counted"
+        : (r.liveness?.verdict ?? "not analysed yet"),
     classifierSuggestion: r.typeHint
       ? { type: r.typeHint.suggestedType, confidence: r.typeHint.confidence }
       : null,

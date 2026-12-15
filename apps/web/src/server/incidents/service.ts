@@ -31,7 +31,7 @@ import { getBlobStore } from "../storage/blob";
 import { canSeePreciseLocation, canViewMedia, locationViewFor } from "./access";
 import { emitIncidentReviewed } from "../integrations/webhooks";
 import { recordIncidentAccess } from "./audit";
-import { incidentCounts, type IncidentReportIdentity } from "./counts";
+import { incidentCounts, isCounted, type IncidentReportIdentity } from "./counts";
 
 type IncidentPatch = Partial<
   Pick<typeof incidents.$inferInsert, "status" | "type" | "typeConfirmed" | "updatedAt">
@@ -179,7 +179,9 @@ function summaryFor(
 ): IncidentSummary {
   const latest = reviewRows.at(-1);
   const latestReview = latest ? decisionFor(latest) : null;
-  const reportsSinceReview = latest ? reports.filter((r) => r.createdAt > latest.at).length : 0;
+  const reportsSinceReview = latest
+    ? reports.filter((r) => isCounted(r) && r.createdAt > latest.at).length
+    : 0;
   const place =
     row.placeId && row.placeCode && row.placeName && row.placeWardId
       ? {
@@ -285,6 +287,7 @@ export async function listIncidents(
       : await db
           .select({
             incidentId: incidentReports.incidentId,
+            status: incidentReports.status,
             pseudonymHash: incidentReports.pseudonymHash,
             deviceThumbprint: incidentReports.deviceThumbprint,
             duress: incidentReports.duress,

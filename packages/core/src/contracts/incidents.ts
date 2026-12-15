@@ -161,7 +161,8 @@ export const IncidentSummary = z.object({
   collusionFlag: z.boolean(),
   /** At least one report in the incident was sent with the duress flag. */
   duress: z.boolean(),
-  reportCount: z.number().int().min(1),
+  /** Reports that count. 0 when every report was rejected; those stay listed in the detail. */
+  reportCount: z.number().int().min(0),
   firstReportAt: IsoDateTime,
   lastReportAt: IsoDateTime,
 });

@@ -661,6 +661,9 @@ export const en = {
     gps: "GPS {distance} from the place",
     noGps: "No GPS fix",
     reportDuress: "Sent under duress",
+    reportRejected: "Not counted",
+    reportRejectedHelp:
+      "The stored file doesn't match what the phone signed, or is missing. This report isn't counted as a witness.",
     signals: {
       motion_consistency: "Movement matches the phone's sensors",
       screen_artefacts: "Not a photo of a screen",

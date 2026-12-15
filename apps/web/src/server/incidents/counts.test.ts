@@ -5,7 +5,7 @@ const report = (
   pseudonymHash: string,
   deviceThumbprint = `device-${pseudonymHash}`,
   duress = false,
-): IncidentReportIdentity => ({ pseudonymHash, deviceThumbprint, duress });
+): IncidentReportIdentity => ({ status: "analysed", pseudonymHash, deviceThumbprint, duress });
 
 describe("incidentCounts", () => {
   it("returns zero counts for no reports", () => {
@@ -43,5 +43,17 @@ describe("incidentCounts", () => {
 
   it("raises duress when any report has it", () => {
     expect(incidentCounts([report("p1"), report("p2", undefined, true)]).duress).toBe(true);
+  });
+
+  it("ignores rejected reports in every count", () => {
+    const rejected = { ...report("p2", "device-p1", true), status: "rejected" as const };
+    expect(incidentCounts([report("p1"), rejected])).toEqual({
+      witnessCount: 1,
+      multiWitness: false,
+      collusionFlag: false,
+      duress: false,
+      reportCount: 1,
+    });
+    expect(incidentCounts([rejected]).witnessCount).toBe(0);
   });
 });

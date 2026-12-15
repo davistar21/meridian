@@ -101,10 +101,8 @@ function rng(seed: number) {
   };
 }
 
+/** Everything for development and tests, including accounts with a public password. */
 export async function seedSynthetic(db: Db) {
-  const rand = rng(42);
-  const jitter = (spread: number) => (rand() - 0.5) * spread;
-
   const passwordHash = await hashPassword(DEMO_PASSWORD);
   for (const user of DEMO_USERS) {
     await db
@@ -127,6 +125,15 @@ export async function seedSynthetic(db: Db) {
         },
       });
   }
+
+  await seedGeography(db);
+  await seedIncidentFixtures(db);
+}
+
+/** The made-up states, wards and polling units. Skips states that already exist. */
+export async function seedGeography(db: Db) {
+  const rand = rng(42);
+  const jitter = (spread: number) => (rand() - 0.5) * spread;
 
   for (const s of STATES) {
     const [state] = await db
@@ -172,6 +179,4 @@ export async function seedSynthetic(db: Db) {
       }
     }
   }
-
-  await seedIncidentFixtures(db);
 }

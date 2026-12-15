@@ -44,7 +44,8 @@ class PostgresReportWriter:
             row = conn.execute(
                 """
                 UPDATE incident_reports
-                SET liveness = %s, classifier = %s, status = 'analysed'
+                SET liveness = %s, classifier = %s,
+                    status = CASE WHEN status = 'rejected' THEN 'rejected' ELSE 'analysed' END
                 WHERE report_id = %s
                 RETURNING report_id
                 """,

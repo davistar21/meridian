@@ -1,6 +1,9 @@
-import { IncidentDetail } from "@meridian/core";
+import { IncidentDetail, ListIncidentsResponse } from "@meridian/core";
+import { eq, type SQL } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { requestAs, resetIncidents } from "../../../../../test/helpers";
+import { noParams, requestAs, resetIncidents, testDb } from "../../../../../test/helpers";
+import { incidentReports } from "@/server/db/schema";
+import { GET as LIST } from "../route";
 import { GET } from "./route";
 
 const CONFIRMED = "00000000-0000-4000-8000-000000000001";
@@ -20,6 +23,41 @@ describe("GET /api/incidents/:id", () => {
     expect(body.id).toBe(CONFIRMED);
     expect(body.reports).toHaveLength(3);
     expect(body.reviews.length).toBeGreaterThan(0);
+  });
+
+  it("lists rejected reports but never counts them, in the list and the detail", async () => {
+    const [target] = await testDb()
+      .select({ id: incidentReports.reportId })
+      .from(incidentReports)
+      .where(eq(incidentReports.incidentId, CONFIRMED))
+      .limit(1);
+    const reject = (where: SQL) =>
+      testDb().update(incidentReports).set({ status: "rejected" }).where(where);
+    const read = async () => {
+      const detail = IncidentDetail.parse(
+        await (
+          await GET(requestAs("volunteer", `/api/incidents/${CONFIRMED}`), params(CONFIRMED))
+        ).json(),
+      );
+      const list = ListIncidentsResponse.parse(
+        await (await LIST(requestAs("volunteer", "/api/incidents"), noParams)).json(),
+      );
+      return { detail, listed: list.items.find((i) => i.id === CONFIRMED) };
+    };
+
+    await reject(eq(incidentReports.reportId, target!.id));
+    const one = await read();
+    expect(one.detail.reports.map((r) => r.status).filter((s) => s === "rejected")).toHaveLength(1);
+    for (const i of [one.detail, one.listed]) {
+      expect(i).toMatchObject({ witnessCount: 2, multiWitness: false, reportCount: 2 });
+    }
+
+    await reject(eq(incidentReports.incidentId, CONFIRMED));
+    const all = await read();
+    expect(all.detail.reports).toHaveLength(3);
+    for (const i of [all.detail, all.listed]) {
+      expect(i).toMatchObject({ witnessCount: 0, reportCount: 0, status: "confirmed" });
+    }
   });
 
   it("gives a volunteer ward precision and no media URLs", async () => {

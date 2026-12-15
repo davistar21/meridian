@@ -13,10 +13,16 @@ git clone https://github.com/davistar21/meridian.git && cd meridian
 RG=<team-resource-group> OWNER=<your-name> bash infra/azure/provision.sh
 ```
 
-Run it again to deploy new commits. Secrets are generated on the VM and kept. SSH stays closed. Then create the first admin from Cloud Shell:
+Run it again to deploy new commits. Secrets are generated on the VM and kept. SSH stays closed. Then create the first admin, also from Cloud Shell (it asks for an email and a name, and shows the password once):
 
 ```sh
-az vm run-command invoke -g <team-resource-group> -n meridian-vm --command-id RunShellScript --query 'value[0].message' -o tsv --scripts "cd /opt/meridian && docker compose -f infra/compose.prod.yaml --env-file infra/prod.env run --rm -T -e ADMIN_EMAIL=you@example.org -e ADMIN_NAME='Your Name' migrate pnpm --filter @meridian/web first-admin"
+bash infra/azure/first-admin.sh
+```
+
+For a demo, load six made-up incidents. This adds no account anyone can sign in to:
+
+```sh
+bash infra/azure/demo-data.sh
 ```
 
 Optional AI: deploy a small Azure OpenAI chat model that accepts images (for example `gpt-4.1-mini`), then run `provision.sh` again with `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY` and `AZURE_OPENAI_DEPLOYMENT` set. Add `CLASSIFIER_PROVIDER=azure` for type hints.

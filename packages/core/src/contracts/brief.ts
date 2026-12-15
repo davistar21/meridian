@@ -26,7 +26,7 @@ export type BriefStep = z.infer<typeof BriefStep>;
 export const IncidentBrief = z.object({
   incidentId: Id,
   /** "mock" when no model is configured: a fixed practice brief, not AI. */
-  provider: z.enum(["groq", "mock"]),
+  provider: z.enum(["groq", "azure", "mock"]),
   model: z.string(),
   generatedAt: IsoDateTime,
   summary: z.string().min(1).max(800),

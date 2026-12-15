@@ -1,0 +1,84 @@
+# Production stack for one VM (PRD §8): Caddy (HTTPS) -> web, plus the worker and Postgres.
+# Evidence media lives in Azure Blob Storage, not on the VM.
+#
+#   docker compose --env-file infra/prod.env -f infra/compose.prod.yaml up -d --build
+#
+# infra/prod.env is created by infra/azure/provision.sh (template: infra/prod.env.example).
+name: meridian
+
+x-app-env: &app-env
+  env_file: prod.env
+  environment:
+    DATABASE_URL: postgres://meridian:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in prod.env}@db:5432/meridian
+
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: meridian
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: meridian
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U meridian -d meridian"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # One-shot: applies migrations, then exits. Also used for seeding (see docs/azure.md).
+  migrate:
+    <<: *app-env
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+      target: tools
+    image: meridian-tools
+    command: ["pnpm", "--filter", "@meridian/web", "db:migrate"]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    <<: *app-env
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+      target: web
+    image: meridian-web
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    <<: *app-env
+    build: ../workers/analysis
+    image: meridian-worker
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in prod.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - web
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:

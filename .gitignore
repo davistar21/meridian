@@ -37,3 +37,6 @@ Thumbs.db
 apps/web/.custodians/
 # Escrow keyholder private key files: never commit
 custodian-*-key.json
+
+# Production settings with secrets (infra/prod.env.example is the template)
+infra/prod.env

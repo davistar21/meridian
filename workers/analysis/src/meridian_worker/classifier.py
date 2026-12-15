@@ -16,7 +16,9 @@ import importlib
 import json
 import math
 import os
-from collections.abc import Sequence
+import urllib.error
+import urllib.request
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol, cast
 
@@ -98,7 +100,7 @@ _KEYWORD_RULES: tuple[_KeywordRule, ...] = (
     ),
 )
 
-PROVIDERS = ("mock", "claude")
+PROVIDERS = ("mock", "claude", "azure")
 
 
 def _text(item: ClassifierInput) -> str:
@@ -190,31 +192,121 @@ class ClaudeClassifier:
             if getattr(block, "type", None) == "text"
             and isinstance(getattr(block, "text", None), str)
         )
-        start = text.find("{")
-        end = text.rfind("}")
-        if start < 0 or end <= start:
-            raise ClassifierError("classifier response did not contain JSON")
-        try:
-            decoded: Any = json.loads(text[start : end + 1])
-        except json.JSONDecodeError as err:
-            raise ClassifierError("classifier response was not valid JSON") from err
+        return _parse_model_json(text, "claude")
 
-        if not isinstance(decoded, dict):
-            raise ClassifierError("classifier response was not a JSON object")
-        raw = cast("dict[str, Any]", decoded)
-        incident_type = raw.get("type")
-        confidence = raw.get("confidence")
-        reason = raw.get("reason")
-        if incident_type not in INCIDENT_TYPES:
-            raise ClassifierError("classifier returned an unknown incident type")
-        if isinstance(confidence, bool) or not isinstance(confidence, (int, float)):
-            raise ClassifierError("classifier returned an invalid confidence")
-        confidence_value = float(confidence)
-        if not math.isfinite(confidence_value) or not 0.0 <= confidence_value <= 1.0:
-            raise ClassifierError("classifier confidence is out of range")
-        if not isinstance(reason, str) or not reason.strip():
-            raise ClassifierError("classifier returned no reason")
-        return _result("claude", incident_type, confidence_value, reason.strip()[:500])
+
+def _parse_model_json(text: str, provider: str) -> dict[str, Any]:
+    """Pull the JSON object out of a model reply and check it against the taxonomy."""
+    start = text.find("{")
+    end = text.rfind("}")
+    if start < 0 or end <= start:
+        raise ClassifierError("classifier response did not contain JSON")
+    try:
+        decoded: Any = json.loads(text[start : end + 1])
+    except json.JSONDecodeError as err:
+        raise ClassifierError("classifier response was not valid JSON") from err
+
+    if not isinstance(decoded, dict):
+        raise ClassifierError("classifier response was not a JSON object")
+    raw = cast("dict[str, Any]", decoded)
+    incident_type = raw.get("type")
+    confidence = raw.get("confidence")
+    reason = raw.get("reason")
+    if incident_type not in INCIDENT_TYPES:
+        raise ClassifierError("classifier returned an unknown incident type")
+    if isinstance(confidence, bool) or not isinstance(confidence, (int, float)):
+        raise ClassifierError("classifier returned an invalid confidence")
+    confidence_value = float(confidence)
+    if not math.isfinite(confidence_value) or not 0.0 <= confidence_value <= 1.0:
+        raise ClassifierError("classifier confidence is out of range")
+    if not isinstance(reason, str) or not reason.strip():
+        raise ClassifierError("classifier returned no reason")
+    return _result(provider, incident_type, confidence_value, reason.strip()[:500])
+
+
+Transport = Callable[[str, dict[str, str], bytes], bytes]
+"""POST (url, headers, body) and return the response body. Injectable for tests."""
+
+
+def _urllib_post(url: str, headers: dict[str, str], body: bytes) -> bytes:
+    request = urllib.request.Request(url, data=body, headers=headers, method="POST")  # noqa: S310
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310
+            return cast("bytes", response.read())
+    except urllib.error.HTTPError as err:
+        # Only the status: the provider's message can echo our prompt.
+        raise ClassifierError(f"Azure OpenAI request failed with HTTP {err.code}") from None
+    except urllib.error.URLError:
+        raise ClassifierError("Azure OpenAI could not be reached") from None
+
+
+class AzureOpenAIClassifier:
+    """Azure OpenAI (Microsoft Foundry) classifier over the v1 chat-completions API.
+
+    Uses the standard library only, so the worker image needs no extra SDK. Sends
+    the observer's category, note, transcript and up to 8 keyframes; never GPS,
+    pseudonym or device data (the payload doesn't carry them).
+    """
+
+    def __init__(
+        self,
+        endpoint: str,
+        api_key: str,
+        deployment: str,
+        transport: Transport | None = None,
+    ) -> None:
+        if not endpoint or not endpoint.startswith("https://"):
+            raise RuntimeError("AZURE_OPENAI_ENDPOINT must be an https:// URL")
+        if not api_key:
+            raise RuntimeError("AZURE_OPENAI_API_KEY is required when CLASSIFIER_PROVIDER=azure")
+        if not deployment:
+            raise RuntimeError("AZURE_OPENAI_DEPLOYMENT is required when CLASSIFIER_PROVIDER=azure")
+        self._url = endpoint.rstrip("/") + "/openai/v1/chat/completions"
+        self._api_key = api_key
+        self._deployment = deployment
+        self._post = transport or _urllib_post
+
+    def _content(self, item: ClassifierInput) -> list[dict[str, Any]]:
+        parts = [
+            "Observer category: " + (item.observer_type or "not provided"),
+            "Note: " + (item.note or "not provided"),
+            "Transcript: " + (item.transcript or "not provided"),
+        ]
+        content: list[dict[str, Any]] = [{"type": "text", "text": "\n".join(parts)}]
+        for frame in item.keyframes[:8]:
+            data = base64.b64encode(frame).decode("ascii")
+            content.append(
+                {
+                    "type": "image_url",
+                    "image_url": {"url": f"data:image/jpeg;base64,{data}", "detail": "low"},
+                }
+            )
+        return content
+
+    def classify(self, item: ClassifierInput) -> dict[str, Any]:
+        body = {
+            "model": self._deployment,
+            "temperature": 0,
+            "max_tokens": 300,
+            "response_format": {"type": "json_object"},
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": self._content(item)},
+            ],
+        }
+        raw = self._post(
+            self._url,
+            {"api-key": self._api_key, "content-type": "application/json"},
+            json.dumps(body).encode("utf-8"),
+        )
+        try:
+            decoded: Any = json.loads(raw)
+            text = decoded["choices"][0]["message"]["content"]
+        except (ValueError, KeyError, IndexError, TypeError) as err:
+            raise ClassifierError("Azure OpenAI returned an unexpected response") from err
+        if not isinstance(text, str):
+            raise ClassifierError("Azure OpenAI returned no text")
+        return _parse_model_json(text, "azure")
 
 
 def validate_result(result: dict[str, Any]) -> dict[str, Any]:
@@ -244,6 +336,12 @@ def from_env() -> Classifier:
     if provider == "claude":
         model = os.environ.get("CLASSIFIER_MODEL", "").strip()
         return ClaudeClassifier(model)
+    if provider == "azure":
+        return AzureOpenAIClassifier(
+            os.environ.get("AZURE_OPENAI_ENDPOINT", "").strip(),
+            os.environ.get("AZURE_OPENAI_API_KEY", "").strip(),
+            os.environ.get("AZURE_OPENAI_DEPLOYMENT", "").strip(),
+        )
     raise RuntimeError(f"unknown CLASSIFIER_PROVIDER: {provider}")
 
 

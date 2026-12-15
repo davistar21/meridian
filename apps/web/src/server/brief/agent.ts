@@ -3,7 +3,7 @@ import { IncidentBrief, IncidentType, type BriefStep } from "@meridian/core";
 import { z } from "zod";
 import type { Session } from "../auth/session";
 import type { Db } from "../db/connect";
-import { env } from "../env";
+import { env, type Env } from "../env";
 import { ApiError } from "../http/errors";
 import { logger } from "../logger";
 import { bindTools, toolSpecs } from "./tools";
@@ -69,31 +69,69 @@ const sleep = (ms: number, signal: AbortSignal) =>
 
 const busy = () => new ApiError("rate_limited", "The assistant is busy. Try again in a minute.");
 
+type LiveProvider = "groq" | "azure";
+
+/** Which provider drafts briefs: explicit setting, else Azure OpenAI, else Groq, else practice. */
+type ProviderSettings = Pick<
+  Env,
+  | "BRIEF_PROVIDER"
+  | "GROQ_API_KEY"
+  | "AZURE_OPENAI_ENDPOINT"
+  | "AZURE_OPENAI_API_KEY"
+  | "AZURE_OPENAI_DEPLOYMENT"
+>;
+
+export function briefProvider(e: ProviderSettings = env()): LiveProvider | "mock" {
+  if (e.BRIEF_PROVIDER) return e.BRIEF_PROVIDER;
+  if (e.AZURE_OPENAI_ENDPOINT && e.AZURE_OPENAI_API_KEY && e.AZURE_OPENAI_DEPLOYMENT)
+    return "azure";
+  return e.GROQ_API_KEY ? "groq" : "mock";
+}
+
+/** The model name shown on the brief. On Azure the deployment name stands in for it. */
+function briefModel(provider: LiveProvider | "mock"): string {
+  const e = env();
+  return provider === "azure" ? (e.AZURE_OPENAI_DEPLOYMENT ?? "azure") : e.BRIEF_MODEL;
+}
+
+/** Both providers speak the OpenAI chat-completions shape; only the address, key and extras differ. */
+function target(provider: LiveProvider) {
+  const e = env();
+  if (provider === "azure") {
+    return {
+      // Azure OpenAI v1 API: the deployment name goes in `model`; no api-version needed.
+      url: `${(e.AZURE_OPENAI_ENDPOINT ?? "").replace(/\/+$/, "")}/openai/v1/chat/completions`,
+      headers: { "api-key": e.AZURE_OPENAI_API_KEY ?? "" } as Record<string, string>,
+      body: { model: e.AZURE_OPENAI_DEPLOYMENT, temperature: 0.2 },
+    };
+  }
+  return {
+    url: "https://api.groq.com/openai/v1/chat/completions",
+    headers: { authorization: `Bearer ${e.GROQ_API_KEY}` } as Record<string, string>,
+    // Short private reasoning keeps each brief inside free-tier token limits.
+    body: { model: e.BRIEF_MODEL, temperature: 0.2, reasoning_effort: "low" },
+  };
+}
+
 /**
- * One model call. Free-tier rate limits (429) get one wait-and-retry (if the
- * wait is short); a turn the provider rejects as malformed is retried.
+ * One model call. Rate limits (429) get one wait-and-retry (if the wait is
+ * short); a turn the provider rejects as malformed is retried.
  */
-async function groqChat(
+async function chat(
+  provider: LiveProvider,
   messages: ChatMessage[],
   options: Record<string, unknown>,
   signal: AbortSignal,
 ): Promise<ChatMessage> {
-  const { GROQ_API_KEY, BRIEF_MODEL } = env();
+  const t = target(provider);
   for (let attempt = 0; attempt < 3; attempt++) {
     let res: Response;
     try {
-      res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      res = await fetch(t.url, {
         method: "POST",
         signal,
-        headers: { authorization: `Bearer ${GROQ_API_KEY}`, "content-type": "application/json" },
-        body: JSON.stringify({
-          model: BRIEF_MODEL,
-          temperature: 0.2,
-          // Short private reasoning keeps each brief inside free-tier token limits.
-          reasoning_effort: "low",
-          messages,
-          ...options,
-        }),
+        headers: { ...t.headers, "content-type": "application/json" },
+        body: JSON.stringify({ ...t.body, messages, ...options }),
       });
     } catch (err) {
       // A dropped or timed-out connection, not a provider answer. Retry once,
@@ -155,8 +193,7 @@ export async function draftBrief(
   const tools = bindTools(db, session, incidentId);
   // 404s and access errors surface before any model call.
   const incident = await tools.load();
-  const { BRIEF_PROVIDER, BRIEF_MODEL, GROQ_API_KEY } = env();
-  const provider = BRIEF_PROVIDER ?? (GROQ_API_KEY ? "groq" : "mock");
+  const provider = briefProvider();
   // The facts go in up front: one round trip fewer, which matters under
   // free-tier token-per-minute limits.
   const facts = await tools.call("get_incident", {});
@@ -179,7 +216,8 @@ export async function draftBrief(
   let draft: string | null = null;
   for (let turn = 0; turn < MAX_TURNS && draft === null; turn++) {
     const last = turn === MAX_TURNS - 1;
-    const reply = await groqChat(
+    const reply = await chat(
+      provider,
       messages,
       { tools: lookups, tool_choice: last ? "none" : "auto" },
       signal,
@@ -205,7 +243,8 @@ export async function draftBrief(
     { role: "user", content: draft },
   ];
   for (let attempt = 0; attempt < 2; attempt++) {
-    const reply = await groqChat(
+    const reply = await chat(
+      provider,
       structure,
       {
         response_format: {
@@ -221,7 +260,7 @@ export async function draftBrief(
       return IncidentBrief.parse({
         incidentId,
         provider,
-        model: BRIEF_MODEL,
+        model: briefModel(provider),
         generatedAt: new Date().toISOString(),
         ...rest,
         // A suggestion only makes sense when the evidence doesn't fit.

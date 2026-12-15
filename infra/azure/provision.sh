@@ -4,7 +4,7 @@
 #
 #   RG=<team-resource-group> OWNER=<your-name> bash infra/azure/provision.sh
 #
-# Creates a Standard_LRS storage account and one Ubuntu VM (B2s), then builds and
+# Creates a Standard_LRS storage account and one Ubuntu VM (2 vCPU, 8 GB), then builds and
 # starts infra/compose.prod.yaml on it. Safe to re-run to deploy new commits.
 # Passwords and keys are generated on the VM and stay there across re-runs.
 # SSH is not opened: everything goes through Azure's own run-command channel.
@@ -14,7 +14,7 @@ RG="${RG:?set RG to the team resource group}"
 OWNER="${OWNER:-unknown}"
 BRANCH="${BRANCH:-$(git rev-parse --abbrev-ref HEAD)}"
 REPO_URL="${REPO_URL:-https://github.com/davistar21/meridian.git}"
-VM_SIZE="${VM_SIZE:-Standard_B2s}"
+VM_SIZE="${VM_SIZE:-Standard_D2as_v6}"
 VM="${VM:-meridian-vm}"
 LOCATION="${LOCATION:-$(az group show -n "$RG" --query location -o tsv)}"
 SUFFIX="$(printf '%s' "$(az group show -n "$RG" --query id -o tsv)" | sha1sum | cut -c1-8)"

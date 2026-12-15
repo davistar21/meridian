@@ -29,7 +29,7 @@ Note: `agents-plan.md` ("Ballot Check", track 1) describes a different product. 
 ## P2: after Demo Day
 
 - Known-media match (perceptual hashes of viral clips, PRD §6.3.4).
-- Whisper transcription is off by default (`TRANSCRIBER=none`). The CPU model on a B2s is slow, so keep it off for the demo.
+- Whisper transcription is off by default (`TRANSCRIBER=none`). The CPU model on a 2 vCPU VM is slow, so keep it off for the demo.
 - Secrets in Key Vault, and a managed identity for Blob instead of the account-key connection string.
 - Load test (5,000 reports in the first hour), DPIA template, security self-review (R2).
 

@@ -29,7 +29,7 @@ The rest of this page is the same thing by hand.
    - Create a private container named `evidence`.
    - Copy the connection string from Access keys.
    - Its blob address (`https://<account>.blob.core.windows.net`) is `BLOB_PUBLIC_ORIGIN`.
-2. **Virtual machine**: Ubuntu 24.04 LTS, size B2s (2 vCPU, 4 GB), SSH key sign-in only, 64 GB disk.
+2. **Virtual machine**: Ubuntu 24.04 LTS, size D2as_v6 (2 vCPU, 8 GB; B2s is not offered to our subscription in South Africa North), SSH key sign-in only, 64 GB disk.
    - Network security group: allow inbound 22 (your IP only), 80 and 443. Nothing else.
    - Give the public IP a DNS name label (Configuration). That gives `<label>.<region>.cloudapp.azure.com`, which works as `MERIDIAN_DOMAIN`.
 
@@ -45,7 +45,7 @@ docker compose -f infra/compose.prod.yaml --env-file infra/prod.env up -d --buil
 
 The `migrate` service applies migrations, then web and worker start. Caddy fetches the certificate on the first request to the domain.
 
-Builds need about 4 GB of RAM. If a build is killed on a B2s, add swap: `sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile`.
+Builds need about 4 GB of RAM. If a build is killed on a smaller VM, add swap: `sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile`.
 
 ## 3. Once, after the first start
 

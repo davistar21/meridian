@@ -1,6 +1,6 @@
 #cloud-config
 # First boot of the Meridian VM: Docker, a swap file (the Next.js build needs more
-# than a B2s's 4 GB) and unattended security updates. No secrets in here.
+# than a 4 GB VM has) and unattended security updates. No secrets in here.
 package_update: true
 packages:
   - ca-certificates

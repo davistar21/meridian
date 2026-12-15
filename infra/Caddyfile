@@ -1,10 +1,9 @@
-# HTTPS in front of the web app. Caddy gets and renews the certificate itself.
-# No access log on purpose: Meridian never stores observers' IP addresses.
-{$SITE_ADDRESS} {
+# Caddy gets and renews the HTTPS certificate for MERIDIAN_DOMAIN by itself.
+{$MERIDIAN_DOMAIN} {
 	encode zstd gzip
-	reverse_proxy web:3000 {
-		# The app never reads client IPs; don't hand them over either.
-		header_up -X-Forwarded-For
-		header_up -X-Real-IP
+	# Evidence goes straight to Azure Blob, so requests here stay small.
+	request_body {
+		max_size 25MB
 	}
+	reverse_proxy web:3000
 }

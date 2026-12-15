@@ -1,15 +1,13 @@
-# Production stack for one VM (PRD §8): Caddy (HTTPS) -> web, plus the worker and Postgres.
-# Evidence media lives in Azure Blob Storage, not on the VM.
-#
-#   docker compose --env-file infra/prod.env -f infra/compose.prod.yaml up -d --build
-#
-# infra/prod.env is created by infra/azure/provision.sh (template: infra/prod.env.example).
-name: meridian
+# Production on one VM: docker compose -f infra/compose.prod.yaml --env-file infra/prod.env up -d --build
+# Secrets live in infra/prod.env on the server only (see infra/prod.env.example). Never commit it.
+name: meridian-prod
 
 x-app-env: &app-env
-  env_file: prod.env
-  environment:
-    DATABASE_URL: postgres://meridian:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in prod.env}@db:5432/meridian
+  NODE_ENV: production
+  DATABASE_URL: postgres://meridian:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/meridian
+  BLOB_CONNECTION_STRING: ${BLOB_CONNECTION_STRING:?set BLOB_CONNECTION_STRING}
+  BLOB_CONTAINER: ${BLOB_CONTAINER:-evidence}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
 
 services:
   db:
@@ -17,68 +15,63 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: meridian
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
       POSTGRES_DB: meridian
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U meridian -d meridian"]
-      interval: 2s
+      interval: 5s
       timeout: 3s
       retries: 30
 
-  # One-shot: applies migrations, then exits. Also used for seeding (see docs/azure.md).
   migrate:
-    <<: *app-env
-    build:
-      context: ..
-      dockerfile: apps/web/Dockerfile
-      target: tools
-    image: meridian-tools
-    command: ["pnpm", "--filter", "@meridian/web", "db:migrate"]
-    restart: "no"
+    build: { context: .., dockerfile: apps/web/Dockerfile, target: migrate }
+    environment: *app-env
     depends_on:
-      db:
-        condition: service_healthy
+      db: { condition: service_healthy }
+    restart: "no"
 
   web:
-    <<: *app-env
-    build:
-      context: ..
-      dockerfile: apps/web/Dockerfile
-      target: web
-    image: meridian-web
+    build: { context: .., dockerfile: apps/web/Dockerfile, target: runner }
     restart: unless-stopped
+    environment:
+      <<: *app-env
+      APP_VERSION: ${APP_VERSION:-prod}
+      BLOB_PUBLIC_ORIGIN: ${BLOB_PUBLIC_ORIGIN:?set BLOB_PUBLIC_ORIGIN}
+      ISSUER_KEY_ENC_KEY: ${ISSUER_KEY_ENC_KEY:?set ISSUER_KEY_ENC_KEY}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      AZURE_OPENAI_ENDPOINT: ${AZURE_OPENAI_ENDPOINT:-}
+      AZURE_OPENAI_API_KEY: ${AZURE_OPENAI_API_KEY:-}
+      AZURE_OPENAI_DEPLOYMENT: ${AZURE_OPENAI_DEPLOYMENT:-}
+      AUTH_DEV_LOGIN: "false"
     depends_on:
-      migrate:
-        condition: service_completed_successfully
+      migrate: { condition: service_completed_successfully }
 
   worker:
-    <<: *app-env
     build: ../workers/analysis
-    image: meridian-worker
     restart: unless-stopped
+    environment:
+      <<: *app-env
+      CLASSIFIER_PROVIDER: ${CLASSIFIER_PROVIDER:-mock}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AZURE_OPENAI_ENDPOINT: ${AZURE_OPENAI_ENDPOINT:-}
+      AZURE_OPENAI_API_KEY: ${AZURE_OPENAI_API_KEY:-}
+      AZURE_OPENAI_DEPLOYMENT: ${AZURE_OPENAI_DEPLOYMENT:-}
     depends_on:
-      migrate:
-        condition: service_completed_successfully
+      migrate: { condition: service_completed_successfully }
 
   caddy:
     image: caddy:2
     restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
+    ports: ["80:80", "443:443", "443:443/udp"]
     environment:
-      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in prod.env}
+      MERIDIAN_DOMAIN: ${MERIDIAN_DOMAIN:?set MERIDIAN_DOMAIN}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
-      - caddy-config:/config
-    depends_on:
-      - web
+    depends_on: [web]
 
 volumes:
   db-data:
   caddy-data:
-  caddy-config:

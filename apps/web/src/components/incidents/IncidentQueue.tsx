@@ -6,12 +6,20 @@ import {
   type IncidentSummary,
   type ListIncidentsQuery,
 } from "@meridian/core";
-import { RefreshCwIcon } from "lucide-react";
+import { DownloadIcon, RefreshCwIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { Banner, rowClickable, StatusBadge } from "@/components/meridian";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Label } from "@/components/ui/label";
 import {
@@ -213,6 +221,8 @@ export function IncidentQueue() {
           {state.kind === "ready" && (
             <span aria-live="polite">{fill(t.updated, { time: formatTime(state.at) })}</span>
           )}
+          {/* Mock data lives in the browser, so there is no file to download. */}
+          {state.kind === "ready" && !state.mocked && <ExportMenu type={type} />}
           <Button variant="outline" size="sm" onClick={() => setTick((n) => n + 1)}>
             <RefreshCwIcon aria-hidden="true" />
             {t.refresh}
@@ -382,5 +392,48 @@ function QueueCard({ incident: i }: { incident: IncidentSummary }) {
         </span>
       </div>
     </li>
+  );
+}
+
+/** Files for other tools. Same rules as the screen: the server picks the precision. */
+function ExportMenu({ type }: { type: TypeFilter }) {
+  const href = (format: "csv" | "geojson") => {
+    const q = new URLSearchParams({ format });
+    if (type !== "all") q.set("type", type);
+    return `/api/incidents/export?${q.toString()}`;
+  };
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" size="sm">
+          <DownloadIcon aria-hidden="true" />
+          {t.export.button}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-72">
+        <DropdownMenuLabel className="font-normal text-ink-2">
+          {type === "all"
+            ? t.export.scopeAll
+            : fill(t.export.scopeType, { type: m.incidentTypes[type] })}
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <a href={href("csv")} download>
+            <span className="flex flex-col">
+              <span>{t.export.csv}</span>
+              <span className="text-xs text-ink-2">{t.export.csvHint}</span>
+            </span>
+          </a>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <a href={href("geojson")} download>
+            <span className="flex flex-col">
+              <span>{t.export.geojson}</span>
+              <span className="text-xs text-ink-2">{t.export.geojsonHint}</span>
+            </span>
+          </a>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

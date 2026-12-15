@@ -5,6 +5,7 @@ import {
   IdCardIcon,
   InboxIcon,
   MapIcon,
+  PlugIcon,
   ScrollTextIcon,
   UsersIcon,
   type LucideIcon,
@@ -38,6 +39,12 @@ const items: { href: string; label: string; icon: LucideIcon; roles: readonly Ro
   },
   { href: "/dashboard/access-log", label: "Access log", icon: ScrollTextIcon, roles: ["admin"] },
   { href: "/dashboard/users", label: "Staff", icon: UsersIcon, roles: ["admin"] },
+  {
+    href: "/dashboard/integrations",
+    label: "Integrations",
+    icon: PlugIcon,
+    roles: ["admin"],
+  },
 ];
 
 /**

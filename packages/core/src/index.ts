@@ -16,3 +16,4 @@ export * from "./contracts/integrations";
 export * from "./taxonomy";
 export * from "./crypto";
 export * from "./contracts/brief";
+export * from "./contracts/voter";

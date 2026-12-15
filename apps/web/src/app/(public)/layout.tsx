@@ -16,6 +16,9 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
             <span className="text-[17px] font-bold">Meridian</span>
           </Link>
           <nav aria-label="Site" className="flex flex-wrap gap-1 text-sm">
+            <Link className="rounded-lg px-3 py-2 hover:bg-line-soft" href="/ask">
+              {t.nav.ask}
+            </Link>
             <Link className="rounded-lg px-3 py-2 hover:bg-line-soft" href="/verify">
               {t.nav.verify}
             </Link>

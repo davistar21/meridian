@@ -99,6 +99,13 @@
       "when": 1797229157250,
       "tag": "0013_webhooks",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797372473987,
+      "tag": "0014_voter_claims",
+      "breakpoints": true
     }
   ]
 }

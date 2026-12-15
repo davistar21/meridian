@@ -26,6 +26,28 @@ describe("assertSameOrigin", () => {
     expect(() => assertSameOrigin(request("POST", { origin: "https://evil.example" }))).toThrow();
   });
 
+  // What the container sees behind Caddy: its own address in the URL.
+  const proxied = (origin: string) =>
+    new Request("http://0.0.0.0:3000/api/users", {
+      method: "POST",
+      headers: { origin, host: "meridian.example", "x-forwarded-proto": "https" },
+    });
+
+  it("allows our own site behind the HTTPS proxy", () => {
+    expect(() => assertSameOrigin(proxied("https://meridian.example"))).not.toThrow();
+  });
+
+  it.each([
+    "https://evil.example",
+    "http://meridian.example",
+    "https://meridian.example:8443",
+    "https://meridian.example.evil.example",
+    "http://0.0.0.0:3000",
+    "null",
+  ])("rejects %s behind the proxy", (origin) => {
+    expect(() => assertSameOrigin(proxied(origin))).toThrow();
+  });
+
   it("rejects a malformed origin", () => {
     expect(() => assertSameOrigin(request("POST", { origin: "not a url" }))).toThrow();
   });

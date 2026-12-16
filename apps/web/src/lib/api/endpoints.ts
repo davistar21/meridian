@@ -1,6 +1,12 @@
 import {
+  AskResponse,
+  CheckClaimResponse,
   ImportPollingUnitsResponse,
+  ListVoterClaimsResponse,
+  VoterClaim,
   type ImportPollingUnitsRequest,
+  type ReviewVoterClaimRequest,
+  type VoterRequest,
   CreateWebhookResponse,
   ListWebhookDeliveriesResponse,
   ListWebhooksResponse,
@@ -106,6 +112,22 @@ export const api = {
       call("users.update", UpdateUserResponse, `/api/users/${seg(id)}`, { method: "PATCH", body }),
   },
 
+  voter: {
+    ask: (body: VoterRequest) =>
+      call("voter.ask", AskResponse, "/api/voter/ask", { method: "POST", body }),
+    check: (body: VoterRequest) =>
+      call("voter.check", CheckClaimResponse, "/api/voter/check", { method: "POST", body }),
+    claims: () => call("voter.claims", ListVoterClaimsResponse, "/api/voter/claims"),
+    reviewClaim: (id: string, body: ReviewVoterClaimRequest) =>
+      call("voter.reviewClaim", VoterClaim, `/api/voter/claims/${seg(id)}/review`, {
+        method: "POST",
+        body,
+      }),
+    removeClaim: (id: string) =>
+      call("voter.removeClaim", z.object({ ok: z.literal(true) }), `/api/voter/claims/${seg(id)}`, {
+        method: "DELETE",
+      }),
+  },
   webhooks: {
     list: () => call("webhooks.list", ListWebhooksResponse, "/api/webhooks"),
     create: (body: In<typeof CreateWebhookRequest>) =>

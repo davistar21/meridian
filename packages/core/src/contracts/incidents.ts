@@ -35,7 +35,7 @@ export const LivenessResult = z.object({
 export type LivenessResult = z.infer<typeof LivenessResult>;
 
 export const ClassifierResult = z.object({
-  provider: z.enum(["mock", "claude"]),
+  provider: z.enum(["mock", "claude", "azure"]),
   type: IncidentType,
   confidence: z.number().min(0).max(1),
   reason: z.string(),
@@ -49,7 +49,7 @@ export type ClassifierResult = z.infer<typeof ClassifierResult>;
  * "decision support".
  */
 export const TypeHint = z.object({
-  provider: z.enum(["mock", "claude"]),
+  provider: z.enum(["mock", "claude", "azure"]),
   suggestedType: IncidentType,
   confidence: z.number().min(0).max(1),
   reason: z.string().max(500),
@@ -161,7 +161,8 @@ export const IncidentSummary = z.object({
   collusionFlag: z.boolean(),
   /** At least one report in the incident was sent with the duress flag. */
   duress: z.boolean(),
-  reportCount: z.number().int().min(1),
+  /** Reports that count. 0 when every report was rejected; those stay listed in the detail. */
+  reportCount: z.number().int().min(0),
   firstReportAt: IsoDateTime,
   lastReportAt: IsoDateTime,
 });

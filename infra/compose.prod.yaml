@@ -41,6 +41,9 @@ services:
       BLOB_PUBLIC_ORIGIN: ${BLOB_PUBLIC_ORIGIN:?set BLOB_PUBLIC_ORIGIN}
       ISSUER_KEY_ENC_KEY: ${ISSUER_KEY_ENC_KEY:?set ISSUER_KEY_ENC_KEY}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
+      AZURE_OPENAI_ENDPOINT: ${AZURE_OPENAI_ENDPOINT:-}
+      AZURE_OPENAI_API_KEY: ${AZURE_OPENAI_API_KEY:-}
+      AZURE_OPENAI_DEPLOYMENT: ${AZURE_OPENAI_DEPLOYMENT:-}
       AUTH_DEV_LOGIN: "false"
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -52,6 +55,9 @@ services:
       <<: *app-env
       CLASSIFIER_PROVIDER: ${CLASSIFIER_PROVIDER:-mock}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AZURE_OPENAI_ENDPOINT: ${AZURE_OPENAI_ENDPOINT:-}
+      AZURE_OPENAI_API_KEY: ${AZURE_OPENAI_API_KEY:-}
+      AZURE_OPENAI_DEPLOYMENT: ${AZURE_OPENAI_DEPLOYMENT:-}
     depends_on:
       migrate: { condition: service_completed_successfully }
 

@@ -4,13 +4,38 @@ One small VM runs everything with Docker Compose: web, worker, Postgres with Pos
 
 Keep costs low. The organisers ask us not to create expensive resources without approval.
 
+## Quick way: one command
+
+Steps 1 and 2 and the CORS step below, done for you. In the Azure portal open Cloud Shell (Bash) and run:
+
+```sh
+git clone https://github.com/davistar21/meridian.git && cd meridian
+RG=<team-resource-group> OWNER=<your-name> bash infra/azure/provision.sh
+```
+
+Run it again to deploy new commits. Secrets are generated on the VM and kept. SSH stays closed. Then create the first admin, also from Cloud Shell (it asks for an email and a name, and shows the password once):
+
+```sh
+bash infra/azure/first-admin.sh
+```
+
+For a demo, load six made-up incidents. This adds no account anyone can sign in to:
+
+```sh
+bash infra/azure/demo-data.sh
+```
+
+Optional AI: deploy a small Azure OpenAI chat model that accepts images (for example `gpt-4.1-mini`), then run `provision.sh` again with `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY` and `AZURE_OPENAI_DEPLOYMENT` set. Add `CLASSIFIER_PROVIDER=azure` for type hints.
+
+The rest of this page is the same thing by hand.
+
 ## 1. In the Azure portal (team resource group)
 
 1. **Storage account** (Standard, LRS). Then:
    - Create a private container named `evidence`.
    - Copy the connection string from Access keys.
    - Its blob address (`https://<account>.blob.core.windows.net`) is `BLOB_PUBLIC_ORIGIN`.
-2. **Virtual machine**: Ubuntu 24.04 LTS, size B2s (2 vCPU, 4 GB), SSH key sign-in only, 64 GB disk.
+2. **Virtual machine**: Ubuntu 24.04 LTS, size D2as_v6 (2 vCPU, 8 GB; B2s is not offered to our subscription in South Africa North), SSH key sign-in only, 64 GB disk.
    - Network security group: allow inbound 22 (your IP only), 80 and 443. Nothing else.
    - Give the public IP a DNS name label (Configuration). That gives `<label>.<region>.cloudapp.azure.com`, which works as `MERIDIAN_DOMAIN`.
 
@@ -26,7 +51,7 @@ docker compose -f infra/compose.prod.yaml --env-file infra/prod.env up -d --buil
 
 The `migrate` service applies migrations, then web and worker start. Caddy fetches the certificate on the first request to the domain.
 
-Builds need about 4 GB of RAM. If a build is killed on a B2s, add swap: `sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile`.
+Builds need about 4 GB of RAM. If a build is killed on a smaller VM, add swap: `sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile`.
 
 ## 3. Once, after the first start
 

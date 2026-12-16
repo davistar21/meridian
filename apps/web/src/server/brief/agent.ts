@@ -1,11 +1,10 @@
 import "server-only";
 import { IncidentBrief, IncidentType, type BriefStep } from "@meridian/core";
 import { z } from "zod";
+import { briefModel, briefProvider, chat, parseArgs, type ChatMessage } from "../ai/chat";
 import type { Session } from "../auth/session";
 import type { Db } from "../db/connect";
-import { env } from "../env";
 import { ApiError } from "../http/errors";
-import { logger } from "../logger";
 import { bindTools, toolSpecs } from "./tools";
 
 /**
@@ -20,6 +19,8 @@ import { bindTools, toolSpecs } from "./tools";
  * It can't change anything: every tool is a read, and the brief has no
  * outcome field. The analyst still answers the review questions.
  */
+
+export { briefProvider };
 
 const MAX_TURNS = 5;
 const TIMEOUT_MS = 45_000;
@@ -52,101 +53,6 @@ const BriefFields = IncidentBrief.pick({
 // Providers don't need the "$schema" header; dropping it saves tokens.
 const briefSchema = (({ $schema: _drop, ...rest }) => rest)(z.toJSONSchema(BriefFields));
 
-interface ChatMessage {
-  role: "system" | "user" | "assistant" | "tool";
-  content: string | null;
-  tool_calls?: { id: string; type: "function"; function: { name: string; arguments: string } }[];
-  tool_call_id?: string;
-}
-
-const sleep = (ms: number, signal: AbortSignal) =>
-  new Promise<void>((resolve, reject) => {
-    const t = setTimeout(resolve, ms);
-    signal.addEventListener("abort", () => (clearTimeout(t), reject(signal.reason)), {
-      once: true,
-    });
-  });
-
-const busy = () => new ApiError("rate_limited", "The assistant is busy. Try again in a minute.");
-
-/**
- * One model call. Free-tier rate limits (429) get one wait-and-retry (if the
- * wait is short); a turn the provider rejects as malformed is retried.
- */
-async function groqChat(
-  messages: ChatMessage[],
-  options: Record<string, unknown>,
-  signal: AbortSignal,
-): Promise<ChatMessage> {
-  const { GROQ_API_KEY, BRIEF_MODEL } = env();
-  for (let attempt = 0; attempt < 3; attempt++) {
-    let res: Response;
-    try {
-      res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        signal,
-        headers: { authorization: `Bearer ${GROQ_API_KEY}`, "content-type": "application/json" },
-        body: JSON.stringify({
-          model: BRIEF_MODEL,
-          temperature: 0.2,
-          // Short private reasoning keeps each brief inside free-tier token limits.
-          reasoning_effort: "low",
-          messages,
-          ...options,
-        }),
-      });
-    } catch (err) {
-      // A dropped or timed-out connection, not a provider answer. Retry once,
-      // unless our own overall time limit is what stopped it.
-      if (signal.aborted)
-        throw new ApiError("unavailable", "The assistant took too long. Try again.");
-      logger.warn(
-        { attempt, reason: err instanceof Error ? err.message : "unknown" },
-        "brief model unreachable",
-      );
-      if (attempt === 0) continue;
-      break;
-    }
-    if (res.ok) {
-      const json = (await res.json()) as { choices?: { message?: ChatMessage }[] };
-      const message = json.choices?.[0]?.message;
-      if (!message) break;
-      return {
-        role: "assistant",
-        content: message.content ?? null,
-        ...(message.tool_calls?.length ? { tool_calls: message.tool_calls } : {}),
-      };
-    }
-    // The message can echo our prompt; log only the provider's error code.
-    const code = await res
-      .json()
-      .then((j: { error?: { code?: string; type?: string } }) => j.error?.code ?? j.error?.type)
-      .catch(() => undefined);
-    logger.warn({ status: res.status, providerError: code, attempt }, "brief model request failed");
-    if (res.status === 429) {
-      const header = Number(res.headers.get("retry-after") ?? Number.NaN);
-      const wait = Number.isFinite(header) && header >= 0 ? header : 10;
-      if (attempt > 0 || wait > 20) throw busy();
-      await sleep(wait * 1000, signal);
-      continue;
-    }
-    if (res.status === 400 && (code === "tool_use_failed" || code === "json_validate_failed")) {
-      continue;
-    }
-    break;
-  }
-  throw new ApiError("unavailable", "The assistant couldn't be reached. Try again.");
-}
-
-function parseArgs(raw: string): Record<string, unknown> {
-  try {
-    const v: unknown = JSON.parse(raw || "{}");
-    return v && typeof v === "object" ? (v as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
-}
-
 export async function draftBrief(
   db: Db,
   session: Session,
@@ -155,8 +61,7 @@ export async function draftBrief(
   const tools = bindTools(db, session, incidentId);
   // 404s and access errors surface before any model call.
   const incident = await tools.load();
-  const { BRIEF_PROVIDER, BRIEF_MODEL, GROQ_API_KEY } = env();
-  const provider = BRIEF_PROVIDER ?? (GROQ_API_KEY ? "groq" : "mock");
+  const provider = briefProvider();
   // The facts go in up front: one round trip fewer, which matters under
   // free-tier token-per-minute limits.
   const facts = await tools.call("get_incident", {});
@@ -179,7 +84,8 @@ export async function draftBrief(
   let draft: string | null = null;
   for (let turn = 0; turn < MAX_TURNS && draft === null; turn++) {
     const last = turn === MAX_TURNS - 1;
-    const reply = await groqChat(
+    const reply = await chat(
+      provider,
       messages,
       { tools: lookups, tool_choice: last ? "none" : "auto" },
       signal,
@@ -205,7 +111,8 @@ export async function draftBrief(
     { role: "user", content: draft },
   ];
   for (let attempt = 0; attempt < 2; attempt++) {
-    const reply = await groqChat(
+    const reply = await chat(
+      provider,
       structure,
       {
         response_format: {
@@ -221,7 +128,7 @@ export async function draftBrief(
       return IncidentBrief.parse({
         incidentId,
         provider,
-        model: BRIEF_MODEL,
+        model: briefModel(provider),
         generatedAt: new Date().toISOString(),
         ...rest,
         // A suggestion only makes sense when the evidence doesn't fit.

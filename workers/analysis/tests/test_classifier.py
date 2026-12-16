@@ -1,8 +1,12 @@
 """Classifier tests use the mock provider only; no paid API calls."""
 
+import json
+from typing import Any
+
 import pytest
 
 from meridian_worker.classifier import (
+    AzureOpenAIClassifier,
     ClassifierError,
     ClassifierInput,
     ClaudeClassifier,
@@ -79,3 +83,56 @@ def test_claude_requires_explicit_configuration(monkeypatch: pytest.MonkeyPatch)
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     with pytest.raises(RuntimeError, match="ANTHROPIC_API_KEY"):
         ClaudeClassifier("test-model")
+
+
+def _azure_reply(content: str) -> bytes:
+    return json.dumps({"choices": [{"message": {"content": content}}]}).encode()
+
+
+def test_azure_classifier_sends_frames_and_parses_json() -> None:
+    sent: dict[str, Any] = {}
+
+    def transport(url: str, headers: dict[str, str], body: bytes) -> bytes:
+        sent.update(url=url, headers=headers, body=json.loads(body))
+        return _azure_reply('{"type": "vote_buying", "confidence": 0.8, "reason": "cash"}')
+
+    classifier = AzureOpenAIClassifier(
+        "https://x.openai.azure.com/", "key", "gpt-mini", transport=transport
+    )
+    result = classifier.classify(
+        ClassifierInput(note="money", transcript=None, observer_type="other", keyframes=(b"jpg",))
+    )
+    assert result == {
+        "provider": "azure",
+        "type": "vote_buying",
+        "confidence": 0.8,
+        "reason": "cash",
+    }
+    assert sent["url"] == "https://x.openai.azure.com/openai/v1/chat/completions"
+    assert sent["headers"]["api-key"] == "key"
+    assert sent["body"]["model"] == "gpt-mini"
+    parts = sent["body"]["messages"][1]["content"]
+    assert parts[1]["image_url"]["url"].startswith("data:image/jpeg;base64,")
+
+
+def test_azure_classifier_rejects_unknown_type() -> None:
+    def transport(_url: str, _headers: dict[str, str], _body: bytes) -> bytes:
+        return _azure_reply('{"type": "rigging", "confidence": 1, "reason": "x"}')
+
+    classifier = AzureOpenAIClassifier(
+        "https://x.openai.azure.com",
+        "key",
+        "d",
+        transport=transport,
+    )
+    with pytest.raises(ClassifierError):
+        classifier.classify(
+            ClassifierInput(note=None, transcript=None, observer_type=None, keyframes=())
+        )
+
+
+def test_azure_classifier_needs_its_settings() -> None:
+    with pytest.raises(RuntimeError):
+        AzureOpenAIClassifier("http://insecure", "key", "d")
+    with pytest.raises(RuntimeError):
+        AzureOpenAIClassifier("https://x", "", "d")

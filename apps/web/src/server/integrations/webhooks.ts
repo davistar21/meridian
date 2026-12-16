@@ -222,6 +222,7 @@ export async function emitIncidentReviewed(
   if (!row) throw notFound("Incident");
   const reports = await tx
     .select({
+      status: incidentReports.status,
       pseudonymHash: incidentReports.pseudonymHash,
       deviceThumbprint: incidentReports.deviceThumbprint,
       duress: incidentReports.duress,

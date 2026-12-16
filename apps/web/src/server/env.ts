@@ -22,11 +22,19 @@ const EnvSchema = z
     DATABASE_URL: z.url(),
     BLOB_CONNECTION_STRING: z.string().min(1),
     BLOB_CONTAINER: z.string().min(3).default("evidence"),
-    CLASSIFIER_PROVIDER: z.enum(["mock", "claude"]).default("mock"),
-    /** Incident-brief assistant. Unset: Groq when GROQ_API_KEY is set, else a labelled practice brief. */
-    BRIEF_PROVIDER: blankIsUnset(z.enum(["groq", "mock"])),
+    CLASSIFIER_PROVIDER: z.enum(["mock", "claude", "azure"]).default("mock"),
+    /**
+     * Incident-brief assistant. Unset: Azure OpenAI when AZURE_OPENAI_ENDPOINT is set,
+     * else Groq when GROQ_API_KEY is set, else a labelled practice brief.
+     */
+    BRIEF_PROVIDER: blankIsUnset(z.enum(["groq", "azure", "mock"])),
     GROQ_API_KEY: blankIsUnset(z.string().min(1)),
     BRIEF_MODEL: z.string().min(1).default("openai/gpt-oss-120b"),
+    /** Azure OpenAI / Foundry resource, e.g. https://meridian-ai.openai.azure.com */
+    AZURE_OPENAI_ENDPOINT: blankIsUnset(z.url()),
+    AZURE_OPENAI_API_KEY: blankIsUnset(z.string().min(1)),
+    /** The deployment name (not the model name) created in the Foundry portal. */
+    AZURE_OPENAI_DEPLOYMENT: blankIsUnset(z.string().min(1)),
     AUTH_DEV_LOGIN: booleanString,
     /** 32 bytes, base64url. Encrypts issuer (pseudonym-signing) private keys at rest. */
     ISSUER_KEY_ENC_KEY: z
@@ -51,7 +59,19 @@ const EnvSchema = z
   .refine((e) => e.BRIEF_PROVIDER !== "groq" || e.GROQ_API_KEY !== undefined, {
     message: "GROQ_API_KEY is required when BRIEF_PROVIDER=groq",
     path: ["GROQ_API_KEY"],
-  });
+  })
+  .refine(
+    (e) =>
+      e.BRIEF_PROVIDER !== "azure" ||
+      (e.AZURE_OPENAI_ENDPOINT !== undefined &&
+        e.AZURE_OPENAI_API_KEY !== undefined &&
+        e.AZURE_OPENAI_DEPLOYMENT !== undefined),
+    {
+      message:
+        "AZURE_OPENAI_ENDPOINT, AZURE_OPENAI_API_KEY and AZURE_OPENAI_DEPLOYMENT are required when BRIEF_PROVIDER=azure",
+      path: ["AZURE_OPENAI_ENDPOINT"],
+    },
+  );
 
 export type Env = z.infer<typeof EnvSchema>;
 

@@ -22,7 +22,7 @@ vi.mock("./tools", () => ({
   }),
 }));
 
-const { draftBrief } = await import("./agent");
+const { draftBrief, briefProvider } = await import("./agent");
 
 const brief = {
   summary: "Four observers said vote buying at one polling unit.",
@@ -189,5 +189,29 @@ describe("incident brief assistant", () => {
     ]);
     await run();
     expect(bodies[4]!.tool_choice).toBe("none");
+  });
+});
+
+describe("briefProvider", () => {
+  const base = {};
+  it("prefers Azure OpenAI when it is fully configured", () => {
+    expect(
+      briefProvider({
+        ...base,
+        GROQ_API_KEY: "g",
+        AZURE_OPENAI_ENDPOINT: "https://x.openai.azure.com",
+        AZURE_OPENAI_API_KEY: "k",
+        AZURE_OPENAI_DEPLOYMENT: "d",
+      }),
+    ).toBe("azure");
+  });
+  it("falls back to Groq, then to the practice brief", () => {
+    expect(briefProvider({ ...base, GROQ_API_KEY: "g", AZURE_OPENAI_ENDPOINT: "https://x" })).toBe(
+      "groq",
+    );
+    expect(briefProvider(base)).toBe("mock");
+  });
+  it("an explicit setting wins", () => {
+    expect(briefProvider({ ...base, BRIEF_PROVIDER: "mock", GROQ_API_KEY: "g" })).toBe("mock");
   });
 });

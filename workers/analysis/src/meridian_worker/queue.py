@@ -55,7 +55,24 @@ def claim(conn: Connection[Any], stale_lock_minutes: int = 10) -> Job | None:
     )
 
 
+def _reject_report(conn: Connection[Any], job: Job, reason: str) -> None:
+    """The media isn't what the phone signed, so the report must stop counting as a witness."""
+    row = conn.execute(
+        "UPDATE reports SET status = 'rejected', rejection_reason = %s"
+        " WHERE verify_media_job_id = %s AND status <> 'rejected' RETURNING id",
+        (f"media_check_failed: {reason}"[:1000], job.id),
+    ).fetchone()
+    if row is not None:
+        conn.execute(
+            "UPDATE incident_reports SET status = 'rejected' WHERE report_id = %s", (row[0],)
+        )
+
+
 def complete(conn: Connection[Any], job: Job, result: dict[str, Any]) -> None:
+    """Mark the job done. A failed media check rejects its report in the same transaction,
+    so a crash can't leave the job done and the report still counted."""
+    if job.type == "verify_media" and result.get("ok") is False:
+        _reject_report(conn, job, str(result.get("reason", "unknown")))
     conn.execute(
         "UPDATE jobs SET status = 'done', result = %s, locked_at = NULL, last_error = NULL,"
         " updated_at = now() WHERE id = %s",

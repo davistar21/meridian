@@ -1,0 +1,15 @@
+#cloud-config
+# First boot of the Meridian VM: Docker, a swap file (the Next.js build needs more
+# than a 4 GB VM has) and unattended security updates. No secrets in here.
+package_update: true
+packages:
+  - ca-certificates
+  - curl
+  - git
+  - unattended-upgrades
+runcmd:
+  - curl -fsSL https://get.docker.com | sh
+  - usermod -aG docker meridian
+  - fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+  - echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  - systemctl enable --now docker

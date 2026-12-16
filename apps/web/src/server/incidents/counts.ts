@@ -1,9 +1,12 @@
+import type { ReportStatus } from "@meridian/core";
+
 /**
  * One report's contribution to an incident's witness/collusion counts. The
  * pseudonym is already hashed by ingest; the device thumbprint is the stable
  * key Noah stores with each report.
  */
 export interface IncidentReportIdentity {
+  status: ReportStatus;
   pseudonymHash: string;
   deviceThumbprint: string;
   duress: boolean;
@@ -17,12 +20,17 @@ export interface IncidentCounts {
   reportCount: number;
 }
 
+export const isCounted = (report: Pick<IncidentReportIdentity, "status">) =>
+  report.status !== "rejected";
+
 /**
  * Witness count is distinct pseudonyms, not report count: one observer can
  * send several reports. Collusion is one device thumbprint appearing under at
- * least two different pseudonyms in the same incident.
+ * least two different pseudonyms in the same incident. Rejected reports (the
+ * media isn't what the phone signed) stay listed but never count.
  */
-export function incidentCounts(reports: readonly IncidentReportIdentity[]): IncidentCounts {
+export function incidentCounts(all: readonly IncidentReportIdentity[]): IncidentCounts {
+  const reports = all.filter(isCounted);
   const pseudonyms = new Set<string>();
   const pseudonymsByDevice = new Map<string, Set<string>>();
 

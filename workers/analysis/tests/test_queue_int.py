@@ -172,3 +172,97 @@ def test_report_writer_raises_when_the_report_is_not_clustered(
             {"verdict": "inconclusive", "signals": []},
             {"provider": "mock", "type": "other", "confidence": 0.2, "reason": "no signal"},
         )
+
+
+def _insert_signed_report(conn: psycopg.Connection[Any], job_id: str) -> tuple[str, str]:
+    """A clustered report with its evidence row, pointing at its verify_media job."""
+    report_id, incident_id = _insert_report(conn)
+    conn.execute(
+        """
+        INSERT INTO issuer_keys
+          (id, ward_id, election_date, public_key_spki, private_key_ciphertext, private_key_iv)
+        SELECT 'test-media-key', ward_id, '2099-01-01', 'x', 'x', 'x'
+        FROM incident_reports WHERE report_id = %s
+        """,
+        (report_id,),
+    )
+    conn.execute(
+        """
+        INSERT INTO reports
+          (id, status, pseudonym, pseudonym_signature, pseudonym_hash, issuer_key_id, ward_id,
+           election_date, place_id, device_thumbprint, signed_manifest, manifest_hash,
+           media_blob_key, sensor_log_blob_key, captured_at, verify_media_job_id)
+        SELECT report_id, 'verified', 'x', 'x', pseudonym_hash, 'test-media-key', ward_id,
+               '2099-01-01', gen_random_uuid(), device_thumbprint, '{}', %s, 'm', 's', now(), %s
+        FROM incident_reports WHERE report_id = %s
+        """,
+        (f"test-{report_id}", job_id, report_id),
+    )
+    conn.commit()
+    return report_id, incident_id
+
+
+def _statuses(conn: psycopg.Connection[Any], report_id: str) -> tuple[Any, ...]:
+    row = conn.execute(
+        "SELECT r.status, r.rejection_reason, ir.status FROM reports r"
+        " JOIN incident_reports ir ON ir.report_id = r.id WHERE r.id = %s",
+        (report_id,),
+    ).fetchone()
+    assert row is not None
+    return row
+
+
+def _ok(_payload: dict[str, Any]) -> dict[str, Any]:
+    return {"ok": True}
+
+
+def _tampered(_payload: dict[str, Any]) -> dict[str, Any]:
+    return {"ok": False, "reason": "media sha256 mismatch"}
+
+
+def _storage_down(_payload: dict[str, Any]) -> dict[str, Any]:
+    raise ConnectionError("storage unavailable")
+
+
+REJECTED = ("rejected", "media_check_failed: media sha256 mismatch", "rejected")
+
+
+@pytest.mark.parametrize(
+    ("handler", "job_status", "expected"),
+    [
+        (_tampered, "done", REJECTED),
+        (_ok, "done", ("verified", None, "verified")),
+        (_storage_down, "queued", ("verified", None, "verified")),
+    ],
+)
+def test_only_a_failed_media_check_rejects_the_report(
+    conn: psycopg.Connection[Any],
+    monkeypatch: pytest.MonkeyPatch,
+    handler: Any,
+    job_status: str,
+    expected: tuple[Any, ...],
+) -> None:
+    job_id = enqueue(conn, "verify_media", {})
+    report_id, incident_id = _insert_signed_report(conn, job_id)
+    monkeypatch.setitem(handlers.HANDLERS, "verify_media", handler)
+    try:
+        run_once(conn, CFG)
+        job = conn.execute("SELECT status FROM jobs WHERE id = %s", (job_id,)).fetchone()
+        assert job == (job_status,)
+        assert _statuses(conn, report_id) == expected
+
+        # Analysis can finish after the media check; it must not revive a rejected report.
+        PostgresReportWriter(URL).write(
+            report_id,
+            {"verdict": "pass", "signals": []},
+            {"provider": "mock", "type": "other", "confidence": 0.2, "reason": "no signal"},
+        )
+        conn.rollback()
+        after = _statuses(conn, report_id)[2]
+        assert after == ("rejected" if expected == REJECTED else "analysed")
+    finally:
+        conn.rollback()
+        conn.execute("DELETE FROM reports WHERE id = %s", (report_id,))
+        conn.execute("DELETE FROM issuer_keys WHERE id = 'test-media-key'")
+        conn.execute("DELETE FROM incidents WHERE id = %s", (incident_id,))
+        conn.commit()

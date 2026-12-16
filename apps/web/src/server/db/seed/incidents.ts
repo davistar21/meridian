@@ -8,7 +8,7 @@ import type {
   ReviewOutcome,
   Verdict,
 } from "@meridian/core";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, like } from "drizzle-orm";
 import type { Db } from "../connect";
 import {
   evidencePacks,
@@ -275,28 +275,34 @@ function reportRowsFor(
 /**
  * Seed the six hand-written incidents used by the dashboard and integration
  * tests. Idempotent by fixed IDs; call resetIncidentFixtures() to restore state.
+ * `reviewers` says who wrote the sample reviews; by default, the seeded staff.
  */
-export async function seedIncidentFixtures(db: Db): Promise<void> {
+export async function seedIncidentFixtures(
+  db: Db,
+  reviewers?: { analystId: string; legalId: string },
+): Promise<void> {
   const wardRows = await db
     .select({ id: wards.id, centroid: wards.centroid })
     .from(wards)
+    // Only the made-up state: never place a made-up incident in a real ward.
+    .where(like(wards.code, "38-%"))
     .orderBy(asc(wards.code))
     .limit(FIXTURES.length);
   if (wardRows.length < FIXTURES.length) {
     throw new Error("seed geography before incidents");
   }
 
-  const [analyst] = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.role, "vetted_analyst"))
-    .limit(1);
-  const [legal] = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.role, "legal"))
-    .limit(1);
-  if (!analyst || !legal) throw new Error("seed staff before incidents");
+  const firstWithRole = async (role: "vetted_analyst" | "legal") => {
+    const [user] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.role, role))
+      .limit(1);
+    if (!user) throw new Error("seed staff before incidents");
+    return user.id;
+  };
+  const analystId = reviewers?.analystId ?? (await firstWithRole("vetted_analyst"));
+  const legalId = reviewers?.legalId ?? (await firstWithRole("legal"));
 
   for (const [incidentIndex, fixture] of FIXTURES.entries()) {
     const ward = wardRows[incidentIndex];
@@ -356,7 +362,7 @@ export async function seedIncidentFixtures(db: Db): Promise<void> {
         .values({
           id: `00000000-0000-4000-8000-${String(1001 + incidentIndex).padStart(12, "0")}`,
           incidentId: fixture.id,
-          byUserId: fixture.review.actor === "legal" ? legal.id : analyst.id,
+          byUserId: fixture.review.actor === "legal" ? legalId : analystId,
           action: fixture.review.action,
           type: fixture.type,
           comment: fixture.review.comment,

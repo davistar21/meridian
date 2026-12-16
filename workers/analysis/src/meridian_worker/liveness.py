@@ -38,6 +38,9 @@ CLOCK_JUMP_FLAG_MS = 2_000.0
 MIN_MOTION_SAMPLES = 3
 MIN_SCREEN_SAMPLES = 8
 MAX_SCREEN_SAMPLES = 128
+# Brightness (0..1) must swing by at least about one grey level (RMS) to judge.
+# Below that, the rhythm is the video encoder's own refresh, not a screen.
+MIN_SCREEN_RMS = 1.0 / 255.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -204,6 +207,14 @@ def assess_screen(luminance_profile: Sequence[float] | None) -> Signal:
             "inconclusive",
             None,
             "Luminance profile is flat.",
+        )
+    rms = math.sqrt(_variance(samples))
+    if rms < MIN_SCREEN_RMS:
+        return Signal(
+            "screen_artefacts",
+            "inconclusive",
+            None,
+            f"Brightness barely changes ({rms * 255:.2f} grey levels); too little to judge.",
         )
 
     powers = _power_spectrum(samples)

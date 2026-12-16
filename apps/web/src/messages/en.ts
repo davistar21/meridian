@@ -332,20 +332,14 @@ export const en = {
       {
         h: "Record and seal",
         p: "An observer films at a polling unit. The phone fingerprints and signs each recording as it's made, and keeps it encrypted until there's signal to send it.",
-        img: "/landing/record.png",
-        alt: "The observer app on a phone, choosing what happened before recording",
       },
       {
         h: "Review by place and type",
         p: "Reports of the same thing at the same place become one incident. Analysts see how many observers saw it, what the automated checks found, and decide what happens next.",
-        img: "/landing/review.png",
-        alt: "An incident in the situation room, with its reports, checks and review",
       },
       {
         h: "A pack anyone can check",
         p: "Legal staff build an evidence pack: the media, the signatures and the custody log in one ZIP file. Anyone can check it on the verify page, and the file never leaves their computer.",
-        img: "/landing/verify.png",
-        alt: "The verify page after checking an evidence pack, every check passed",
       },
     ],
     votersTitle: "For voters",
@@ -374,6 +368,7 @@ export const en = {
       "Observers' real details are sealed before they reach the server. Opening them takes two of three key holders, for example on a court order.",
       "Reports carry a code name for one ward on one day, so they can't be traced to a person or linked across wards.",
       "Meridian doesn't store IP addresses. Most staff see ward-level locations; exact points are for vetted analysts and legal, and every view is logged.",
+      "Voters' questions aren't stored. Claims are kept without the sender, with phone and ID numbers removed.",
     ],
     safetyMore: "How we handle data",
     worksTitle: "Works with what you use",

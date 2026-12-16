@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { getMessages } from "@/messages";
@@ -33,11 +32,11 @@ export default function LandingPage() {
         <h2 id="steps" className="font-serif text-3xl font-semibold">
           {t.stepsTitle}
         </h2>
-        <ol className="flex flex-col gap-12">
+        <ol className="grid gap-8 md:grid-cols-3">
           {t.steps.map((step, i) => (
-            <li key={step.h} className="grid items-center gap-6 sm:grid-cols-2 sm:gap-10">
-              <div className={i % 2 === 1 ? "sm:order-2" : undefined}>
-                <h3 className="flex items-baseline gap-3 font-serif text-2xl font-semibold">
+            <li key={step.h}>
+              <div>
+                <h3 className="flex items-baseline gap-2.5 font-serif text-xl font-semibold">
                   <span className="font-sans text-base font-semibold text-saffron-700 tabular-nums">
                     {i + 1}
                   </span>
@@ -45,14 +44,6 @@ export default function LandingPage() {
                 </h3>
                 <p className="mt-2 text-ink-2">{step.p}</p>
               </div>
-              <Image
-                src={step.img}
-                alt={step.alt}
-                width={1200}
-                height={900}
-                sizes="(min-width: 640px) 360px, 100vw"
-                className="h-auto w-full rounded-xl border border-line bg-surface"
-              />
             </li>
           ))}
         </ol>

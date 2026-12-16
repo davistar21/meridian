@@ -11,7 +11,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
     <div className={`${playfair.variable} flex min-h-dvh flex-col`}>
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-7">
-          <Link href="/about" className="flex items-center gap-2.5">
+          <Link href="/" className="flex items-center gap-2.5">
             <Logo />
             <span className="text-[17px] font-bold">Meridian</span>
           </Link>

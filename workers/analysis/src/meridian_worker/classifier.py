@@ -1,9 +1,10 @@
 """Incident classification behind a small, testable seam.
 
 The mock provider is the default for tests and demos: it honours the observer's
-selected category and otherwise uses transparent keyword rules. The Claude
-provider is opt-in through ``CLASSIFIER_PROVIDER=claude`` and is imported
-lazily so a mock-only run never needs the SDK or an API key.
+selected category and otherwise uses transparent keyword rules. Model providers
+are opt-in through ``CLASSIFIER_PROVIDER``: ``azure`` (reads keyframes too),
+``groq`` (text only) or ``claude`` (imported lazily, so a mock-only run never
+needs the SDK or an API key).
 
 Neither provider receives the report's exact location or pseudonym. The note
 and transcript are content, never log lines.
@@ -20,7 +21,7 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Any, Protocol, cast
+from typing import Any, ClassVar, Protocol, cast
 
 INCIDENT_TYPES: tuple[str, ...] = (
     "late_opening",
@@ -100,7 +101,7 @@ _KEYWORD_RULES: tuple[_KeywordRule, ...] = (
     ),
 )
 
-PROVIDERS = ("mock", "claude", "azure")
+PROVIDERS = ("mock", "claude", "azure", "groq")
 
 
 def _text(item: ClassifierInput) -> str:
@@ -235,18 +236,91 @@ def _urllib_post(url: str, headers: dict[str, str], body: bytes) -> bytes:
             return cast("bytes", response.read())
     except urllib.error.HTTPError as err:
         # Only the status: the provider's message can echo our prompt.
-        raise ClassifierError(f"Azure OpenAI request failed with HTTP {err.code}") from None
+        raise ClassifierError(f"model request failed with HTTP {err.code}") from None
     except urllib.error.URLError:
-        raise ClassifierError("Azure OpenAI could not be reached") from None
+        raise ClassifierError("model service could not be reached") from None
 
 
-class AzureOpenAIClassifier:
-    """Azure OpenAI (Microsoft Foundry) classifier over the v1 chat-completions API.
+class _ChatCompletionsClassifier:
+    """A classifier over an OpenAI-style chat-completions API.
 
     Uses the standard library only, so the worker image needs no extra SDK. Sends
-    the observer's category, note, transcript and up to 8 keyframes; never GPS,
-    pseudonym or device data (the payload doesn't carry them).
+    the observer's category, note, transcript and, where the model reads images,
+    up to 8 keyframes; never GPS, pseudonym or device data (the payload doesn't
+    carry them).
     """
+
+    provider = ""
+    # Sampling settings differ by model family, so each provider sets its own.
+    options: ClassVar[dict[str, Any]] = {}
+
+    def __init__(
+        self,
+        url: str,
+        headers: dict[str, str],
+        model: str,
+        send_images: bool,
+        transport: Transport | None,
+    ) -> None:
+        self._url = url
+        # Some providers' firewalls refuse urllib's default User-Agent.
+        self._headers = {
+            "content-type": "application/json",
+            "user-agent": "meridian-worker",
+            **headers,
+        }
+        self._model = model
+        self._send_images = send_images
+        self._post = transport or _urllib_post
+
+    def _content(self, item: ClassifierInput) -> list[dict[str, Any]] | str:
+        text = "\n".join(
+            [
+                "Observer category: " + (item.observer_type or "not provided"),
+                "Note: " + (item.note or "not provided"),
+                "Transcript: " + (item.transcript or "not provided"),
+            ]
+        )
+        if not self._send_images:
+            return text
+        content: list[dict[str, Any]] = [{"type": "text", "text": text}]
+        for frame in item.keyframes[:8]:
+            data = base64.b64encode(frame).decode("ascii")
+            content.append(
+                {
+                    "type": "image_url",
+                    "image_url": {"url": f"data:image/jpeg;base64,{data}", "detail": "low"},
+                }
+            )
+        return content
+
+    def classify(self, item: ClassifierInput) -> dict[str, Any]:
+        body = {
+            "model": self._model,
+            **self.options,
+            "response_format": {"type": "json_object"},
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": self._content(item)},
+            ],
+        }
+        raw = self._post(self._url, self._headers, json.dumps(body).encode("utf-8"))
+        try:
+            decoded: Any = json.loads(raw)
+            text = decoded["choices"][0]["message"]["content"]
+        except (ValueError, KeyError, IndexError, TypeError) as err:
+            raise ClassifierError("the model returned an unexpected response") from err
+        if not isinstance(text, str):
+            raise ClassifierError("the model returned no text")
+        return _parse_model_json(text, self.provider)
+
+
+class AzureOpenAIClassifier(_ChatCompletionsClassifier):
+    """Azure OpenAI (Microsoft Foundry) over the v1 chat-completions API, with keyframes."""
+
+    provider = "azure"
+    # The GPT-5.4 family rejects `temperature` and `max_tokens`.
+    options: ClassVar[dict[str, Any]] = {"reasoning_effort": "none", "max_completion_tokens": 300}
 
     def __init__(
         self,
@@ -261,53 +335,43 @@ class AzureOpenAIClassifier:
             raise RuntimeError("AZURE_OPENAI_API_KEY is required when CLASSIFIER_PROVIDER=azure")
         if not deployment:
             raise RuntimeError("AZURE_OPENAI_DEPLOYMENT is required when CLASSIFIER_PROVIDER=azure")
-        self._url = endpoint.rstrip("/") + "/openai/v1/chat/completions"
-        self._api_key = api_key
-        self._deployment = deployment
-        self._post = transport or _urllib_post
-
-    def _content(self, item: ClassifierInput) -> list[dict[str, Any]]:
-        parts = [
-            "Observer category: " + (item.observer_type or "not provided"),
-            "Note: " + (item.note or "not provided"),
-            "Transcript: " + (item.transcript or "not provided"),
-        ]
-        content: list[dict[str, Any]] = [{"type": "text", "text": "\n".join(parts)}]
-        for frame in item.keyframes[:8]:
-            data = base64.b64encode(frame).decode("ascii")
-            content.append(
-                {
-                    "type": "image_url",
-                    "image_url": {"url": f"data:image/jpeg;base64,{data}", "detail": "low"},
-                }
-            )
-        return content
-
-    def classify(self, item: ClassifierInput) -> dict[str, Any]:
-        body = {
-            "model": self._deployment,
-            # The GPT-5.4 family rejects `temperature` and `max_tokens`.
-            "reasoning_effort": "none",
-            "max_completion_tokens": 300,
-            "response_format": {"type": "json_object"},
-            "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": self._content(item)},
-            ],
-        }
-        raw = self._post(
-            self._url,
-            {"api-key": self._api_key, "content-type": "application/json"},
-            json.dumps(body).encode("utf-8"),
+        super().__init__(
+            endpoint.rstrip("/") + "/openai/v1/chat/completions",
+            {"api-key": api_key},
+            deployment,
+            send_images=True,
+            transport=transport,
         )
-        try:
-            decoded: Any = json.loads(raw)
-            text = decoded["choices"][0]["message"]["content"]
-        except (ValueError, KeyError, IndexError, TypeError) as err:
-            raise ClassifierError("Azure OpenAI returned an unexpected response") from err
-        if not isinstance(text, str):
-            raise ClassifierError("Azure OpenAI returned no text")
-        return _parse_model_json(text, "azure")
+
+
+GROQ_DEFAULT_MODEL = "openai/gpt-oss-120b"
+
+
+class GroqClassifier(_ChatCompletionsClassifier):
+    """Groq, a fallback while Azure OpenAI isn't available.
+
+    Text only: the note, transcript and observer category. Groq's current models
+    don't read images, so keyframes are never sent.
+    """
+
+    provider = "groq"
+    options: ClassVar[dict[str, Any]] = {"temperature": 0, "max_tokens": 600}
+
+    def __init__(
+        self,
+        api_key: str,
+        model: str = GROQ_DEFAULT_MODEL,
+        transport: Transport | None = None,
+    ) -> None:
+        if not api_key:
+            raise RuntimeError("GROQ_API_KEY is required when CLASSIFIER_PROVIDER=groq")
+        super().__init__(
+            "https://api.groq.com/openai/v1/chat/completions",
+            {"authorization": f"Bearer {api_key}"},
+            model or GROQ_DEFAULT_MODEL,
+            send_images=False,
+            transport=transport,
+        )
 
 
 def validate_result(result: dict[str, Any]) -> dict[str, Any]:
@@ -342,6 +406,11 @@ def from_env() -> Classifier:
             os.environ.get("AZURE_OPENAI_ENDPOINT", "").strip(),
             os.environ.get("AZURE_OPENAI_API_KEY", "").strip(),
             os.environ.get("AZURE_OPENAI_DEPLOYMENT", "").strip(),
+        )
+    if provider == "groq":
+        return GroqClassifier(
+            os.environ.get("GROQ_API_KEY", "").strip(),
+            os.environ.get("CLASSIFIER_MODEL", "").strip() or GROQ_DEFAULT_MODEL,
         )
     raise RuntimeError(f"unknown CLASSIFIER_PROVIDER: {provider}")
 

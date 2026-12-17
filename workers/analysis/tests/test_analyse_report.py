@@ -15,6 +15,7 @@ from meridian_worker.handlers.analyse_report import (
 )
 from meridian_worker.liveness import Context, LivenessFeatures
 from meridian_worker.report_writer import ReportNotClustered
+from meridian_worker.transcribe import TranscriberError
 
 
 class FakeReader:
@@ -245,3 +246,29 @@ def test_missing_incident_report_is_retried() -> None:
             classifier=FixedClassifier(_classifier_result()),
             writer=FakeWriter(fail=True),
         )
+
+
+class FailingTranscriber:
+    def transcribe(self, media: bytes, mime_type: str) -> str | None:
+        del media, mime_type
+        raise TranscriberError("transcription failed with HTTP 503")
+
+
+def test_handler_carries_on_without_a_transcript_when_transcription_fails() -> None:
+    payload = _payload()
+    del payload["transcript"]
+    payload["voiceNote"] = {"blobKey": "demo/voice.webm", "mimeType": "audio/webm"}
+    classifier = FixedClassifier(_classifier_result())
+
+    result = analyse_report(
+        payload,
+        features=StaticFeatures(LivenessFeatures(context=_context())),
+        transcriber=FailingTranscriber(),
+        classifier=classifier,
+        writer=FakeWriter(),
+        reader=FakeReader({"demo/voice.webm": b"voice-bytes"}),
+    )
+
+    assert result["transcribed"] is False
+    assert classifier.item is not None
+    assert classifier.item.transcript is None

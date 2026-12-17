@@ -49,21 +49,35 @@ Two offline scripts produce aggregate metrics and never print note or transcript
 Classifier cases are JSONL:
 
 ```json
-{"id": "c1", "note": "They bribed voters.", "observerType": "vote_buying", "expectedType": "vote_buying"}
+{
+  "id": "c1",
+  "note": "They bribed voters.",
+  "observerType": "vote_buying",
+  "expectedType": "vote_buying"
+}
 ```
 
 ```powershell
 python -m uv run meridian-eval-classifier --cases eval/classifier.jsonl
-# Opt-in; makes paid API calls:
-python -m uv run meridian-eval-classifier --cases eval/classifier.jsonl --provider claude --model "<model id>" --json --out eval/classifier.json
+# Opt-in; sends every case to a hosted model:
+python -m uv run meridian-eval-classifier --cases eval/classifier.jsonl --provider groq --delay 4 --json --out eval/classifier.groq.json
+python -m uv run meridian-eval-classifier --cases eval/classifier.jsonl --provider azure --json --out eval/classifier.azure.json
 ```
 
-The Claude path also needs `ANTHROPIC_API_KEY`.
+`groq` needs `GROQ_API_KEY`; `azure` needs the three `AZURE_OPENAI_*` settings; `claude` needs
+`ANTHROPIC_API_KEY` and `--model`. A rate-limited request is retried three times; a request that
+still fails counts as a wrong answer. Results so far are in `docs/evaluation.md`.
 
 Liveness cases are JSONL of derived features:
 
 ```json
-{"id": "clip-1", "label": "real", "motionEnergy": [1, 2, 3, 4], "gyroMagnitude": [1, 2, 3, 4], "luminanceProfile": [0.1, 0.2, 0.3, 0.4, 0.3, 0.2, 0.1, 0.2]}
+{
+  "id": "clip-1",
+  "label": "real",
+  "motionEnergy": [1, 2, 3, 4],
+  "gyroMagnitude": [1, 2, 3, 4],
+  "luminanceProfile": [0.1, 0.2, 0.3, 0.4, 0.3, 0.2, 0.1, 0.2]
+}
 ```
 
 ```powershell

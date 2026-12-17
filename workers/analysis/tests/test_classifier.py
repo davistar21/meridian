@@ -10,6 +10,7 @@ from meridian_worker.classifier import (
     ClassifierError,
     ClassifierInput,
     ClaudeClassifier,
+    GroqClassifier,
     MockClassifier,
     from_env,
     keyword_types,
@@ -137,3 +138,38 @@ def test_azure_classifier_needs_its_settings() -> None:
         AzureOpenAIClassifier("http://insecure", "key", "d")
     with pytest.raises(RuntimeError):
         AzureOpenAIClassifier("https://x", "", "d")
+
+
+def test_groq_classifier_sends_text_only_with_a_bearer_key() -> None:
+    sent: dict[str, Any] = {}
+
+    def transport(url: str, headers: dict[str, str], body: bytes) -> bytes:
+        sent.update(url=url, headers=headers, body=json.loads(body))
+        return _azure_reply('{"type": "bvas_failure", "confidence": 0.9, "reason": "BVAS"}')
+
+    classifier = GroqClassifier("gsk", transport=transport)
+    result = classifier.classify(
+        ClassifierInput(
+            note="BVAS down", transcript="it failed", observer_type=None, keyframes=(b"jpg",)
+        )
+    )
+    assert result["provider"] == "groq"
+    assert result["type"] == "bvas_failure"
+    assert sent["url"] == "https://api.groq.com/openai/v1/chat/completions"
+    assert sent["headers"]["authorization"] == "Bearer gsk"
+    assert sent["headers"]["user-agent"] == "meridian-worker"
+    user = sent["body"]["messages"][1]["content"]
+    # Text only: the keyframe is never sent.
+    assert isinstance(user, str)
+    assert "BVAS down" in user
+    assert "it failed" in user
+
+
+def test_groq_classifier_needs_a_key_and_is_chosen_from_env(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    with pytest.raises(RuntimeError):
+        GroqClassifier("")
+    monkeypatch.setenv("CLASSIFIER_PROVIDER", "groq")
+    monkeypatch.setenv("GROQ_API_KEY", "gsk")
+    assert isinstance(from_env(), GroqClassifier)

@@ -112,6 +112,7 @@ def test_azure_classifier_sends_frames_and_parses_json() -> None:
     assert sent["url"] == "https://x.openai.azure.com/openai/v1/chat/completions"
     assert sent["headers"]["api-key"] == "key"
     assert sent["body"]["model"] == "gpt-mini"
+    assert not {"temperature", "max_tokens"} & sent["body"].keys()
     parts = sent["body"]["messages"][1]["content"]
     assert parts[1]["image_url"]["url"].startswith("data:image/jpeg;base64,")
 

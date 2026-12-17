@@ -27,7 +27,12 @@ services:
 
   migrate:
     build: { context: .., dockerfile: apps/web/Dockerfile, target: migrate }
-    environment: *app-env
+    environment:
+      <<: *app-env
+      # For the AI evaluation script, which runs in this image.
+      AZURE_OPENAI_ENDPOINT: ${AZURE_OPENAI_ENDPOINT:-}
+      AZURE_OPENAI_API_KEY: ${AZURE_OPENAI_API_KEY:-}
+      AZURE_OPENAI_DEPLOYMENT: ${AZURE_OPENAI_DEPLOYMENT:-}
     depends_on:
       db: { condition: service_healthy }
     restart: "no"

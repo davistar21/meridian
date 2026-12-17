@@ -21,7 +21,7 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Any, Protocol, cast
+from typing import Any, ClassVar, Protocol, cast
 
 INCIDENT_TYPES: tuple[str, ...] = (
     "late_opening",
@@ -251,6 +251,8 @@ class _ChatCompletionsClassifier:
     """
 
     provider = ""
+    # Sampling settings differ by model family, so each provider sets its own.
+    options: ClassVar[dict[str, Any]] = {}
 
     def __init__(
         self,
@@ -295,8 +297,7 @@ class _ChatCompletionsClassifier:
     def classify(self, item: ClassifierInput) -> dict[str, Any]:
         body = {
             "model": self._model,
-            "temperature": 0,
-            "max_tokens": 600,
+            **self.options,
             "response_format": {"type": "json_object"},
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
@@ -318,6 +319,8 @@ class AzureOpenAIClassifier(_ChatCompletionsClassifier):
     """Azure OpenAI (Microsoft Foundry) over the v1 chat-completions API, with keyframes."""
 
     provider = "azure"
+    # The GPT-5.4 family rejects `temperature` and `max_tokens`.
+    options: ClassVar[dict[str, Any]] = {"reasoning_effort": "none", "max_completion_tokens": 300}
 
     def __init__(
         self,
@@ -352,6 +355,7 @@ class GroqClassifier(_ChatCompletionsClassifier):
     """
 
     provider = "groq"
+    options: ClassVar[dict[str, Any]] = {"temperature": 0, "max_tokens": 600}
 
     def __init__(
         self,

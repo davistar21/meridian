@@ -12,6 +12,7 @@ the queue retries with backoff.
 
 from __future__ import annotations
 
+import logging
 import math
 import uuid
 from collections.abc import Sequence
@@ -31,9 +32,10 @@ from ..classifier import (
     from_env as classifier_from_env,
 )
 from ..liveness import Context, LivenessFeatures, analyse
+from ..log import fields
 from ..report_writer import ReportWriter
 from ..report_writer import from_env as writer_from_env
-from ..transcribe import Transcriber
+from ..transcribe import Transcriber, TranscriberError
 from ..transcribe import from_env as transcriber_from_env
 
 
@@ -272,10 +274,16 @@ def analyse_report(
                 source = (spec.media_blob_key, spec.media_mime_type)
             if source is not None:
                 active_reader = reader if reader is not None else blob_from_env()
-                transcript = active_transcriber.transcribe(
-                    _read(active_reader, source[0]),
-                    source[1],
-                )
+                try:
+                    transcript = active_transcriber.transcribe(
+                        _read(active_reader, source[0]),
+                        source[1],
+                    )
+                except TranscriberError as err:
+                    # A hosted service being down shouldn't hold up the checks.
+                    logging.getLogger("meridian").warning(
+                        "transcription skipped", extra=fields(reason=str(err))
+                    )
 
     keyframes: tuple[bytes, ...] = ()
     if spec.keyframe_blob_keys:

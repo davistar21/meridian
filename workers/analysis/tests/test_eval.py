@@ -10,7 +10,7 @@ from typing import Any, cast
 
 import pytest
 
-from meridian_worker.classifier import MockClassifier
+from meridian_worker.classifier import ClassifierError, ClassifierInput, MockClassifier
 from meridian_worker.eval import classifier as classifier_eval
 from meridian_worker.eval import liveness as liveness_eval
 from meridian_worker.eval.common import EvalError, detection_metrics
@@ -177,3 +177,38 @@ def test_liveness_cli_writes_json_into_a_new_directory(
     payload = cast("dict[str, Any]", json.loads(out.read_text(encoding="utf-8")))
     assert payload["cases"] == 1
     assert capsys.readouterr().out == ""
+
+
+class _FlakyClassifier:
+    """Rate-limits once, then fails for good on the second case."""
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def classify(self, item: ClassifierInput) -> dict[str, Any]:
+        self.calls += 1
+        if self.calls == 1:
+            raise ClassifierError("model request failed with HTTP 429")
+        if self.calls == 2:
+            return MockClassifier().classify(item)
+        raise ClassifierError("model request failed with HTTP 400")
+
+
+def test_classifier_evaluation_retries_rate_limits_and_counts_failures() -> None:
+    waits: list[float] = []
+    evaluation = classifier_eval.evaluate(
+        [
+            classifier_eval.ClassifierCase("c1", "They bribed voters.", None, None, "vote_buying"),
+            classifier_eval.ClassifierCase("c2", "Queue moving.", None, None, "other"),
+        ],
+        _FlakyClassifier(),
+        "groq",
+        delay=2.0,
+        sleep=waits.append,
+    )
+    assert evaluation.cases == 2
+    assert evaluation.failed == 1
+    assert evaluation.accuracy == 0.5
+    assert evaluation.errors[0]["predicted"] == "failed"
+    # One back-off for the 429, then the spacing before the second case.
+    assert waits[:2] == [5.0, 2.0]

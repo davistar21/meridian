@@ -55,7 +55,9 @@ function target(provider: LiveProvider) {
       // Azure OpenAI v1 API: the deployment name goes in `model`; no api-version needed.
       url: `${(e.AZURE_OPENAI_ENDPOINT ?? "").replace(/\/+$/, "")}/openai/v1/chat/completions`,
       headers: { "api-key": e.AZURE_OPENAI_API_KEY ?? "" } as Record<string, string>,
-      body: { model: e.AZURE_OPENAI_DEPLOYMENT, temperature: 0.2 },
+      // The models new Azure customers can deploy (GPT-5.4 family) reject `temperature`
+      // and `max_tokens`. No hidden reasoning: it would eat our short time limits.
+      body: { model: e.AZURE_OPENAI_DEPLOYMENT, reasoning_effort: "none" },
     };
   }
   return {

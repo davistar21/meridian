@@ -25,7 +25,13 @@ For a demo, load six made-up incidents. This adds no account anyone can sign in 
 bash infra/azure/demo-data.sh
 ```
 
-Optional AI: deploy a small Azure OpenAI chat model that accepts images (for example `gpt-4.1-mini`), then run `provision.sh` again with `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY` and `AZURE_OPENAI_DEPLOYMENT` set. Add `CLASSIFIER_PROVIDER=azure` for type hints.
+Optional AI: one command creates an Azure OpenAI account with `gpt-5.4-mini`, checks it answers, redeploys the site with it and scores it on our test questions. The organisers review every new Azure resource, so ask first.
+
+```sh
+APPROVED=yes RG=<team-resource-group> OWNER=<your-name> bash infra/azure/ai.sh
+```
+
+It turns on the incident brief and the voter page's AI answers, suggestions and translations. Report type hints send observers' notes and video frames to the model, so they stay off unless you add `CLASSIFIER_PROVIDER=azure`. Don't use `gpt-4.1-mini`: since April 2026 Azure only offers it to customers who already had it.
 
 The rest of this page is the same thing by hand.
 

@@ -14,6 +14,8 @@ import { isPartisan, numbers } from "./text";
 
 const TIMEOUT_MS = 6_000;
 const CALLS_PER_MINUTE = 30;
+/** Roughly $5 a day at gpt-5.4-mini prices, however many people (or bots) use the page. */
+const CALLS_PER_DAY = 1_000;
 const MAX_CACHED = 500;
 
 const LANGUAGE_NAMES: Record<Exclude<VoterLanguage, "en">, string> = {
@@ -26,11 +28,15 @@ const LANGUAGE_NAMES: Record<Exclude<VoterLanguage, "en">, string> = {
 export const voterAiEnabled = () => briefProvider() !== "mock";
 
 /** A site-wide ceiling on spend. There is no per-visitor limit because we don't identify visitors. */
-let spent = { since: 0, calls: 0 };
+const budgets = [
+  { ms: 60_000, max: CALLS_PER_MINUTE, since: 0, calls: 0 },
+  { ms: 86_400_000, max: CALLS_PER_DAY, since: 0, calls: 0 },
+];
 function withinBudget(now = Date.now()): boolean {
-  if (now - spent.since >= 60_000) spent = { since: now, calls: 0 };
-  spent.calls += 1;
-  return spent.calls <= CALLS_PER_MINUTE;
+  for (const b of budgets) if (now - b.since >= b.ms) Object.assign(b, { since: now, calls: 0 });
+  if (budgets.some((b) => b.calls >= b.max)) return false;
+  for (const b of budgets) b.calls += 1;
+  return true;
 }
 
 const cache = new Map<string, unknown>();
@@ -39,10 +45,10 @@ function remember(key: string, value: unknown) {
   cache.set(key, value);
 }
 
-/** Tests only. */
+/** Tests and the evaluation script only. */
 export function resetVoterAi() {
   cache.clear();
-  spent = { since: 0, calls: 0 };
+  for (const b of budgets) Object.assign(b, { since: 0, calls: 0 });
 }
 
 async function ask<T>(step: string, system: string, user: string, schema: z.ZodType<T>) {

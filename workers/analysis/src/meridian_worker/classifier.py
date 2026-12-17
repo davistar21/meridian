@@ -286,8 +286,9 @@ class AzureOpenAIClassifier:
     def classify(self, item: ClassifierInput) -> dict[str, Any]:
         body = {
             "model": self._deployment,
-            "temperature": 0,
-            "max_tokens": 300,
+            # The GPT-5.4 family rejects `temperature` and `max_tokens`.
+            "reasoning_effort": "none",
+            "max_completion_tokens": 300,
             "response_format": {"type": "json_object"},
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},

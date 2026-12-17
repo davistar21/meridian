@@ -61,15 +61,9 @@ export default function LandingPage() {
               <span className="lp-mark">
                 {t.titleMark}
                 <span className="lp-rule" aria-hidden="true" />
-                <span
-                  className={`lp-hash font-mono text-[13px] font-normal tracking-normal text-ink-3`}
-                  aria-hidden="true"
-                >
-                  sha256 9f2c…e41a
-                </span>
               </span>
             </h1>
-            <p className="mt-5 max-w-[34em] text-lg leading-relaxed text-pretty text-ink-2 sm:text-xl">
+            <p className="max-w-[34em] text-lg leading-relaxed text-pretty text-ink-2 sm:text-xl">
               {t.lead}
             </p>
             <div className="flex flex-wrap gap-3">

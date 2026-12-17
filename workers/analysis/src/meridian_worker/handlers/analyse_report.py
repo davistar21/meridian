@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Protocol, cast
 
-from ..blob import BlobReader
+from ..blob import BlobNotFound, BlobReader
 from ..blob import from_env as blob_from_env
 from ..classifier import (
     INCIDENT_TYPES,
@@ -31,6 +31,7 @@ from ..classifier import (
     from_env as classifier_from_env,
 )
 from ..liveness import Context, LivenessFeatures, analyse
+from ..media_features import decode_video, gyro_series, motion_pair, screen_profile
 from ..report_writer import ReportWriter
 from ..report_writer import from_env as writer_from_env
 from ..transcribe import Transcriber
@@ -63,10 +64,40 @@ class FeatureProvider(Protocol):
 
 
 class ContextOnlyFeatureProvider:
-    """Default provider until the real video/sensor-log extractor lands."""
+    """Context checks only; motion and screen stay inconclusive."""
 
     def extract(self, spec: AnalyseReportSpec) -> LivenessFeatures:
         return LivenessFeatures(context=spec.context)
+
+
+class MediaFeatureProvider:
+    """Reads the video and the sensor log's motion samples (never its location)."""
+
+    def __init__(self, reader: BlobReader) -> None:
+        self._reader = reader
+
+    def extract(self, spec: AnalyseReportSpec) -> LivenessFeatures:
+        if spec.capture_type != "video":
+            return LivenessFeatures(context=spec.context)
+        video = decode_video(self._fetch(spec.media_blob_key) or b"")
+        if video is None:
+            return LivenessFeatures(context=spec.context)
+        pair = None
+        if spec.sensor_log_blob_key is not None:
+            gyro = gyro_series(self._fetch(spec.sensor_log_blob_key) or b"")
+            pair = motion_pair(video, gyro) if gyro is not None else None
+        return LivenessFeatures(
+            context=spec.context,
+            motion_energy=pair.motion_energy if pair else None,
+            gyro_magnitude=pair.gyro_magnitude if pair else None,
+            luminance_profile=screen_profile(video),
+        )
+
+    def _fetch(self, blob_key: str) -> bytes | None:
+        try:
+            return _read(self._reader, blob_key)
+        except BlobNotFound:
+            return None
 
 
 def _object(value: object, label: str) -> dict[str, Any]:
@@ -282,7 +313,10 @@ def analyse_report(
         active_reader = reader if reader is not None else blob_from_env()
         keyframes = tuple(_read(active_reader, key) for key in spec.keyframe_blob_keys)
 
-    active_features = features if features is not None else ContextOnlyFeatureProvider()
+    if features is not None:
+        active_features: FeatureProvider = features
+    else:
+        active_features = MediaFeatureProvider(reader if reader is not None else blob_from_env())
     liveness_result = analyse(active_features.extract(spec))
 
     active_classifier = classifier if classifier is not None else classifier_from_env()

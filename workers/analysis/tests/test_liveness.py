@@ -67,6 +67,14 @@ def test_screen_is_inconclusive_on_a_flat_profile() -> None:
     assert signal.score is None
 
 
+def test_screen_is_inconclusive_when_brightness_barely_changes() -> None:
+    # A rhythm of a fraction of a grey level is the encoder's refresh, not a screen.
+    tiny = [0.5 + 0.0006 * math.sin(2.0 * math.pi * 4 * index / 128) for index in range(128)]
+    signal = assess_screen(tiny)
+    assert signal.verdict == "inconclusive"
+    assert "barely changes" in signal.detail
+
+
 def test_screen_is_inconclusive_with_too_few_samples() -> None:
     assert assess_screen([0.1, 0.2, 0.3]).verdict == "inconclusive"
     assert assess_screen(None).verdict == "inconclusive"

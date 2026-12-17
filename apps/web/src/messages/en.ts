@@ -323,46 +323,52 @@ export const en = {
     footerSample: "Development build: every person, place and report here is made up.",
   },
   landing: {
-    title: "Evidence of what happened at the polls, from people no one can find.",
-    lead: "Accredited observers record what they see on their phones. A situation room turns those recordings into reviewed incidents, and legal staff hand courts a file anyone can check.",
-    staff: "Open the situation room",
-    verify: "Verify an evidence pack",
-    stepsTitle: "How it works",
-    steps: [
+    title: "Evidence a court can",
+    titleMark: "check.",
+    lead: "Accredited observers film what happens at polling units. Each recording is signed on the phone, reviewed in a situation room and packed into a file anyone can check, while the people who filmed it stay unfindable.",
+    primary: "Verify an evidence pack",
+    secondary: "Ask about voting",
+    problemTitle: "When a result is disputed, a video is often",
+    problemMark: "the only witness.",
+    problem:
+      "Phone footage from a polling unit is easy to fake, easy to dismiss and dangerous for the person who filmed it. Meridian makes each recording provable from the moment it's made, and keeps the person who made it out of the record.",
+    chainTitle: "One recording, from the polling unit to a court",
+    chainLead: "Each step adds a layer to the record. Change anything earlier and the check fails.",
+    chain: [
       {
-        h: "Record and seal",
-        p: "An observer films at a polling unit. The phone fingerprints and signs each recording as it's made, and keeps it encrypted until there's signal to send it.",
+        h: "Filmed at the polling unit",
+        p: "An accredited observer records on their phone. They never sign in; they report under a code name for that ward and day.",
+        img: "/landing/record.png",
+        alt: "The observer app recording a video at a polling unit.",
       },
       {
-        h: "Review by place and type",
-        p: "Reports of the same thing at the same place become one incident. Analysts see how many observers saw it, what the automated checks found, and decide what happens next.",
+        h: "Signed on the phone",
+        p: "The phone fingerprints and signs the recording as it's made, keeps the motion sensor readings with it, and holds everything encrypted until there's signal.",
+        img: "/landing/sent.png",
+        alt: "The observer app listing reports that are sealed and sent.",
       },
       {
-        h: "A pack anyone can check",
-        p: "Legal staff build an evidence pack: the media, the signatures and the custody log in one ZIP file. Anyone can check it on the verify page, and the file never leaves their computer.",
+        h: "Grouped into an incident",
+        p: "Reports of the same thing at the same place become one incident. Analysts see how many observers saw it and what the automated checks found, then decide what happens next.",
+        img: "/landing/incident.png",
+        alt: "An incident in the situation room, with its reports and check results.",
+      },
+      {
+        h: "Packed for court",
+        p: "Legal staff build and sign an evidence pack: the media, the signatures and the custody log in one ZIP file.",
+        img: "/landing/pack.png",
+        alt: "The evidence pack panel for an incident.",
+      },
+      {
+        h: "Checked by anyone",
+        p: "A judge, lawyer or journalist drops the pack on the verify page. The check runs in their browser, and the file never leaves their computer.",
+        img: "/landing/verify.png",
+        alt: "The verify page showing that every check on a pack passed.",
       },
     ],
-    votersTitle: "For voters",
-    votersBody:
-      "Ask a question about voting and get the answer from INEC's 2026 Regulations, with the clause and page. Or send a claim you've seen, and an analyst checks it before any verdict is published.",
-    votersAction: "Ask or check a claim",
-    rolesTitle: "Built for the people doing the work",
-    roles: [
-      {
-        name: "Observers",
-        p: "Never sign in. They join a ward with a ticket and report under a code name for that ward and day.",
-      },
-      {
-        name: "Accreditation officers",
-        p: "Check who observers are, seal their details, and hand out tickets, one person or a whole training session at a time.",
-      },
-      {
-        name: "Analysts",
-        p: "Work the incident queue and map, with an assistant that looks things up and drafts a brief.",
-      },
-      { name: "Legal staff", p: "Build and sign evidence packs for the incidents sent to them." },
-    ],
-    safetyTitle: "Safe for the people who report",
+    safetyTitle: "Safe for the people who film",
+    safetyLead:
+      "Observers carry the most risk, so Meridian is built so that nobody, including the people running it, can easily find them.",
     safety: [
       "The app looks like a notes app. A second PIN opens a calculator instead of the reports.",
       "Observers' real details are sealed before they reach the server. Opening them takes two of three key holders, for example on a court order.",
@@ -370,13 +376,69 @@ export const en = {
       "Meridian doesn't store IP addresses. Most staff see ward-level locations; exact points are for vetted analysts and legal, and every view is logged.",
       "Voters' questions aren't stored. Claims are kept without the sender, with phone and ID numbers removed.",
     ],
+    safetyImgs: [
+      {
+        img: "/landing/notes.png",
+        alt: "The observer app's front screen, which looks like a notes app.",
+      },
+      { img: "/landing/calculator.png", alt: "The calculator that a second PIN opens instead." },
+    ],
     safetyMore: "How we handle data",
-    worksTitle: "Works with what you use",
-    works:
-      "Spreadsheets, maps, your own systems through signed webhooks, and INEC's polling-unit list.",
-    worksMore: "About Meridian",
+    aiTitle: "Where AI helps, and where a person decides",
+    aiLead:
+      "AI reads, sorts and drafts. People make every call, and every AI result is labelled as advice.",
+    neverLabel: "Never sees",
+    decidesLabel: "Who decides",
+    ai: [
+      {
+        h: "Incident brief",
+        p: "An assistant looks things up across an incident's reports and drafts a brief for the analyst, citing what it used.",
+        never: "Observers' identities or exact locations.",
+        decides: "The analyst, who edits or discards it.",
+        img: "/landing/brief.png",
+        alt: "A drafted incident brief beside the incident.",
+      },
+      {
+        h: "Video checks",
+        p: "Looks for the flicker of a screen being filmed, and checks that the picture moves when the phone moves.",
+        never: "GPS. It reads the motion sensors only.",
+        decides: "An analyst. A failed check is a flag, not a verdict.",
+      },
+      {
+        h: "Report sorting",
+        p: "Reads each report's note and key frames and flags reports that may be filed under the wrong type.",
+        never: "Who sent the report.",
+        decides: "The observer's chosen type stands until an analyst changes it.",
+      },
+      {
+        h: "Answers for voters",
+        p: "Answers questions from INEC's 2026 Regulations with the clause and page, and can translate into Pidgin, Hausa, Yoruba and Igbo.",
+        never: "A stored copy of the question.",
+        decides: "An analyst checks every claim before a verdict is published.",
+      },
+    ],
+    tryTitle: "Check it yourself",
+    try: [
+      {
+        h: "Verify an evidence pack",
+        p: "Drop a pack (.zip) on the verify page and watch every signature and custody entry get checked, in your browser.",
+        action: "Open the verify page",
+        href: "/verify",
+      },
+      {
+        h: "Ask about voting",
+        p: "Ask a question and get INEC's rule with the clause and page, or send a claim you've seen for an analyst to check.",
+        action: "Ask or check a claim",
+        href: "/ask",
+      },
+    ],
+    honestTitle: "What's real here",
+    real: "Real: signing on the phone, the custody log, evidence packs and their checks, sealed identities and role-based access.",
+    simulated:
+      "Simulated: the election-day reports and incidents are made up. Without an AI model connected, AI features show a labelled practice result or fall back to simple rules.",
     limits:
       "Meridian doesn't count votes or publish results, and it has no link to INEC's systems such as IReV or BVAS.",
+    more: "About Meridian",
   },
   verify: {
     title: "Verify an evidence pack",

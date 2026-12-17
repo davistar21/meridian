@@ -1,0 +1,176 @@
+/*
+ * Motion for the front page. Every element's own style is where it ends up, so
+ * without scroll-driven animation support, or with reduced motion, the page is
+ * simply laid out. Transform and opacity only.
+ */
+
+/* Hero: the situation room stands up as the page scrolls; the phone sits in front. */
+.lp-stage {
+  perspective: 1800px;
+}
+.lp-desk {
+  transform: rotateX(4deg) rotateY(-12deg);
+  transform-origin: left center;
+}
+.lp-phone {
+  transform: translateZ(90px) rotateY(-6deg);
+}
+.lp-mark {
+  position: relative;
+  display: inline-block;
+}
+.lp-rule {
+  position: absolute;
+  inset-inline: 0;
+  bottom: -0.04em;
+  height: 0.05em;
+  background: var(--color-saffron);
+  transform-origin: left;
+}
+.lp-hash {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 0.3em);
+  white-space: nowrap;
+}
+
+/* The chain: five layers of one record, each landing in front of the last. */
+.lp-chain {
+  timeline-scope: --l1, --l2, --l3, --l4, --l5;
+}
+.lp-layers {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateX(16deg) rotateY(-22deg);
+}
+.lp-layer {
+  position: absolute;
+  inset: 0;
+  transform: translate3d(var(--x), var(--y), var(--z));
+}
+.lp-layer:nth-child(1) {
+  --x: 0px;
+  --y: 0px;
+  --z: 0px;
+}
+.lp-layer:nth-child(2) {
+  --x: -32px;
+  --y: -34px;
+  --z: 50px;
+}
+.lp-layer:nth-child(3) {
+  --x: -64px;
+  --y: -68px;
+  --z: 100px;
+}
+.lp-layer:nth-child(4) {
+  --x: -96px;
+  --y: -102px;
+  --z: 150px;
+}
+.lp-layer:nth-child(5) {
+  --x: -128px;
+  --y: -136px;
+  --z: 200px;
+}
+.lp-step:nth-child(1) {
+  view-timeline-name: --l1;
+}
+.lp-step:nth-child(2) {
+  view-timeline-name: --l2;
+}
+.lp-step:nth-child(3) {
+  view-timeline-name: --l3;
+}
+.lp-step:nth-child(4) {
+  view-timeline-name: --l4;
+}
+.lp-step:nth-child(5) {
+  view-timeline-name: --l5;
+}
+
+/* Safety: the decoy calculator turns into view beside the notes screen. */
+.lp-turn {
+  transform: rotateY(-8deg);
+  transform-origin: left center;
+}
+
+@keyframes standUp {
+  from {
+    transform: rotateX(14deg) rotateY(-18deg) translateZ(-60px);
+  }
+}
+@keyframes phoneIn {
+  from {
+    opacity: 0;
+    transform: translateZ(180px) translateY(16px) rotateY(-6deg);
+  }
+}
+@keyframes ruleIn {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--x), calc(var(--y) + 40px), calc(var(--z) + 260px));
+  }
+}
+@keyframes turnIn {
+  from {
+    transform: rotateY(-75deg);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lp-phone {
+    animation: phoneIn 400ms cubic-bezier(0.2, 0.7, 0.2, 1) 250ms both;
+  }
+  .lp-rule {
+    animation: ruleIn 350ms cubic-bezier(0.2, 0.7, 0.2, 1) 500ms both;
+  }
+
+  @supports (animation-timeline: view()) {
+    .lp-desk {
+      animation: standUp linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 70vh;
+    }
+    .lp-layer {
+      animation: land linear both;
+      animation-range: entry 30% cover 45%;
+    }
+    .lp-layer:nth-child(1) {
+      animation-timeline: --l1;
+    }
+    .lp-layer:nth-child(2) {
+      animation-timeline: --l2;
+    }
+    .lp-layer:nth-child(3) {
+      animation-timeline: --l3;
+    }
+    .lp-layer:nth-child(4) {
+      animation-timeline: --l4;
+    }
+    .lp-layer:nth-child(5) {
+      animation-timeline: --l5;
+    }
+    .lp-turn {
+      animation: turnIn linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 50%;
+    }
+    .lp-rise {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+  }
+}

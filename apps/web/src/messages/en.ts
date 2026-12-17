@@ -319,6 +319,8 @@ export const en = {
       privacy: "Privacy",
       staff: "Staff sign in",
     },
+    menu: "Menu",
+    menuClose: "Close",
     footer: "Meridian is an election-observation tool for civil society organisations.",
     footerSample: "Development build: every person, place and report here is made up.",
   },

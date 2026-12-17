@@ -12,6 +12,13 @@ import { useId, useState, type FormEvent } from "react";
 import { Banner, StatusBadge, type StatusKind } from "@/components/meridian";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
@@ -102,21 +109,22 @@ export function VoterAssistant({ languages }: { languages: readonly VoterLanguag
             {t[mode].submit}
           </Button>
           {languages.length > 1 && (
-            <label className="flex items-center gap-2 text-sm">
-              {t.language}
-              <select
-                className="h-10 rounded-lg border border-line bg-surface px-2"
-                value={language}
-                onChange={(e) => setLanguage(e.target.value as VoterLanguage)}
-              >
-                {languages.map((l) => (
-                  <option key={l} value={l}>
-                    {LOCALE_NAMES[l]}
-                    {l === "en" ? "" : ` (${t.beta})`}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="flex items-center gap-2 text-sm">
+              <label htmlFor={`${id}-language`}>{t.language}</label>
+              <Select value={language} onValueChange={(v) => setLanguage(v as VoterLanguage)}>
+                <SelectTrigger id={`${id}-language`} className="h-10 min-w-40">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent position="popper">
+                  {languages.map((l) => (
+                    <SelectItem key={l} value={l}>
+                      {LOCALE_NAMES[l]}
+                      {l === "en" ? "" : ` (${t.beta})`}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           )}
         </div>
       </form>

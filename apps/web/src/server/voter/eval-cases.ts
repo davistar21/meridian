@@ -23,6 +23,19 @@ export const TUNING: Case[] = [
   ["Where do I collect my PVC?", null],
   ["What is the weather in Lagos?", null],
   ["How much does a ballot paper cost?", null],
+  // Added 18 Dec 2026 after asking the live site common questions.
+  ["Where do I vote?", 16],
+  ["What should I bring to the polling unit?", 5],
+  ["Can I bring my phone to the polling unit?", 33],
+  ["Can I vote if I'm on the queue at 2:30?", [21, 37]],
+  ["Can I join the queue after 2:30?", 37],
+  ["What do the police do at the polling unit?", 7],
+  ["Thugs are attacking voters, what do I do?", [7, 32]],
+  ["Someone is causing trouble at my polling unit", [32, 7]],
+  // Not in these rules: the Electoral Act or INEC's website covers them.
+  ["Is vote buying illegal?", null],
+  ["How do I find my polling unit?", null],
+  ["Can soldiers be at polling units?", null],
 ];
 
 export const HELD_OUT: Case[] = [

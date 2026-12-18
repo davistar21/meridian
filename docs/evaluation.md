@@ -59,7 +59,7 @@ If transcription fails, the report is still analysed without a transcript.
 
 ## Voter assistant
 
-Without a model, matching questions to the 23 INEC clauses: 15 of 15 on the tuning set and
+Without a model, matching questions to the 26 INEC clauses: 26 of 26 on the tuning set and
 31 of 32 held out, with no wrong rule given. See `docs/voter-assistant.md`. The model's wording
 and translations have no measured accuracy yet; they're labelled as machine output in the app.
 

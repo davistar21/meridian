@@ -39,8 +39,8 @@ const STOP = new Set(
     "a an the is are was were be been am i you he she it we they my your his her their our me him them us " +
     "of to in on at for and or but if so as by from with this that these those there here do does did doing " +
     "have has had having will would shall should may might must can could what which who whom whose when " +
-    "where why how please tell know hear heard say said about into up out inec election elections nigeria " +
-    "nigerian use get go happen happens allowed true"
+    "why how please tell know hear heard say said about into up out inec election elections nigeria " +
+    "nigerian use get go happen happens allowed true im ive"
   ).split(" "),
 );
 

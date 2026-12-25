@@ -108,7 +108,7 @@ Meridian therefore never groups reports by distance or by ward. It groups them o
    - **A:** the CSO's data protection officer
    - **B:** an independent lawyer outside the CSO
    - **C:** a sealed offline backup in the CSO's safe
-3. The phone generates a **device key** (WebCrypto ECDSA P-256, non-extractable) for signing captures.
+3. The phone generates a **device key** (WebCrypto ECDSA P-256, non-extractable) for signing captures: a new one for each ward and election day, so the key can't link reports across them.
 4. **Pseudonyms.** For each ward and election day the observer is deployed to, the phone generates a random pseudonym, and the CSO **blind-signs** it with that ward's issuer key (RSA blind signatures, RFC 9474). The CSO enforces **one pseudonym per observer per ward per day**, so it knows _that_ Ada got one for Ward 04 on 16 Jan, but never _which_ one.
 5. **Pseudonyms stay per ward, not per polling unit.** A polling unit usually has one or two observers from a given CSO, so a per-unit pseudonym would all but name them. A ward holds dozens of observers, which is the crowd each one hides in. The place each report is about is chosen at capture time (F2), and it must be inside the pseudonym's ward. An observer posted to an LGA or state collation centre gets a pseudonym for that centre's ward.
 
@@ -125,7 +125,7 @@ Meridian therefore never groups reports by distance or by ward. It groups them o
    The device key then signs the chain head and a manifest that includes the place and type, so neither can be changed later without breaking the signature.
 
 5. The package is encrypted into IndexedDB and uploaded when there's signal. Media goes **directly to blob storage** through a short-lived upload URL; the API receives only the manifest. The report carries the pseudonym and its signature.
-6. **Duress mode.** A second PIN opens a believable decoy (a calculator or an empty notes app) with no reports or camera. Queued uploads continue while the app is open; optionally a silent "observer may be at risk" flag goes to the situation room and local copies are wiped after upload. **This is the only way the situation room learns an observer may be at risk: the observer tells it.** The flag carries the pseudonym's ward and last place, never an identity. The CSO's security desk contacts the observer's field coordinator through its own channels, as it does today. Meridian's job is to get the signal out quietly and keep the footage safe. The installed app uses a **neutral name and icon** because a PWA cannot hide or change its icon later.
+6. **Duress mode.** A second PIN opens a believable decoy (a calculator or an empty notes app) with no reports or camera. Queued uploads continue while the app is open; a silent "observer may be at risk" flag goes to the situation room and local copies are wiped after upload. **This is the only way the situation room learns an observer may be at risk: the observer tells it.** The flag carries the pseudonym's ward and last place, never an identity. The CSO's security desk contacts the observer's field coordinator through its own channels, as it does today. Meridian's job is to get the signal out quietly and keep the footage safe. The installed app uses a **neutral name and icon** because a PWA cannot hide or change its icon later.
 
 ### F3. Triage (situation room)
 

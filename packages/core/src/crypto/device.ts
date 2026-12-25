@@ -7,7 +7,7 @@ const ECDSA_P256 = { name: "ECDSA", namedCurve: "P-256" } as const;
 const ECDSA_SHA256 = { name: "ECDSA", hash: "SHA-256" } as const;
 
 /**
- * The phone's capture-signing key. The private half is NOT extractable: it can
+ * A capture-signing key. The phone makes one per ward per election day. The private half is NOT extractable: it can
  * sign on this device but can never be read out, so a stolen export can't forge reports.
  * Store the returned CryptoKeyPair in IndexedDB (structured clone keeps it non-extractable).
  */
@@ -26,6 +26,7 @@ export async function exportPublicJwk(publicKey: CryptoKey): Promise<EcP256Publi
 
 /**
  * RFC 7638 thumbprint: a stable ID for a device key that says nothing about its owner.
+ * Phones use a new key for each ward and day, so it can't link reports across them.
  * Ingest stores this with each report; the collusion flag compares them.
  */
 export async function jwkThumbprint(jwk: EcP256PublicJwk): Promise<string> {

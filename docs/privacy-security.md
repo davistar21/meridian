@@ -1,18 +1,15 @@
 # Privacy and security
 
-Written 25 December 2026, from the code on `main` (`228d5e6`). It covers what Meridian protects, what it stores, and what isn't good enough yet. For the product itself, read [how Meridian works](methodology.md).
+Written 25 December 2026, from the code. It covers what Meridian protects, what it stores, and what isn't good enough yet. For the product itself, read [how Meridian works](methodology.md).
 
 **The live site holds made-up incidents only. It isn't ready for real observers until the gaps below are fixed.**
 
 ## Gaps to fix before real use
 
-| Gap                                                                                                                                                           | Why it matters                                                                                                                                                                                                                                   | Fix                                                                                     |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| **One phone key is used for every ward and day.** It is stored with each report and included in evidence packs.                                               | Code names change by ward and day, but the key doesn't. Anyone with the database or several packs can link one phone's reports. It doesn't reveal a name. Our privacy page and plan wrongly say reports are never linkable across wards or days. | Make a new key for each code name. The shared-phone flag would then need another method |
-| **Every staff role gets exact distances.** Volunteers don't get the GPS point, but they do get its distance from the polling unit and from the ward's centre. | Two distances from known places narrow the spot to about two points                                                                                                                                                                              | Send distances only to vetted analysts and legal officers, or round them                |
-| **The safety PIN doesn't alert anyone.** It opens a calculator and keeps sending waiting reports, but no duress signal is sent.                               | The situation room won't know an observer is in danger. The duress incident in the demo is sample data                                                                                                                                           | Send a signal when the safety PIN is used                                               |
-| **Nothing is deleted on a schedule.** Exact GPS and media stay until someone removes them.                                                                    | The longer it is kept, the more a leak exposes                                                                                                                                                                                                   | Agree a retention period, then delete or blur automatically                             |
-| **No backups or monitoring.**                                                                                                                                 | If the server's disk is deleted or corrupted, the database is gone, including the custody log                                                                                                                                                    | Nightly encrypted backup, stored elsewhere                                              |
+| Gap                                                                                        | Why it matters                                                                                | Fix                                                         |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| **Nothing is deleted on a schedule.** Exact GPS and media stay until someone removes them. | The longer it is kept, the more a leak exposes                                                | Agree a retention period, then delete or blur automatically |
+| **No backups or monitoring.**                                                              | If the server's disk is deleted or corrupted, the database is gone, including the custody log | Nightly encrypted backup, stored elsewhere                  |
 
 ## What we store
 
@@ -21,6 +18,7 @@ Written 25 December 2026, from the code on `main` (`228d5e6`). It covers what Me
 | Observer's name and contact details | Sealed only    | Encrypted before reaching us. The server has no key that opens them                                                   |
 | Code name and its signature         | Yes            | Needed to prove offline that the report came from an accredited observer                                              |
 | Report                              | Yes            | Photo or video, typed note, polling unit, type, times, exact GPS, motion readings and the phone's public key          |
+| Safety alert                        | Yes            | A hash of the code name, the ward, when the safety PIN was typed, and which staff member handled it. No location      |
 | Refused reports                     | Reason only    | Plus the time and a hash of the code name. Uploaded files aren't cleaned up yet                                       |
 | IP address and browser details      | Not by the app | It doesn't read or store them. See "Networks" below                                                                   |
 | Voter questions                     | No             | With AI on, up to 500 recent AI requests and replies stay in the server's memory until it restarts                    |
@@ -31,13 +29,13 @@ There are no analytics, adverts, or scripts and fonts from other companies.
 
 ## Who can see what
 
-| Role                  | Incidents                | Exact GPS and media          | Also                                              |
-| --------------------- | ------------------------ | ---------------------------- | ------------------------------------------------- |
-| Volunteer             | Yes                      | No, but see the distance gap |                                                   |
-| Vetted analyst        | Yes                      | Yes, logged                  | Reviews incidents and voter claims                |
-| Legal officer         | Only those sent to legal | Yes, logged                  | Reviews; builds and signs evidence packs          |
-| Accreditation officer | Yes                      | No                           | Enrols observers                                  |
-| Admin                 | Yes                      | No                           | Manages staff and webhooks; reads the custody log |
+| Role                  | Incidents                | Exact GPS and media        | Also                                              |
+| --------------------- | ------------------------ | -------------------------- | ------------------------------------------------- |
+| Volunteer             | Yes                      | No, and no exact distances |                                                   |
+| Vetted analyst        | Yes                      | Yes, logged                | Reviews incidents and voter claims                |
+| Legal officer         | Only those sent to legal | Yes, logged                | Reviews; builds and signs evidence packs          |
+| Accreditation officer | Yes                      | No                         | Enrols observers                                  |
+| Admin                 | Yes                      | No                         | Manages staff and webhooks; reads the custody log |
 
 The server applies these rules, not just the screen. Code names are never shown on the dashboard. They are in evidence packs, along with exact GPS, so **treat a pack as sensitive.**
 
@@ -48,10 +46,13 @@ Webhooks send only ward, polling unit, type, outcome, times, witness count and t
 - **Blind signatures.** The server signs a code name without seeing it, so its records don't connect the name to the person.
 - **Split key.** Opening an identity takes two of three keyholders, using a command-line tool that writes to the custody log. The CSO should give at least one key to someone outside it.
 - **Encrypted phone storage.** Reports waiting to send are encrypted with AES-256, unlocked by a PIN. The evidence is deleted from the phone once the server confirms it.
+- **A new phone key for each ward and day.** The key that signs reports changes with the code name, so reports can't be linked across wards or days. Within one ward and day it stays the same, which is how we spot one phone posing as several witnesses.
+- **Safety PIN.** It opens a calculator, keeps sending waiting reports, and alerts the situation room. Volunteers and admins see the ward and time. Vetted analysts also see the polling unit in that observer's latest report. An observer who covers several wards raises the alert for one only, so their code names aren't linked. Without signal, the alert waits on the phone, encrypted, until the app is next open with signal.
 - **Neutral appearance.** The app installs as "Notes".
 
 **What still could identify someone**
 
+- **Reports made with an older version of the app.** They were signed with one key for everything, and that can't be undone. Only test reports are affected.
 - **The footage.** A voice, a reflection or the camera angle can give a person away. We don't blur or change it, because that would break the evidence.
 - **Timing.** The server knows when each enrolment code was used. Few observers in a ward, or a report sent straight after enrolment, narrows it down.
 - **A seized phone.** A 4 to 8 digit PIN can be guessed by someone who copies the phone's storage. Use 8 digits.

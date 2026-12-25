@@ -92,7 +92,7 @@ export async function hasVault(): Promise<boolean> {
   return (await idb.get<VaultRecord>(KV, "vault")) !== undefined;
 }
 
-/** First run: make the data key and the device signing key. */
+/** First run: make the data key and wrap it with each PIN. */
 export async function createVault(
   pin: string,
   duressPin: string,
@@ -112,8 +112,6 @@ export async function createVault(
     duress: await wrap(dataKey, duressPin, iterations),
   };
   await idb.put(KV, record, "vault");
-  // Non-extractable ECDSA key; IndexedDB keeps it non-extractable.
-  await idb.put(KV, await generateDeviceKey(), "deviceKey");
 
   const unlocked = await unlockVault(pin);
   if (!unlocked) throw new Error("Vault check failed");
@@ -130,9 +128,32 @@ export async function unlockVault(pin: string): Promise<Unlocked | null> {
   return duress ? { key: duress, duress: true } : null;
 }
 
-export async function deviceKey(): Promise<CryptoKeyPair> {
-  const pair = await idb.get<CryptoKeyPair>(KV, "deviceKey");
-  if (!pair) throw new Error("No device key");
+/**
+ * The phone's signing key for one ward on one election day, made on first use.
+ *
+ * Never one key for everything: its public half goes in every report, so a
+ * shared key would link an observer's code names across wards and days. The
+ * issuer key ID stands for the ward and day. Enrolling twice for the same ward
+ * and day gets the same key, so one phone posing as two witnesses in an
+ * incident still shows (the collusion flag).
+ *
+ * The keys can't be extracted, so they can't be sealed with the PIN. They sit
+ * under random names, and only the sealed index says which ward each is for.
+ */
+export async function deviceKey(key: CryptoKey, issuerKeyId: string): Promise<CryptoKeyPair> {
+  const sealed = await idb.get<Sealed>(KV, "deviceKeys");
+  const index = sealed ? await openJson<Record<string, string>>(key, sealed) : {};
+  const name = index[issuerKeyId];
+  const known = name ? await idb.get<CryptoKeyPair>(KV, name) : undefined;
+  if (known) return known;
+
+  // Non-extractable ECDSA key; IndexedDB keeps it non-extractable.
+  const pair = await generateDeviceKey();
+  const fresh = `k:${crypto.randomUUID()}`;
+  await idb.put(KV, pair, fresh);
+  await idb.put(KV, await sealJson(key, { ...index, [issuerKeyId]: fresh }), "deviceKeys");
+  // Older installs signed everything with this one key.
+  await idb.delete(KV, "deviceKey");
   return pair;
 }
 

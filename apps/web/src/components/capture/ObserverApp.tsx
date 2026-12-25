@@ -4,6 +4,7 @@ import type { PseudonymCredential } from "@meridian/core";
 import { useEffect, useState } from "react";
 import { Banner } from "@/components/meridian";
 import { Spinner } from "@/components/ui/spinner";
+import { raiseAlert } from "@/lib/observer/alert";
 import { hasVault, loadCredentials, saveCredentials, type Unlocked } from "@/lib/observer/vault";
 import { getMessages } from "@/messages";
 import { Calculator } from "./Calculator";
@@ -39,7 +40,7 @@ const supported = () =>
 /**
  * The observer app: welcome → PINs → enrol → home → record → describe.
  * Opening with the safety PIN shows a calculator instead, and the outbox
- * keeps sending behind it.
+ * keeps sending behind it, starting with a silent alert to the situation room.
  */
 export function ObserverApp() {
   const [screen, setScreen] = useState<Screen>({ kind: "loading" });
@@ -69,7 +70,11 @@ export function ObserverApp() {
 
   async function opened(session: Unlocked) {
     const credentials = await loadCredentials(session.key);
-    if (session.duress) return setScreen({ kind: "decoy", session, credentials });
+    if (session.duress) {
+      // Whatever goes wrong here, the calculator must still open.
+      if (credentials) await raiseAlert(session.key, credentials).catch(() => undefined);
+      return setScreen({ kind: "decoy", session, credentials });
+    }
     setScreen(
       credentials?.length
         ? { kind: "home", session, credentials, notice: null }
@@ -123,7 +128,7 @@ export function ObserverApp() {
       return (
         <DescribeScreen
           capture={screen.capture}
-          wardIds={screen.credentials.map((c) => c.wardId)}
+          credentials={screen.credentials}
           vaultKey={screen.session.key}
           duress={screen.session.duress}
           onDiscard={() => setScreen({ ...screen, kind: "home", notice: null })}
@@ -144,6 +149,6 @@ export function ObserverApp() {
 
 /** Keeps the outbox sending behind the decoy calculator; renders nothing. */
 function BackgroundSender(props: { vaultKey: CryptoKey; credentials: Credentials }) {
-  useOutbox(props.vaultKey, props.credentials);
+  useOutbox(props.vaultKey, props.credentials, true);
   return null;
 }

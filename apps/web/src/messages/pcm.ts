@@ -32,7 +32,7 @@ export const pcm: DeepPartial<Messages> = {
       confirm: "Type the PIN again",
       duress: "Safety PIN",
       duressHint:
-        "Another PIN. If person force you to open the app, type this one: e go show calculator, and your reports go still dey send for background.",
+        "Another PIN. If person force you to open the app, type this one: e go show calculator, your reports go still dey send for background, and e go warn the situation room quietly.",
       save: "Save PINs",
       saving: "E dey lock",
       invalid: "Use 4 reach 8 numbers.",

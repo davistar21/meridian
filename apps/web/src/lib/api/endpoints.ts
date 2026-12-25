@@ -49,6 +49,10 @@ import {
   LogoutResponse,
   MeResponse,
   PublicSummaryResponse,
+  HandleSafetyAlertResponse,
+  ListSafetyAlertsResponse,
+  RaiseSafetyAlertResponse,
+  type RaiseSafetyAlertRequest,
   RedeemPseudonymResponse,
   RegisterObserverResponse,
   SearchPlacesResponse,
@@ -77,6 +81,7 @@ import * as auth from "./mocks/auth";
 import * as geo from "./mocks/geo";
 import * as incidents from "./mocks/incidents";
 import * as noah from "./mocks/noah";
+import * as safety from "./mocks/safety";
 
 type In<T extends z.ZodType> = z.input<T>;
 const seg = (id: string) => encodeURIComponent(id);
@@ -217,6 +222,27 @@ export const api = {
         method: "POST",
         mock: () => incidents.briefFor(id),
       }),
+  },
+
+  safetyAlerts: {
+    /** From the observer's phone when the safety PIN is typed. */
+    raise: (body: In<typeof RaiseSafetyAlertRequest>) =>
+      call("safetyAlerts.raise", RaiseSafetyAlertResponse, "/api/safety-alerts", {
+        method: "POST",
+        body,
+        mock: () => safety.raise(body.openedAt),
+      }),
+    list: () =>
+      call("safetyAlerts.list", ListSafetyAlertsResponse, "/api/safety-alerts", {
+        mock: safety.list,
+      }),
+    handled: (id: string) =>
+      call(
+        "safetyAlerts.handled",
+        HandleSafetyAlertResponse,
+        `/api/safety-alerts/${seg(id)}/handled`,
+        { method: "POST", mock: () => safety.handled(id) },
+      ),
   },
 
   public: {

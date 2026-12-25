@@ -1,6 +1,13 @@
 import { PRECISE_LOCATION_ROLES, Role, type Role as RoleType } from "@meridian/core";
 import { describe, expect, it } from "vitest";
-import { canSeePreciseLocation, canViewMedia, locationViewFor, mediaUrlFor } from "./access";
+import {
+  canSeePreciseLocation,
+  canViewMedia,
+  livenessFor,
+  locationViewFor,
+  mediaUrlFor,
+  placeDistanceFor,
+} from "./access";
 
 const ALL_ROLES = Role.options;
 
@@ -42,6 +49,42 @@ describe("locationViewFor", () => {
       expect(view).not.toHaveProperty("point");
       expect(view).not.toHaveProperty("accuracyM");
     }
+  });
+});
+
+describe("placeDistanceFor", () => {
+  it.each(ALL_ROLES)("%s gets metres only with the exact point", (role) => {
+    const allowed = canSeePreciseLocation(role);
+    expect(placeDistanceFor(role, 41.6)).toBe(allowed ? 42 : undefined);
+    expect(placeDistanceFor(role, null)).toBe(allowed ? null : undefined);
+  });
+});
+
+describe("livenessFor", () => {
+  const liveness = {
+    verdict: "flag" as const,
+    signals: [
+      {
+        name: "context" as const,
+        verdict: "flag" as const,
+        score: 0.37,
+        detail: "Capture is 3120 m from the ward centroid.",
+      },
+      { name: "known_media" as const, verdict: "pass" as const, score: 1, detail: "New" },
+    ],
+  };
+
+  it.each(ALL_ROLES)("%s sees the ward distance only with the exact point", (role) => {
+    const seen = livenessFor(role, liveness);
+    if (canSeePreciseLocation(role)) return expect(seen).toEqual(liveness);
+    expect(JSON.stringify(seen)).not.toMatch(/3120|0\.37/);
+    // The verdicts and the other checks stay.
+    expect(seen?.signals.map((s) => s.verdict)).toEqual(["flag", "pass"]);
+    expect(seen?.signals[1]).toEqual(liveness.signals[1]);
+  });
+
+  it("keeps a missing result missing", () => {
+    expect(livenessFor("volunteer", null)).toBeNull();
   });
 });
 

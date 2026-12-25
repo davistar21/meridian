@@ -1,6 +1,6 @@
 "use client";
 
-import { IncidentType, type Place } from "@meridian/core";
+import { IncidentType, type Place, type PseudonymCredential } from "@meridian/core";
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { Banner, ConfirmDialog } from "@/components/meridian";
 import { Button } from "@/components/ui/button";
@@ -46,22 +46,22 @@ type Errors = Partial<Record<"place" | "type" | "note", string>>;
 
 export function DescribeScreen({
   capture,
-  wardIds,
+  credentials,
   vaultKey,
   duress,
   onSaved,
   onDiscard,
 }: {
   capture: Capture;
-  /** Every ward this observer covers: one credential each. */
-  wardIds: readonly string[];
+  /** One per ward this observer covers. */
+  credentials: readonly PseudonymCredential[];
   vaultKey: CryptoKey;
   duress: boolean;
   onSaved: () => void;
   onDiscard: () => void;
 }) {
   const id = useId();
-  const wardKey = wardIds.join(",");
+  const wardKey = credentials.map((c) => c.wardId).join(",");
   const [places, setPlaces] = useState<Place[] | null>(null);
   const [placesFailed, setPlacesFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -77,7 +77,7 @@ export function DescribeScreen({
 
   useEffect(() => {
     let current = true;
-    loadPlaces(vaultKey, wardIds).then(
+    loadPlaces(vaultKey, wardKey.split(",")).then(
       (items) => {
         if (!current) return;
         setPlaces(items);
@@ -90,7 +90,6 @@ export function DescribeScreen({
     return () => {
       current = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- wardKey stands for wardIds
   }, [vaultKey, wardKey, capture.location, attempt]);
 
   const near = useMemo(() => nearest(places ?? [], capture.location), [places, capture.location]);
@@ -115,6 +114,11 @@ export function DescribeScreen({
     setErrors(next);
     if (Object.keys(next).length > 0 || !type) return;
 
+    // The credential the outbox will send with: the one for this place's ward.
+    const issuerKeyId = (credentials.find((c) => c.wardId === chosen?.wardId) ?? credentials[0])
+      ?.issuerKeyId;
+    if (!issuerKeyId) return setFailed(true);
+
     setPending(true);
     setFailed(false);
     try {
@@ -122,7 +126,7 @@ export function DescribeScreen({
         ...capture,
         placeId,
         observerType: type,
-        keyPair: await deviceKey(),
+        keyPair: await deviceKey(vaultKey, issuerKeyId),
       });
       await enqueue(
         vaultKey,

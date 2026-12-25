@@ -8,6 +8,8 @@ A read of `main` at `2cb3450`, checked against the PRD v0.4 demo script (§11), 
 
 Deploying also showed that the same-origin check refused every form on the live site, staff sign-in included, because the app compared the browser's address with the container's own. Fixed in `server/http/csrf.ts`.
 
+**Update, 25 Dec:** the methodology, privacy and evaluation documents for gap 4 are written: [methodology](methodology.md), [privacy and security](privacy-security.md), [evaluation](evaluation.md). The 2-minute video is still missing. Writing them turned up three new problems, explained in the privacy document: one phone key links reports across wards and days, every staff role gets exact distances, and the safety PIN sends no duress signal. Gap 2 has a fix waiting in [pull request 45](https://github.com/davistar21/meridian/pull/45).
+
 ## P0: breaks a demo step or the core claim
 
 | #   | Gap                                                                                                                                                                                                                                         | Evidence                                                                                                   | Fix                                                                                                                                                                                                                                                                     |

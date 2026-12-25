@@ -5,6 +5,7 @@ export * from "./incidents";
 export * from "./integrations";
 export * from "./ingest";
 export * from "./jobs";
+export * from "./safety";
 export * from "./sessions";
 export * from "./trust";
 export * from "./users";

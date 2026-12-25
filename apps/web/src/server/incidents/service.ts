@@ -28,7 +28,13 @@ import { incidentReports, incidents, pollingUnits, reviews, wards } from "../db/
 import { ApiError, forbidden, notFound } from "../http/errors";
 import { logger } from "../logger";
 import { getBlobStore } from "../storage/blob";
-import { canSeePreciseLocation, canViewMedia, locationViewFor } from "./access";
+import {
+  canSeePreciseLocation,
+  canViewMedia,
+  livenessFor,
+  locationViewFor,
+  placeDistanceFor,
+} from "./access";
 import { emitIncidentReviewed } from "../integrations/webhooks";
 import { recordIncidentAccess } from "./audit";
 import { incidentCounts, isCounted, type IncidentReportIdentity } from "./counts";
@@ -424,10 +430,12 @@ export async function getIncident(db: Db, id: string, session: Session): Promise
         capturedAt: report.capturedAt.toISOString(),
         location,
         observerType: report.observerType,
-        liveness: report.liveness,
+        liveness: livenessFor(session.role, report.liveness),
         classifier: report.classifier,
-        distanceFromPlaceM:
-          report.distanceFromPlaceM === null ? null : Math.round(Number(report.distanceFromPlaceM)),
+        distanceFromPlaceM: placeDistanceFor(
+          session.role,
+          report.distanceFromPlaceM === null ? null : Number(report.distanceFromPlaceM),
+        ),
         duress: report.duress,
         mediaUrl,
       };

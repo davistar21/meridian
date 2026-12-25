@@ -253,16 +253,18 @@ you'll choose from the full list.
 4. Go back **online**, then enter the **safety PIN `1357`** → **Open**: a
    **calculator** appears. It must look like nothing else is going on.
 5. In window A (any analyst role, part 6), the waiting report should arrive within
-   a minute or so. The safety PIN keeps sending in the background.
+   a minute or so, marked **Duress**. The safety PIN keeps sending in the background.
+   A red **safety alert** naming the ward should also appear above the queue within
+   15 seconds. **Mark as handled** (vetted analyst or admin) clears it.
 6. Reload window B and open it with the real PIN `2468`: you're back on home, and
    the outbox shows everything sent.
 
 **Pass if:** every report reaches **Sent**, the offline one waits and then sends,
 `0000` is refused, and `1357` shows only a calculator while the waiting report
-still arrives.
+still arrives and the safety alert appears.
 
-> Not built: making a _new_ report while in the calculator. The red **duress**
-> incident in the queue comes from the seed data, not from this test.
+> Not built: making a _new_ report while in the calculator. The queue also
+> has a red **duress** incident from the seed data.
 
 ---
 
@@ -286,8 +288,8 @@ the review form.
 
 1. At the top is a strip of four counts: **Needs review**, **Duress**,
    **Multi-witness**, **For legal**, each with a big number.
-2. Click **Duress**: only the duress incident shows, with a red left edge and a pink
-   tint. Click it again to clear the filter.
+2. Click **Duress**: only duress incidents show (the seeded one and the one from 4.5),
+   with a red left edge and a pink tint. Click it again to clear the filter.
 3. Your reports from part 4 are there: a **Vote buying** and a **Ballot snatching**
    incident at the place(s) you chose, marked **Needs review** (a dot plus text,
    not a badge).

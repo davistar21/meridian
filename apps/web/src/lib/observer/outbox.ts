@@ -7,6 +7,7 @@ import type {
 import { ApiRequestError } from "@/lib/api/client";
 import { api } from "@/lib/api/endpoints";
 import { isMocked } from "@/lib/api/mode";
+import { sendAlert } from "./alert";
 import { idb, OUTBOX } from "./idb";
 import { openBytes, openJson, sealBytes, sealJson, type Sealed } from "./vault";
 
@@ -51,6 +52,8 @@ export interface OutboxLabel {
   observerType: IncidentType;
   placeId: string;
   captureType: CaptureType;
+  /** Absent on older items. */
+  wardId?: string;
 }
 
 /** Opens an item's label, or null for items saved before labels existed. */
@@ -83,6 +86,7 @@ export async function enqueue(
       observerType: input.signedManifest.manifest.observerType,
       placeId: input.signedManifest.manifest.placeId,
       captureType: input.signedManifest.manifest.captureType,
+      ...(input.wardId ? { wardId: input.wardId } : {}),
     } satisfies OutboxLabel),
   };
   await idb.put(OUTBOX, item);
@@ -118,7 +122,12 @@ async function upload(
 }
 
 /** Try to send one item. Leaves it waiting on a network problem; keeps blob keys to resume. */
-async function sendOne(key: CryptoKey, credentials: PseudonymCredential[], item: OutboxItem) {
+async function sendOne(
+  key: CryptoKey,
+  credentials: PseudonymCredential[],
+  item: OutboxItem,
+  duress: boolean,
+) {
   if (!item.details || !item.media || !item.sensorLog) return;
   const details = await openJson<Details>(key, item.details);
   const credential = credentials.find((c) => c.wardId === details.wardId) ?? credentials[0];
@@ -154,7 +163,7 @@ async function sendOne(key: CryptoKey, credentials: PseudonymCredential[], item:
         mediaBlobKey: keys.media,
         sensorLogBlobKey: keys.sensorLog,
         ...(details.note ? { note: { text: details.note } } : {}),
-        duress: details.duress,
+        duress: details.duress || duress,
       })
     ).data;
 
@@ -180,19 +189,29 @@ async function sendOne(key: CryptoKey, credentials: PseudonymCredential[], item:
 
 let running: Promise<void> | null = null;
 
-/** Send everything waiting, one at a time. Safe to call often; runs once at a time. */
-export function flushOutbox(key: CryptoKey, credentials: PseudonymCredential[]): Promise<void> {
-  return (running ??= (async () => {
+/**
+ * Send everything waiting, one at a time. Safe to call often; runs once at a
+ * time. `duress`: the safety PIN is active. A waiting safety alert goes first
+ * and never queues behind an upload.
+ */
+export async function flushOutbox(
+  key: CryptoKey,
+  credentials: PseudonymCredential[],
+  duress = false,
+): Promise<void> {
+  const alert = sendAlert(key, credentials);
+  running ??= (async () => {
     try {
       for (const item of await listOutbox()) {
         if (item.status === "waiting" || item.status === "sending") {
-          await sendOne(key, credentials, item);
+          await sendOne(key, credentials, item, duress);
         }
       }
     } finally {
       running = null;
     }
-  })());
+  })();
+  await Promise.all([alert, running]);
 }
 
 /** Remove receipts of sent reports from the list. */

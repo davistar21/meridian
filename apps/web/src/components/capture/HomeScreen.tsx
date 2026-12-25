@@ -95,9 +95,10 @@ export function useOnline() {
 
 /**
  * Keeps the outbox moving: sends now, when the connection comes back, and
- * every 30 seconds while the app is open. Used by the decoy calculator too.
+ * every 30 seconds while the app is open. Used by the decoy calculator too,
+ * with `duress` on, so what it sends is marked as sent under duress.
  */
-export function useOutbox(vaultKey: CryptoKey, credentials: PseudonymCredential[]) {
+export function useOutbox(vaultKey: CryptoKey, credentials: PseudonymCredential[], duress = false) {
   const wardKey = credentials.map((c) => c.wardId).join(",");
   const [items, setItems] = useState<OutboxItem[] | null>(null);
   const [sending, setSending] = useState(false);
@@ -106,12 +107,12 @@ export function useOutbox(vaultKey: CryptoKey, credentials: PseudonymCredential[
   const send = useCallback(async () => {
     setSending(true);
     try {
-      await flushOutbox(vaultKey, credentials);
+      await flushOutbox(vaultKey, credentials, duress);
     } finally {
       setItems(await listOutbox());
       setSending(false);
     }
-  }, [vaultKey, credentials]);
+  }, [vaultKey, credentials, duress]);
 
   useEffect(() => {
     let current = true;

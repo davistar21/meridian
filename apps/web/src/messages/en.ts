@@ -38,7 +38,7 @@ export const en = {
       confirm: "Type the PIN again",
       duress: "Safety PIN",
       duressHint:
-        "A different PIN. If someone makes you open the app, type this one: it shows a calculator and keeps sending your reports in the background.",
+        "A different PIN. If someone makes you open the app, type this one: it shows a calculator, keeps sending your reports in the background and quietly warns the situation room.",
       save: "Save PINs",
       saving: "Locking",
       invalid: "Use 4 to 8 digits.",
@@ -231,6 +231,16 @@ export const en = {
     legal: "For legal",
     record: "Recorded",
     dismiss: "Dismissed",
+  },
+  safetyAlerts: {
+    title: "Safety alerts",
+    atRisk: "An observer in {ward} may be at risk.",
+    when: "They typed their safety PIN on {time}.",
+    lastPlace: "Their last report was about {place}.",
+    unknown: "Meridian doesn't know who they are. Contact the ward's field coordinator.",
+    handled: "Mark as handled",
+    loadFailed: "Couldn't check for safety alerts. Trying again every 15 seconds.",
+    handleFailed: "Couldn't mark the alert as handled. Try again.",
   },
   queue: {
     title: "Incidents",
@@ -528,7 +538,7 @@ export const en = {
       },
       {
         h: "Reports",
-        p: "A report carries a code name for one ward on one day, the media, the place you chose and your phone's GPS. Meridian doesn't store IP addresses with reports. Reports from the same day and ward can be linked to each other, never to your name, and never across wards or days.",
+        p: "A report carries a code name for one ward on one day, the media, the place you chose and your phone's GPS. Meridian doesn't store IP addresses with reports. Reports from the same day and ward can be linked to each other, never to your name, and never across wards or days. Typing your safety PIN sends an alert with your code name and the time, so staff see which ward it came from.",
       },
       {
         h: "On the phone",

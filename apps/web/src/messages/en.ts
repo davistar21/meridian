@@ -405,7 +405,7 @@ export const en = {
       {
         h: "Incident brief",
         p: "An assistant looks things up across an incident's reports and drafts a brief for the analyst, citing what it used.",
-        never: "Observers' identities or exact locations.",
+        never: "Observers' code names, notes, media or GPS position.",
         decides: "The analyst, who edits or discards it.",
         img: "/landing/brief.png",
         alt: "A drafted incident brief beside the incident.",
@@ -418,7 +418,7 @@ export const en = {
       },
       {
         h: "Report sorting",
-        p: "Reads each report's note and key frames and flags reports that may be filed under the wrong type.",
+        p: "Compares each report's note with the type the observer chose and flags a possible mismatch. Today it uses simple word rules, not AI.",
         never: "Who sent the report.",
         decides: "The observer's chosen type stands until an analyst changes it.",
       },
@@ -447,7 +447,7 @@ export const en = {
     honestTitle: "What's real here",
     real: "Real: signing on the phone, the custody log, evidence packs and their checks, sealed identities and role-based access.",
     simulated:
-      "Simulated: the election-day reports and incidents are made up. Without an AI model connected, AI features show a labelled practice result or fall back to simple rules.",
+      "Simulated: the election-day reports and incidents are made up. The AI is real: Azure OpenAI drafts incident briefs and helps answer voters.",
     limits:
       "Meridian doesn't count votes or publish results, and it has no link to INEC's systems such as IReV or BVAS.",
     more: "About Meridian",
@@ -550,7 +550,11 @@ export const en = {
       },
       {
         h: "Voters",
-        p: "Questions you ask are answered and not stored. Claims you check are stored so a person can review them, without anything about who sent them. Links, emails, phone numbers and ID numbers are removed first. When an AI service is switched on, it receives the same cleaned text.",
+        p: "Questions you ask are answered and not stored. Claims you check are stored so a person can review them, without anything about who sent them. Links, emails, phone numbers and ID numbers are removed first. The cleaned text goes to Azure OpenAI, a Microsoft service, which helps word the answer.",
+      },
+      {
+        h: "AI",
+        p: "Meridian uses Azure OpenAI for voters' answers and for incident briefs. For a brief, it receives the polling unit, report types, times, counts, check results and distances from the polling unit. It never receives code names, GPS positions, notes, photos or recordings. Microsoft may process these requests outside Nigeria. People make every decision.",
       },
       {
         h: "Data protection",

@@ -36,6 +36,16 @@ export const CORPUS: readonly CorpusEntry[] = [
     asks: "who can vote eligible eligibility requirements what do I need to bring vote without PVC lost my PVC no voter card downloadable copy download print foreigner citizen unregistered registered documents NIN driver licence international passport",
   },
   {
+    clause: 7,
+    heading: "Role of Security Agents",
+    page: 8,
+    quote:
+      "Security Agents on election duty shall: i. Provide security at the Polling Units/Polling Stations and Collation Centres to ensure that the Polling Units, counting of ballots, collation and declaration of results are conducted without any disturbance; ii. Take necessary measures to prevent violence or any activity that can threaten to disrupt the elections; [...] v. Arrest on the instruction of the Presiding Officer or other INEC officials, any person(s) causing any disturbance or preventing the smooth conduct of proceedings at Polling Units/Stations and Collation Centres; [...] ix. Work harmoniously with the election officials and not interfere/disrupt the Electoral process.",
+    answer:
+      "Security agents on election duty must keep polling units and collation centres safe and take steps to prevent violence. They arrest anyone causing a disturbance when the Presiding Officer or another INEC official tells them to. They must not interfere with or disrupt the election.",
+    asks: "police policemen security agents officers what do the police do at the polling unit job duty role protect safety violence attack fighting thugs arrest",
+  },
+  {
     clause: 9,
     heading: "Location of Polling Units",
     page: 8,
@@ -176,6 +186,16 @@ export const CORPUS: readonly CorpusEntry[] = [
     asks: "underage voting child minor voter impersonation report suspicious voter challenge fake voter pretending",
   },
   {
+    clause: 32,
+    heading: "Power of Presiding Officer to Remove Persons from Polling Units",
+    page: 15,
+    quote:
+      "The Presiding Officer may have a person who is acting in a disorderly manner or fails to comply with lawful order removed from the Polling Unit.",
+    answer:
+      "The Presiding Officer can have anyone who is disorderly, or who refuses a lawful order, removed from the polling unit.",
+    asks: "someone causing trouble disorderly troublemaker unruly drunk shouting disturbing fighting remove send away chase out of polling unit refuses order",
+  },
+  {
     clause: 33,
     heading:
       "Prohibition of the Use of Telephones and Other Electronic/Photographic Devices in the Voting Cubicle",
@@ -184,7 +204,7 @@ export const CORPUS: readonly CorpusEntry[] = [
       "Telephones and other electronic devices capable of taking pictures are not allowed in voting cubicles. Voters may come to the Polling Unit with telephones and other electronic devices provided that they do not take them to the voting cubicles or take pictures of other voters while they are voting.",
     answer:
       "You may bring your phone to the polling unit, but not into the voting cubicle. You also can't take pictures of other people while they vote.",
-    asks: "can I bring take my phone to polling unit mobile camera snap picture photo of my ballot selfie video cubicle booth banned",
+    asks: "can I take my phone to polling unit carry mobile camera snap picture photo of my ballot selfie video cubicle booth banned",
   },
   {
     clause: 34,
@@ -205,6 +225,16 @@ export const CORPUS: readonly CorpusEntry[] = [
     answer:
       "After voting, you can stay near the polling unit to watch the counting and hear the results, as long as you are orderly.",
     asks: "stay wait after voting go home leave watch counting votes defend my vote remain around witness immediately",
+  },
+  {
+    clause: 37,
+    heading: "Close of Voting",
+    page: 15,
+    quote:
+      "(i) At 2.30pm the Presiding officer shall direct the security personnel to stand behind the last voter on the queue; (ii) After every voter on the queue has voted, the Presiding Officer shall declare voting closed.",
+    answer:
+      "At 2:30pm, security personnel stand behind the last person on the queue so no one else can join. Voting closes once everyone on that queue has voted.",
+    asks: "join the queue after 2:30 arrive late come late last voter cut off line still on queue at 2:30 will I vote",
   },
   {
     clause: 39,

@@ -117,6 +117,41 @@ describe("claims and translation with a model", () => {
   });
 });
 
+describe("spending limit", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("stops for the day once the daily budget is spent, then starts again", async () => {
+    vi.useFakeTimers({ now: new Date("2027-01-16T06:00:00Z") });
+    const reply = { verdict: "unverified", confidence: "low", clauses: [], explanation: "" };
+    const sent = model(...Array.from({ length: 1_100 }, () => reply));
+    for (let i = 0; i < 1_050; i++) {
+      if (i % 30 === 0) vi.advanceTimersByTime(60_000);
+      await aiVerdict(`claim number ${i}`);
+    }
+    expect(sent).toHaveLength(1_000);
+    vi.advanceTimersByTime(86_400_000);
+    await aiVerdict("the next day");
+    expect(sent).toHaveLength(1_001);
+  });
+});
+
+describe("what Azure is sent", () => {
+  it("leaves out the settings current Azure models reject", async () => {
+    Object.assign(settings, {
+      BRIEF_PROVIDER: "azure",
+      AZURE_OPENAI_ENDPOINT: "https://x.openai.azure.com/",
+      AZURE_OPENAI_API_KEY: "k",
+      AZURE_OPENAI_DEPLOYMENT: "gpt-5.4-mini",
+    });
+    const sent = model({ covered: false, clauses: [], answer: "" });
+    await askQuestion("When do polls close?", "en");
+    const body = JSON.parse(sent[0]!) as Record<string, unknown>;
+    expect(body).toMatchObject({ model: "gpt-5.4-mini", reasoning_effort: "none" });
+    expect(body).not.toHaveProperty("temperature");
+    expect(body).not.toHaveProperty("max_tokens");
+  });
+});
+
 describe("text rules", () => {
   it("removes contact details and IDs but keeps times and dates", () => {
     expect(

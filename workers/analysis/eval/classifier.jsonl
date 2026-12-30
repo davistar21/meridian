@@ -1,0 +1,40 @@
+{"id": "c01", "note": "It is 10:40 and the officials have still not set up. Voters have been queuing since 7.", "transcript": null, "observerType": null, "expectedType": "late_opening"}
+{"id": "c02", "note": "INEC people just arrived with the materials. Accreditation only started at 11am.", "transcript": null, "observerType": null, "expectedType": "late_opening"}
+{"id": "c03", "note": null, "transcript": "Na since morning we dey here, dem never bring anything, no presiding officer, nothing, e don reach afternoon.", "observerType": null, "expectedType": "late_opening"}
+{"id": "c04", "note": "Polling unit still closed at 9:30, no electoral officials on site yet.", "transcript": null, "observerType": null, "expectedType": "late_opening"}
+{"id": "c05", "note": "The fingerprint device keeps rejecting voters, about thirty people turned back.", "transcript": null, "observerType": null, "expectedType": "bvas_failure"}
+{"id": "c06", "note": "Accreditation machine died, battery flat, no spare. Voting halted.", "transcript": null, "observerType": null, "expectedType": "bvas_failure"}
+{"id": "c07", "note": null, "transcript": "The BVAS no gree capture face, e don do am for everybody for this line since one hour.", "observerType": null, "expectedType": "bvas_failure"}
+{"id": "c08", "note": "Device froze and the officer says it cannot upload. They are now accrediting with the paper register instead.", "transcript": null, "observerType": null, "expectedType": "bvas_failure"}
+{"id": "c09", "note": "Ballots in the box are far more than the number of people accredited, about 180 against 112.", "transcript": null, "observerType": null, "expectedType": "over_voting"}
+{"id": "c10", "note": "Officials let some people vote twice after dipping finger and wiping the ink.", "transcript": null, "observerType": null, "expectedType": "over_voting"}
+{"id": "c11", "note": null, "transcript": "Them count am, the votes pass the people wey vote, plenty extra papers inside box.", "observerType": null, "expectedType": "over_voting"}
+{"id": "c12", "note": "Total votes recorded exceed the accredited voters on the register for this unit.", "transcript": null, "observerType": null, "expectedType": "over_voting"}
+{"id": "c13", "note": "Group of young men ran in, grabbed the box with the ballots and drove off on a motorcycle.", "transcript": null, "observerType": null, "expectedType": "ballot_snatching"}
+{"id": "c14", "note": "They carried the ballot materials away before counting could start.", "transcript": null, "observerType": null, "expectedType": "ballot_snatching"}
+{"id": "c15", "note": null, "transcript": "Dem don carry the box run! Them carry am enter car!", "observerType": null, "expectedType": "ballot_snatching"}
+{"id": "c16", "note": "Sensitive materials taken from the presiding officer by force and removed from the unit.", "transcript": null, "observerType": null, "expectedType": "ballot_snatching"}
+{"id": "c17", "note": "Men with machetes chasing voters away from the queue.", "transcript": null, "observerType": null, "expectedType": "violence_intimidation"}
+{"id": "c18", "note": "Gunshots near the unit, people running, the officials are hiding.", "transcript": null, "observerType": null, "expectedType": "violence_intimidation"}
+{"id": "c19", "note": null, "transcript": "Them talk say if you no vote their person, make you no come back this street.", "observerType": null, "expectedType": "violence_intimidation"}
+{"id": "c20", "note": "An agent was beaten and his phone smashed. Voters are scared to come out.", "transcript": null, "observerType": null, "expectedType": "violence_intimidation"}
+{"id": "c21", "note": "A woman is sharing 5,000 naira notes to people after they show their ballot.", "transcript": null, "observerType": null, "expectedType": "vote_buying"}
+{"id": "c22", "note": "Party agents giving out rice and money a few metres from the polling unit.", "transcript": null, "observerType": null, "expectedType": "vote_buying"}
+{"id": "c23", "note": null, "transcript": "Vote am first, show me, then come collect your own for that corner.", "observerType": null, "expectedType": "vote_buying"}
+{"id": "c24", "note": "People are being paid by bank transfer after taking a photo of their thumbprinted ballot.", "transcript": null, "observerType": null, "expectedType": "vote_buying"}
+{"id": "c25", "note": "The EC8A form already had figures written in before counting began.", "transcript": null, "observerType": null, "expectedType": "prefilled_result_sheet"}
+{"id": "c26", "note": "Result form was filled in and signed before polls even closed.", "transcript": null, "observerType": null, "expectedType": "prefilled_result_sheet"}
+{"id": "c27", "note": null, "transcript": "See the result paper, them don already write numbers inside am, we never count anything.", "observerType": null, "expectedType": "prefilled_result_sheet"}
+{"id": "c28", "note": "Presiding officer brought out a result sheet that already had scores for each party.", "transcript": null, "observerType": null, "expectedType": "prefilled_result_sheet"}
+{"id": "c29", "note": "Thugs stormed the ward collation centre and scattered the papers.", "transcript": null, "observerType": null, "expectedType": "collation_disruption"}
+{"id": "c30", "note": "Results from three units are missing at the LGA collation centre and the officer has left.", "transcript": null, "observerType": null, "expectedType": "collation_disruption"}
+{"id": "c31", "note": null, "transcript": "For collation centre now, light don off, them say make everybody comot.", "observerType": null, "expectedType": "collation_disruption"}
+{"id": "c32", "note": "Agents were locked out of the room where unit results are being added up.", "transcript": null, "observerType": null, "expectedType": "collation_disruption"}
+{"id": "c33", "note": "The returning officer was surrounded by armed men and made to announce a winner.", "transcript": null, "observerType": null, "expectedType": "declaration_under_duress"}
+{"id": "c34", "note": "The officer said on camera he is announcing this result because his life is threatened.", "transcript": null, "observerType": null, "expectedType": "declaration_under_duress"}
+{"id": "c35", "note": null, "transcript": "Them hold the officer, them say make he read the result wey dem give am or else.", "observerType": null, "expectedType": "declaration_under_duress"}
+{"id": "c36", "note": "Presiding officer was forced at gunpoint to sign the result form.", "transcript": null, "observerType": null, "expectedType": "declaration_under_duress"}
+{"id": "c37", "note": "Queue is long but moving. No problems so far.", "transcript": null, "observerType": null, "expectedType": "other"}
+{"id": "c38", "note": "Voting cubicle placed facing the window so people outside can see the ballot.", "transcript": null, "observerType": null, "expectedType": "other"}
+{"id": "c39", "note": null, "transcript": "Rain dey fall, the canopy don fall, people dey find where to stand.", "observerType": null, "expectedType": "other"}
+{"id": "c40", "note": "Elderly and disabled voters were not given priority and some left.", "transcript": null, "observerType": null, "expectedType": "other"}

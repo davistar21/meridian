@@ -22,7 +22,7 @@ const EnvSchema = z
     DATABASE_URL: z.url(),
     BLOB_CONNECTION_STRING: z.string().min(1),
     BLOB_CONTAINER: z.string().min(3).default("evidence"),
-    CLASSIFIER_PROVIDER: z.enum(["mock", "claude", "azure"]).default("mock"),
+    CLASSIFIER_PROVIDER: z.enum(["mock", "claude", "azure", "groq"]).default("mock"),
     /**
      * Incident-brief assistant. Unset: Azure OpenAI when AZURE_OPENAI_ENDPOINT is set,
      * else Groq when GROQ_API_KEY is set, else a labelled practice brief.

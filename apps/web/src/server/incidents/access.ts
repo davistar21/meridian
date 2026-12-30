@@ -1,4 +1,10 @@
-import { PRECISE_LOCATION_ROLES, type LatLng, type LocationView, type Role } from "@meridian/core";
+import {
+  PRECISE_LOCATION_ROLES,
+  type LatLng,
+  type LivenessResult,
+  type LocationView,
+  type Role,
+} from "@meridian/core";
 
 /**
  * The privacy rule from PRD §7 and F3: only vetted analysts and legal officers
@@ -33,6 +39,32 @@ export function locationViewFor(role: Role, input: LocationInput): LocationView 
     };
   }
   return { precision: "ward", wardId: input.wardId, centroid: input.centroid };
+}
+
+/**
+ * Metres from the report's place, only for roles that may see the point itself.
+ * Two exact distances from known points give the location away. Undefined
+ * (not null) for the rest: null means "no GPS fix".
+ */
+export function placeDistanceFor(role: Role, metres: number | null): number | null | undefined {
+  if (!canSeePreciseLocation(role)) return undefined;
+  return metres === null ? null : Math.round(metres);
+}
+
+/**
+ * The context check's wording and score hold the distance from the ward's
+ * centre. Other roles keep its verdict and lose both.
+ */
+export function livenessFor(role: Role, liveness: LivenessResult | null): LivenessResult | null {
+  if (!liveness || canSeePreciseLocation(role)) return liveness;
+  return {
+    ...liveness,
+    signals: liveness.signals.map((s) =>
+      s.name === "context"
+        ? { ...s, score: null, detail: "Details are for vetted analysts and legal officers." }
+        : s,
+    ),
+  };
 }
 
 /** Null the URL for anyone not allowed to fetch the media. */

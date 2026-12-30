@@ -3,6 +3,7 @@
 Election observers capture tamper-evident photo and video evidence without revealing who they are; civil society situation rooms turn those reports into corroborated incidents and court-ready evidence packs. Built for the #AI4Elections Hackathon and the 2027 Nigerian elections.
 
 - Product: [docs/PRD.md](docs/PRD.md)
+- How it works: [methodology](docs/methodology.md) · [privacy and security](docs/privacy-security.md) · [evaluation](docs/evaluation.md)
 - Team plans: [setup](docs/setup.md) · [Noah](docs/noah.md) · [Demilade](docs/demilade.md)
 - How we work: [CONTRIBUTING.md](CONTRIBUTING.md) · decisions in [docs/adr](docs/adr)
 

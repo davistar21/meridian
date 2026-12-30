@@ -108,7 +108,7 @@ Meridian therefore never groups reports by distance or by ward. It groups them o
    - **A:** the CSO's data protection officer
    - **B:** an independent lawyer outside the CSO
    - **C:** a sealed offline backup in the CSO's safe
-3. The phone generates a **device key** (WebCrypto ECDSA P-256, non-extractable) for signing captures.
+3. The phone generates a **device key** (WebCrypto ECDSA P-256, non-extractable) for signing captures: a new one for each ward and election day, so the key can't link reports across them.
 4. **Pseudonyms.** For each ward and election day the observer is deployed to, the phone generates a random pseudonym, and the CSO **blind-signs** it with that ward's issuer key (RSA blind signatures, RFC 9474). The CSO enforces **one pseudonym per observer per ward per day**, so it knows _that_ Ada got one for Ward 04 on 16 Jan, but never _which_ one.
 5. **Pseudonyms stay per ward, not per polling unit.** A polling unit usually has one or two observers from a given CSO, so a per-unit pseudonym would all but name them. A ward holds dozens of observers, which is the crowd each one hides in. The place each report is about is chosen at capture time (F2), and it must be inside the pseudonym's ward. An observer posted to an LGA or state collation centre gets a pseudonym for that centre's ward.
 
@@ -125,7 +125,7 @@ Meridian therefore never groups reports by distance or by ward. It groups them o
    The device key then signs the chain head and a manifest that includes the place and type, so neither can be changed later without breaking the signature.
 
 5. The package is encrypted into IndexedDB and uploaded when there's signal. Media goes **directly to blob storage** through a short-lived upload URL; the API receives only the manifest. The report carries the pseudonym and its signature.
-6. **Duress mode.** A second PIN opens a believable decoy (a calculator or an empty notes app) with no reports or camera. Queued uploads continue while the app is open; optionally a silent "observer may be at risk" flag goes to the situation room and local copies are wiped after upload. **This is the only way the situation room learns an observer may be at risk: the observer tells it.** The flag carries the pseudonym's ward and last place, never an identity. The CSO's security desk contacts the observer's field coordinator through its own channels, as it does today. Meridian's job is to get the signal out quietly and keep the footage safe. The installed app uses a **neutral name and icon** because a PWA cannot hide or change its icon later.
+6. **Duress mode.** A second PIN opens a believable decoy (a calculator or an empty notes app) with no reports or camera. Queued uploads continue while the app is open; a silent "observer may be at risk" flag goes to the situation room and local copies are wiped after upload. **This is the only way the situation room learns an observer may be at risk: the observer tells it.** The flag carries the pseudonym's ward and last place, never an identity. The CSO's security desk contacts the observer's field coordinator through its own channels, as it does today. Meridian's job is to get the signal out quietly and keep the footage safe. The installed app uses a **neutral name and icon** because a PWA cannot hide or change its icon later.
 
 ### F3. Triage (situation room)
 
@@ -247,16 +247,17 @@ Every model output is **decision support** with three states: _pass / flag / inc
 
 It never changes a type, never groups reports, and never ranks the queue. If it is switched off, Meridian works exactly the same, minus the hints.
 
-- The backend calls an `IncidentClassifier` interface with two implementations, picked by an environment variable:
+- **Status (31 Dec 2026):** the live site uses `mock`. AI hints are built and scored but off, because they would send observers' notes to the model.
+- The worker picks a classifier with `CLASSIFIER_PROVIDER`. None of them receives GPS or pseudonym data:
   - **`mock` (default):** returns the observer's chosen type, or a keyword guess from their note, labelled `mock`. Used in development, CI and tests. Costs nothing.
-  - **`claude`:** **Claude Opus 5.5** (`claude-opus-5-5`) with structured outputs, so it must return our taxonomy as JSON with a confidence and a reason. Input: about 6 keyframes plus the note and transcript, never GPS or pseudonym data. **Claude Haiku 5.5** is an option if cost matters more than accuracy. **[DECIDE]**
-- Rough cost at list prices: about $0.02 per report on Opus 5.5 and under $0.001 on Haiku 5.5. We switch it on only for the evaluation run and Demo Day.
-- **[VERIFY]** whether the hackathon's Azure credits cover Claude on Microsoft Foundry (billed through the Microsoft Marketplace). If not, call the Anthropic API directly; the SDK supports both.
+  - **`azure`:** Azure OpenAI, `gpt-5.4-mini`. Reads the note and transcript, and keyframes if supplied (none are today). 39 of 40 on our test set.
+  - **`groq`:** fallback, note and transcript only. 38 of 40.
+  - **`claude`:** kept as an option; not measured.
 - **Taxonomy (v0):** late opening, BVAS failure / no replacement, over-voting, ballot snatching or destruction, violence or intimidation, vote buying, prefilled result sheet, collation disruption, declaration under duress, other. Each will cite its clause in INEC's 2026 Conduct of Elections guidelines (task in §13).
 
 ### 6.2 Transcription
 
-Open-source Whisper (faster-whisper) running in the worker on CPU. It handles English and Pidgin well and Hausa, Yorùbá and Igbo less well. **[VERIFY]** the "SBPN" Nigerian speech model named in the research.
+**Off on the live site.** Two options, set with `TRANSCRIBER`: open-source Whisper (faster-whisper) in the worker on CPU, or `groq`, which sends the recording to Groq's hosted Whisper. We have no accuracy figure for either on real polling-unit audio. By reputation Whisper handles English and Pidgin well and Hausa, Yorùbá and Igbo less well. **[VERIFY]** the "SBPN" Nigerian speech model named in the research.
 
 ### 6.3 Liveness and recycled-media signals (no AI model, no cost)
 
@@ -322,7 +323,7 @@ Section 84(4) contemplates a certificate signed by a person in a responsible pos
  (data, jobs table,         ▲
   custody log)              │
         ▲                   │
-        └── Python worker ──┘  (liveness, Whisper, classifier: mock | claude)
+        └── Python worker ──┘  (liveness, Whisper, classifier: mock | azure | groq | claude)
 
  Offline verifier: static page + CLI, sharing packages/core
 ```
@@ -334,7 +335,7 @@ Section 84(4) contemplates a certificate signed by a person in a responsible pos
 | Database      | **Postgres + PostGIS in Docker**, Drizzle ORM and migrations                                                                                                                                                                 | Nightly encrypted backup to blob storage                                                                                             |
 | Contracts     | **Zod** schemas in `packages/core`, shared by client, server and verifier                                                                                                                                                    | Generates OpenAPI docs                                                                                                               |
 | Queue         | Plain Postgres `jobs` table with `SKIP LOCKED`, readable from Node and Python                                                                                                                                                | No extra infrastructure                                                                                                              |
-| Worker        | Python (OpenCV, faster-whisper, Anthropic SDK)                                                                                                                                                                               | Its own container                                                                                                                    |
+| Worker        | Python (OpenCV, faster-whisper; Azure OpenAI and Groq over HTTPS)                                                                                                                                                            | Its own container                                                                                                                    |
 | Tests         | Vitest (unit + integration against a real test DB), Playwright (end-to-end, incl. a mobile viewport)                                                                                                                         |                                                                                                                                      |
 | Repo          | pnpm workspace: `apps/web`, `packages/core`, `tools/verifier`, `workers/analysis`                                                                                                                                            |                                                                                                                                      |
 
@@ -390,7 +391,7 @@ Section 84(4) contemplates a certificate signed by a person in a responsible pos
 | 5   | INEC clauses per incident type              | Task (backend): download INEC's 2026 Conduct of Elections guidelines into `docs/sources/` and map the taxonomy; cite it as "published by INEC", not "gazetted" |
 | 6   | Escrow custodian names                      | Generic in product (A/B/C), recommended holders in the runbook                                                                                                 |
 | 7   | Native Android app?                         | No. PWA only                                                                                                                                                   |
-| 8   | AI during the build                         | Mock by default; real Claude only for the evaluation and demo                                                                                                  |
+| 8   | AI during the build                         | Mock by default in development; Azure OpenAI on the live site since 30 Dec 2026                                                                                |
 | 9   | Witness independence                        | Hybrid: distinct pseudonyms required (strict), device-key collusion flag, soft signals shown; no distance rule                                                 |
 | 10  | One pseudonym per observer per ward per day | Accepted; same-day linkability is the trade-off                                                                                                                |
 | 11  | Stack                                       | Next.js (frontend + API, one deploy), Postgres + PostGIS in Docker, Drizzle, Zod, Postgres jobs table, Python worker                                           |
@@ -403,8 +404,8 @@ Section 84(4) contemplates a certificate signed by a person in a responsible pos
 
 ## 14. Open questions
 
-1. **[DECIDE]** Opus 5.5 or Haiku 5.5 for the real classifier run?
-2. **[VERIFY]** Are Azure credits actually given to selected teams? How much, when, and do they cover Marketplace services (Claude on Foundry)? Ask at kickoff. Nothing in the plan depends on them.
+1. **[DECIDE]** Turn on AI type hints on the live site? They work (39 of 40), but send observers' notes to Azure OpenAI.
+2. **Answered:** selected teams get an Azure resource group. Ours runs the site and Azure OpenAI.
 3. **[VERIFY]** Does SBPN exist with usable weights?
 4. **[VERIFY]** Current text of Evidence Act s.84, with a lawyer.
 5. **[VERIFY]** Source for collation centre locations in the pilot state (INEC publishes polling units; collation centres may need to be seeded by hand from the CSO's deployment plan).

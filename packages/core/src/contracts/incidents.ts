@@ -35,7 +35,7 @@ export const LivenessResult = z.object({
 export type LivenessResult = z.infer<typeof LivenessResult>;
 
 export const ClassifierResult = z.object({
-  provider: z.enum(["mock", "claude", "azure"]),
+  provider: z.enum(["mock", "claude", "azure", "groq"]),
   type: IncidentType,
   confidence: z.number().min(0).max(1),
   reason: z.string(),
@@ -49,7 +49,7 @@ export type ClassifierResult = z.infer<typeof ClassifierResult>;
  * "decision support".
  */
 export const TypeHint = z.object({
-  provider: z.enum(["mock", "claude", "azure"]),
+  provider: z.enum(["mock", "claude", "azure", "groq"]),
   suggestedType: IncidentType,
   confidence: z.number().min(0).max(1),
   reason: z.string().max(500),

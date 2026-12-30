@@ -1,4 +1,4 @@
-import { IncidentDetail, ListIncidentsResponse } from "@meridian/core";
+import { IncidentDetail, ListIncidentsResponse, type Role } from "@meridian/core";
 import { eq, type SQL } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { noParams, requestAs, resetIncidents, testDb } from "../../../../../test/helpers";
@@ -67,6 +67,34 @@ describe("GET /api/incidents/:id", () => {
     expect(body.reports.every((r) => r.location?.precision === "ward")).toBe(true);
     expect(body.reports.every((r) => r.mediaUrl === null)).toBe(true);
   });
+
+  it.each(["volunteer", "admin"] as const)(
+    "gives %s no distances to work back from",
+    async (role) => {
+      const detail = "Capture is 3120 m from the ward centroid.";
+      await testDb()
+        .update(incidentReports)
+        .set({
+          liveness: {
+            verdict: "pass",
+            signals: [{ name: "context", verdict: "pass", score: 0.37, detail }],
+          },
+        })
+        .where(eq(incidentReports.incidentId, CONFIRMED));
+      const read = async (as: Role) =>
+        (await GET(requestAs(as, `/api/incidents/${CONFIRMED}`), params(CONFIRMED))).text();
+
+      const hidden = await read(role);
+      expect(hidden).not.toMatch(/distanceFromPlaceM|3120|0\.37/);
+      expect(IncidentDetail.parse(JSON.parse(hidden)).reports[0]?.liveness?.signals).toHaveLength(
+        1,
+      );
+
+      const full = await read("vetted_analyst");
+      expect(full).toMatch(/"distanceFromPlaceM":\d+/);
+      expect(full).toContain(detail);
+    },
+  );
 
   it("gives a vetted analyst exact points and media URLs", async () => {
     const res = await GET(

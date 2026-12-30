@@ -1,0 +1,379 @@
+{
+  "provider": "mock",
+  "cases": 40,
+  "accuracy": 0.2,
+  "macroF1": 0.14733590733590735,
+  "failed": 0,
+  "perClass": {
+    "late_opening": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 4
+    },
+    "bvas_failure": {
+      "precision": 1.0,
+      "recall": 0.25,
+      "f1": 0.4,
+      "support": 4
+    },
+    "over_voting": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 4
+    },
+    "ballot_snatching": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 4
+    },
+    "violence_intimidation": {
+      "precision": 0.3333333333333333,
+      "recall": 0.25,
+      "f1": 0.28571428571428575,
+      "support": 4
+    },
+    "vote_buying": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 4
+    },
+    "prefilled_result_sheet": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 4
+    },
+    "collation_disruption": {
+      "precision": 0.6666666666666666,
+      "recall": 0.5,
+      "f1": 0.5714285714285715,
+      "support": 4
+    },
+    "declaration_under_duress": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 4
+    },
+    "other": {
+      "precision": 0.12121212121212122,
+      "recall": 1.0,
+      "f1": 0.21621621621621626,
+      "support": 4
+    }
+  },
+  "confusionMatrix": {
+    "rows": [
+      "late_opening",
+      "bvas_failure",
+      "over_voting",
+      "ballot_snatching",
+      "violence_intimidation",
+      "vote_buying",
+      "prefilled_result_sheet",
+      "collation_disruption",
+      "declaration_under_duress",
+      "other"
+    ],
+    "columns": [
+      "late_opening",
+      "bvas_failure",
+      "over_voting",
+      "ballot_snatching",
+      "violence_intimidation",
+      "vote_buying",
+      "prefilled_result_sheet",
+      "collation_disruption",
+      "declaration_under_duress",
+      "other"
+    ],
+    "matrix": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        3
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        3
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        2,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        3
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        4
+      ]
+    ]
+  },
+  "errors": [
+    {
+      "id": "c01",
+      "expected": "late_opening",
+      "predicted": "other"
+    },
+    {
+      "id": "c02",
+      "expected": "late_opening",
+      "predicted": "other"
+    },
+    {
+      "id": "c03",
+      "expected": "late_opening",
+      "predicted": "other"
+    },
+    {
+      "id": "c04",
+      "expected": "late_opening",
+      "predicted": "other"
+    },
+    {
+      "id": "c05",
+      "expected": "bvas_failure",
+      "predicted": "other"
+    },
+    {
+      "id": "c06",
+      "expected": "bvas_failure",
+      "predicted": "other"
+    },
+    {
+      "id": "c08",
+      "expected": "bvas_failure",
+      "predicted": "other"
+    },
+    {
+      "id": "c09",
+      "expected": "over_voting",
+      "predicted": "other"
+    },
+    {
+      "id": "c10",
+      "expected": "over_voting",
+      "predicted": "other"
+    },
+    {
+      "id": "c11",
+      "expected": "over_voting",
+      "predicted": "other"
+    },
+    {
+      "id": "c12",
+      "expected": "over_voting",
+      "predicted": "other"
+    },
+    {
+      "id": "c13",
+      "expected": "ballot_snatching",
+      "predicted": "other"
+    },
+    {
+      "id": "c14",
+      "expected": "ballot_snatching",
+      "predicted": "other"
+    },
+    {
+      "id": "c15",
+      "expected": "ballot_snatching",
+      "predicted": "other"
+    },
+    {
+      "id": "c16",
+      "expected": "ballot_snatching",
+      "predicted": "other"
+    },
+    {
+      "id": "c17",
+      "expected": "violence_intimidation",
+      "predicted": "other"
+    },
+    {
+      "id": "c19",
+      "expected": "violence_intimidation",
+      "predicted": "other"
+    },
+    {
+      "id": "c20",
+      "expected": "violence_intimidation",
+      "predicted": "other"
+    },
+    {
+      "id": "c21",
+      "expected": "vote_buying",
+      "predicted": "other"
+    },
+    {
+      "id": "c22",
+      "expected": "vote_buying",
+      "predicted": "other"
+    },
+    {
+      "id": "c23",
+      "expected": "vote_buying",
+      "predicted": "other"
+    },
+    {
+      "id": "c24",
+      "expected": "vote_buying",
+      "predicted": "other"
+    },
+    {
+      "id": "c25",
+      "expected": "prefilled_result_sheet",
+      "predicted": "other"
+    },
+    {
+      "id": "c26",
+      "expected": "prefilled_result_sheet",
+      "predicted": "other"
+    },
+    {
+      "id": "c27",
+      "expected": "prefilled_result_sheet",
+      "predicted": "other"
+    },
+    {
+      "id": "c28",
+      "expected": "prefilled_result_sheet",
+      "predicted": "collation_disruption"
+    },
+    {
+      "id": "c29",
+      "expected": "collation_disruption",
+      "predicted": "violence_intimidation"
+    },
+    {
+      "id": "c32",
+      "expected": "collation_disruption",
+      "predicted": "other"
+    },
+    {
+      "id": "c33",
+      "expected": "declaration_under_duress",
+      "predicted": "other"
+    },
+    {
+      "id": "c34",
+      "expected": "declaration_under_duress",
+      "predicted": "other"
+    },
+    {
+      "id": "c35",
+      "expected": "declaration_under_duress",
+      "predicted": "other"
+    },
+    {
+      "id": "c36",
+      "expected": "declaration_under_duress",
+      "predicted": "violence_intimidation"
+    }
+  ]
+}

@@ -38,7 +38,7 @@ export const en = {
       confirm: "Type the PIN again",
       duress: "Safety PIN",
       duressHint:
-        "A different PIN. If someone makes you open the app, type this one: it shows a calculator and keeps sending your reports in the background.",
+        "A different PIN. If someone makes you open the app, type this one: it shows a calculator, keeps sending your reports in the background and quietly warns the situation room.",
       save: "Save PINs",
       saving: "Locking",
       invalid: "Use 4 to 8 digits.",
@@ -232,6 +232,16 @@ export const en = {
     record: "Recorded",
     dismiss: "Dismissed",
   },
+  safetyAlerts: {
+    title: "Safety alerts",
+    atRisk: "An observer in {ward} may be at risk.",
+    when: "They typed their safety PIN on {time}.",
+    lastPlace: "Their last report was about {place}.",
+    unknown: "Meridian doesn't know who they are. Contact the ward's field coordinator.",
+    handled: "Mark as handled",
+    loadFailed: "Couldn't check for safety alerts. Trying again every 15 seconds.",
+    handleFailed: "Couldn't mark the alert as handled. Try again.",
+  },
   queue: {
     title: "Incidents",
     subtitle: "One place, one type, one day. Duress first, then most witnesses, then oldest.",
@@ -319,8 +329,128 @@ export const en = {
       privacy: "Privacy",
       staff: "Staff sign in",
     },
+    menu: "Menu",
+    menuClose: "Close",
     footer: "Meridian is an election-observation tool for civil society organisations.",
     footerSample: "Development build: every person, place and report here is made up.",
+  },
+  landing: {
+    title: "Evidence a court can",
+    titleMark: "check.",
+    lead: "Accredited observers film what happens at polling units. Each recording is signed on the phone, reviewed in a situation room and packed into a file anyone can check, while the people who filmed it stay unfindable.",
+    primary: "Verify an evidence pack",
+    secondary: "Ask about voting",
+    problemTitle: "When a result is disputed, a video is often",
+    problemMark: "the only witness.",
+    problem:
+      "Phone footage from a polling unit is easy to fake, easy to dismiss and dangerous for the person who filmed it. Meridian makes each recording provable from the moment it's made, and keeps the person who made it out of the record.",
+    chainTitle: "One recording, from the polling unit to a court",
+    chainLead: "Each step adds a layer to the record. Change anything earlier and the check fails.",
+    chain: [
+      {
+        h: "Filmed at the polling unit",
+        p: "An accredited observer records on their phone. They never sign in; they report under a code name for that ward and day.",
+        img: "/landing/record.png",
+        alt: "The observer app recording a video at a polling unit.",
+      },
+      {
+        h: "Signed on the phone",
+        p: "The phone fingerprints and signs the recording as it's made, keeps the motion sensor readings with it, and holds everything encrypted until there's signal.",
+        img: "/landing/sent.png",
+        alt: "The observer app listing reports that are sealed and sent.",
+      },
+      {
+        h: "Grouped into an incident",
+        p: "Reports of the same thing at the same place become one incident. Analysts see how many observers saw it and what the automated checks found, then decide what happens next.",
+        img: "/landing/incident.png",
+        alt: "An incident in the situation room, with its reports and check results.",
+      },
+      {
+        h: "Packed for court",
+        p: "Legal staff build and sign an evidence pack: the media, the signatures and the custody log in one ZIP file.",
+        img: "/landing/pack.png",
+        alt: "The evidence pack panel for an incident.",
+      },
+      {
+        h: "Checked by anyone",
+        p: "A judge, lawyer or journalist drops the pack on the verify page. The check runs in their browser, and the file never leaves their computer.",
+        img: "/landing/verify.png",
+        alt: "The verify page showing that every check on a pack passed.",
+      },
+    ],
+    safetyTitle: "Safe for the people who film",
+    safetyLead:
+      "Observers carry the most risk, so Meridian is built so that nobody, including the people running it, can easily find them.",
+    safety: [
+      "The app looks like a notes app. A second PIN opens a calculator instead of the reports.",
+      "Observers' real details are sealed before they reach the server. Opening them takes two of three key holders, for example on a court order.",
+      "Reports carry a code name for one ward on one day, so they can't be traced to a person or linked across wards.",
+      "Meridian doesn't store IP addresses. Most staff see ward-level locations; exact points are for vetted analysts and legal, and every view is logged.",
+      "Voters' questions aren't stored. Claims are kept without the sender, with phone and ID numbers removed.",
+    ],
+    safetyImgs: [
+      {
+        img: "/landing/notes.png",
+        alt: "The observer app's front screen, which looks like a notes app.",
+      },
+      { img: "/landing/calculator.png", alt: "The calculator that a second PIN opens instead." },
+    ],
+    safetyMore: "How we handle data",
+    aiTitle: "Where AI helps, and where a person decides",
+    aiLead:
+      "AI reads, sorts and drafts. People make every call, and every AI result is labelled as advice.",
+    neverLabel: "Never sees",
+    decidesLabel: "Who decides",
+    ai: [
+      {
+        h: "Incident brief",
+        p: "An assistant looks things up across an incident's reports and drafts a brief for the analyst, citing what it used.",
+        never: "Observers' code names, notes, media or GPS position.",
+        decides: "The analyst, who edits or discards it.",
+        img: "/landing/brief.png",
+        alt: "A drafted incident brief beside the incident.",
+      },
+      {
+        h: "Video checks",
+        p: "Looks for the flicker of a screen being filmed, and checks that the picture moves when the phone moves.",
+        never: "GPS. It reads the motion sensors only.",
+        decides: "An analyst. A failed check is a flag, not a verdict.",
+      },
+      {
+        h: "Report sorting",
+        p: "Compares each report's note with the type the observer chose and flags a possible mismatch. Today it uses simple word rules, not AI.",
+        never: "Who sent the report.",
+        decides: "The observer's chosen type stands until an analyst changes it.",
+      },
+      {
+        h: "Answers for voters",
+        p: "Answers questions from INEC's 2026 Regulations with the clause and page, and can translate into Pidgin, Hausa, Yoruba and Igbo.",
+        never: "A stored copy of the question.",
+        decides: "An analyst checks every claim before a verdict is published.",
+      },
+    ],
+    tryTitle: "Check it yourself",
+    try: [
+      {
+        h: "Verify an evidence pack",
+        p: "Drop a pack (.zip) on the verify page and watch every signature and custody entry get checked, in your browser.",
+        action: "Open the verify page",
+        href: "/verify",
+      },
+      {
+        h: "Ask about voting",
+        p: "Ask a question and get INEC's rule with the clause and page, or send a claim you've seen for an analyst to check.",
+        action: "Ask or check a claim",
+        href: "/ask",
+      },
+    ],
+    honestTitle: "What's real here",
+    real: "Real: signing on the phone, the custody log, evidence packs and their checks, sealed identities and role-based access.",
+    simulated:
+      "Simulated: the election-day reports and incidents are made up. The AI is real: Azure OpenAI drafts incident briefs and helps answer voters.",
+    limits:
+      "Meridian doesn't count votes or publish results, and it has no link to INEC's systems such as IReV or BVAS.",
+    more: "About Meridian",
   },
   verify: {
     title: "Verify an evidence pack",
@@ -408,7 +538,7 @@ export const en = {
       },
       {
         h: "Reports",
-        p: "A report carries a code name for one ward on one day, the media, the place you chose and your phone's GPS. Meridian doesn't store IP addresses with reports. Reports from the same day and ward can be linked to each other, never to your name, and never across wards or days.",
+        p: "A report carries a code name for one ward on one day, the media, the place you chose and your phone's GPS. Meridian doesn't store IP addresses with reports. Reports from the same day and ward can be linked to each other, never to your name, and never across wards or days. Typing your safety PIN sends an alert with your code name and the time, so staff see which ward it came from.",
       },
       {
         h: "On the phone",
@@ -420,7 +550,11 @@ export const en = {
       },
       {
         h: "Voters",
-        p: "Questions you ask are answered and not stored. Claims you check are stored so a person can review them, without anything about who sent them. Links, emails, phone numbers and ID numbers are removed first. When an AI service is switched on, it receives the same cleaned text.",
+        p: "Questions you ask are answered and not stored. Claims you check are stored so a person can review them, without anything about who sent them. Links, emails, phone numbers and ID numbers are removed first. The cleaned text goes to Azure OpenAI, a Microsoft service, which helps word the answer.",
+      },
+      {
+        h: "AI",
+        p: "Meridian uses Azure OpenAI for voters' answers and for incident briefs. For a brief, it receives the polling unit, report types, times, counts, check results and distances from the polling unit. It never receives code names, GPS positions, notes, photos or recordings. Microsoft may process these requests outside Nigeria. People make every decision.",
       },
       {
         h: "Data protection",

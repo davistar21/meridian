@@ -1,0 +1,244 @@
+{
+  "provider": "groq",
+  "cases": 40,
+  "accuracy": 0.875,
+  "macroF1": 0.8622222222222222,
+  "failed": 0,
+  "perClass": {
+    "late_opening": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 4
+    },
+    "bvas_failure": {
+      "precision": 0.8,
+      "recall": 1.0,
+      "f1": 0.888888888888889,
+      "support": 4
+    },
+    "over_voting": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 4
+    },
+    "ballot_snatching": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 4
+    },
+    "violence_intimidation": {
+      "precision": 0.5,
+      "recall": 1.0,
+      "f1": 0.6666666666666666,
+      "support": 4
+    },
+    "vote_buying": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 4
+    },
+    "prefilled_result_sheet": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 4
+    },
+    "collation_disruption": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 4
+    },
+    "declaration_under_duress": {
+      "precision": 1.0,
+      "recall": 0.25,
+      "f1": 0.4,
+      "support": 4
+    },
+    "other": {
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6666666666666666,
+      "support": 4
+    }
+  },
+  "confusionMatrix": {
+    "rows": [
+      "late_opening",
+      "bvas_failure",
+      "over_voting",
+      "ballot_snatching",
+      "violence_intimidation",
+      "vote_buying",
+      "prefilled_result_sheet",
+      "collation_disruption",
+      "declaration_under_duress",
+      "other"
+    ],
+    "columns": [
+      "late_opening",
+      "bvas_failure",
+      "over_voting",
+      "ballot_snatching",
+      "violence_intimidation",
+      "vote_buying",
+      "prefilled_result_sheet",
+      "collation_disruption",
+      "declaration_under_duress",
+      "other"
+    ],
+    "matrix": [
+      [
+        4,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        2
+      ]
+    ]
+  },
+  "errors": [
+    {
+      "id": "c33",
+      "expected": "declaration_under_duress",
+      "predicted": "violence_intimidation"
+    },
+    {
+      "id": "c35",
+      "expected": "declaration_under_duress",
+      "predicted": "violence_intimidation"
+    },
+    {
+      "id": "c36",
+      "expected": "declaration_under_duress",
+      "predicted": "violence_intimidation"
+    },
+    {
+      "id": "c38",
+      "expected": "other",
+      "predicted": "violence_intimidation"
+    },
+    {
+      "id": "c40",
+      "expected": "other",
+      "predicted": "bvas_failure"
+    }
+  ]
+}

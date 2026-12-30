@@ -1,7 +1,8 @@
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
+import { exportPublicJwk, jwkThumbprint } from "@meridian/core";
 import { beforeEach, describe, expect, it } from "vitest";
-import { resetIdbForTests } from "./idb";
+import { idb, KV, resetIdbForTests } from "./idb";
 import {
   createVault,
   deviceKey,
@@ -52,10 +53,45 @@ describe("observer vault", () => {
     await expect(crypto.subtle.exportKey("raw", b!.key)).rejects.toThrow();
   });
 
-  it("keeps a non-extractable device key", async () => {
-    await createVault("1234", "9999", FAST);
-    const pair = await deviceKey();
-    expect(pair.privateKey.extractable).toBe(false);
+  describe("signing keys", () => {
+    const thumbprint = async (key: CryptoKey, issuerKeyId: string) =>
+      jwkThumbprint(await exportPublicJwk((await deviceKey(key, issuerKeyId)).publicKey));
+
+    it("can't be extracted", async () => {
+      const { key } = await createVault("1234", "9999", FAST);
+      expect((await deviceKey(key, "ik-1")).privateKey.extractable).toBe(false);
+    });
+
+    it("differ for every ward and day, so reports can't be linked across them", async () => {
+      const { key } = await createVault("1234", "9999", FAST);
+      const all = [
+        await thumbprint(key, "ward-a-day-1"),
+        await thumbprint(key, "ward-b-day-1"),
+        await thumbprint(key, "ward-a-day-2"),
+      ];
+      expect(new Set(all).size).toBe(3);
+    });
+
+    it("stay the same within a ward and day, so one phone can't pose as two witnesses", async () => {
+      const { key } = await createVault("1234", "9999", FAST);
+      const first = await thumbprint(key, "ik-1");
+      await thumbprint(key, "ik-2");
+      const later = await unlockVault("1234");
+      expect(await thumbprint(later!.key, "ik-1")).toBe(first);
+    });
+
+    it("drop the single key older installs used for everything", async () => {
+      const { key } = await createVault("1234", "9999", FAST);
+      await idb.put(KV, { old: true }, "deviceKey");
+      await deviceKey(key, "ik-1");
+      expect(await idb.get(KV, "deviceKey")).toBeUndefined();
+    });
+
+    it("leave no readable trace of which wards they are for", async () => {
+      const { key } = await createVault("1234", "9999", FAST);
+      await deviceKey(key, "ik-secret-ward");
+      expect(JSON.stringify(await idb.get(KV, "deviceKeys"))).not.toContain("ik-secret-ward");
+    });
   });
 
   it("can't be read with a different key", async () => {

@@ -11,17 +11,21 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-from collections.abc import Sequence
+import time
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
 
 from ..classifier import (
+    GROQ_DEFAULT_MODEL,
     INCIDENT_TYPES,
+    AzureOpenAIClassifier,
     Classifier,
     ClassifierError,
     ClassifierInput,
     ClaudeClassifier,
+    GroqClassifier,
     MockClassifier,
     validate_result,
 )
@@ -63,6 +67,7 @@ class ClassifierEvaluation:
     per_class: dict[str, ClassScore]
     confusion: Confusion
     errors: tuple[dict[str, str], ...]
+    failed: int = 0
 
 
 def parse_case(raw: dict[str, Any], number: int) -> ClassifierCase:
@@ -94,27 +99,77 @@ def build_classifier(provider: str, model: str | None) -> Classifier:
         if not resolved:
             raise EvalError("--model or CLASSIFIER_MODEL is required for the claude provider")
         return ClaudeClassifier(resolved)
+    if provider == "groq":
+        return GroqClassifier(
+            os.environ.get("GROQ_API_KEY", "").strip(),
+            (model or os.environ.get("CLASSIFIER_MODEL", "")).strip() or GROQ_DEFAULT_MODEL,
+        )
+    if provider == "azure":
+        return AzureOpenAIClassifier(
+            os.environ.get("AZURE_OPENAI_ENDPOINT", "").strip(),
+            os.environ.get("AZURE_OPENAI_API_KEY", "").strip(),
+            (model or os.environ.get("AZURE_OPENAI_DEPLOYMENT", "")).strip(),
+        )
     raise EvalError(f"unknown classifier provider: {provider}")
 
 
+def _classify_with_retry(
+    classifier: Classifier, item: ClassifierInput, sleep: Callable[[float], None] = time.sleep
+) -> dict[str, Any]:
+    """Retry a rate-limited request a few times; anything else fails the run."""
+    for wait in (5.0, 15.0, 45.0):
+        try:
+            return classifier.classify(item)
+        except ClassifierError as err:
+            if "HTTP 429" not in str(err):
+                raise
+            sleep(wait)
+    return classifier.classify(item)
+
+
 def evaluate(
-    cases: Sequence[ClassifierCase], classifier: Classifier, provider: str
+    cases: Sequence[ClassifierCase],
+    classifier: Classifier,
+    provider: str,
+    delay: float = 0.0,
+    sleep: Callable[[float], None] = time.sleep,
 ) -> ClassifierEvaluation:
+    """Score every case. A case the provider fails on counts as wrong, not as a crash.
+
+    Accuracy is over all cases; the confusion matrix and F1 cover answered cases only.
+    """
     if not cases:
         raise EvalError("no cases to evaluate")
     expected: list[str] = []
     predicted: list[str] = []
     errors: list[dict[str, str]] = []
-    for case in cases:
-        result = validate_result(
-            classifier.classify(
-                ClassifierInput(
-                    note=case.note,
-                    transcript=case.transcript,
-                    observer_type=case.observer_type,
+    failed = 0
+    for number, case in enumerate(cases):
+        if delay and number:
+            sleep(delay)
+        try:
+            result = validate_result(
+                _classify_with_retry(
+                    classifier,
+                    ClassifierInput(
+                        note=case.note,
+                        transcript=case.transcript,
+                        observer_type=case.observer_type,
+                    ),
+                    sleep,
                 )
             )
-        )
+        except ClassifierError as err:
+            failed += 1
+            errors.append(
+                {
+                    "id": case.case_id,
+                    "expected": case.expected_type,
+                    "predicted": "failed",
+                    "error": str(err),
+                }
+            )
+            continue
         classified = str(result["type"])
         expected.append(case.expected_type)
         predicted.append(classified)
@@ -133,6 +188,7 @@ def evaluate(
         provider=provider,
         cases=len(cases),
         accuracy=correct / len(cases),
+        failed=failed,
         macro_f1=macro_f1(scores),
         per_class=scores,
         confusion=confusion,
@@ -146,6 +202,7 @@ def as_dict(evaluation: ClassifierEvaluation) -> dict[str, Any]:
         "cases": evaluation.cases,
         "accuracy": evaluation.accuracy,
         "macroF1": evaluation.macro_f1,
+        "failed": evaluation.failed,
         "perClass": {
             label: {
                 "precision": score.precision,
@@ -167,6 +224,7 @@ def as_text(evaluation: ClassifierEvaluation) -> str:
         f"cases: {evaluation.cases}",
         f"accuracy: {evaluation.accuracy:.3f}",
         f"macro F1: {evaluation.macro_f1:.3f}",
+        f"failed requests: {evaluation.failed}",
         "",
         f"{'label':<22} {'precision':>9} {'recall':>7} {'f1':>6} {'support':>7}",
     ]
@@ -200,8 +258,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         description="Evaluate the incident classifier on labelled JSONL cases."
     )
     parser.add_argument("--cases", type=Path, required=True, help="JSONL file of labelled cases")
-    parser.add_argument("--provider", choices=("mock", "claude"), default="mock")
-    parser.add_argument("--model", help="Claude model id (or set CLASSIFIER_MODEL)")
+    parser.add_argument("--provider", choices=("mock", "claude", "groq", "azure"), default="mock")
+    parser.add_argument(
+        "--model", help="model id (or CLASSIFIER_MODEL; for azure, AZURE_OPENAI_DEPLOYMENT)"
+    )
+    parser.add_argument("--delay", type=float, default=0.0, help="seconds to wait between requests")
     parser.add_argument("--out", type=Path, help="write the report to this file")
     parser.add_argument("--json", action="store_true", help="emit JSON")
     args = parser.parse_args(argv)
@@ -211,14 +272,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         cases_path = cast("Path", args.cases)
         out = cast("Path | None", args.out)
         json_flag = cast("bool", args.json)
-        if provider == "claude":
+        if provider != "mock":
             print(
-                "warning: the claude provider makes paid API calls",
+                f"warning: the {provider} provider sends every case to a hosted model",
                 file=sys.stderr,
             )
         cases = load_cases(cases_path)
         classifier = build_classifier(provider, model)
-        evaluation = evaluate(cases, classifier, provider)
+        evaluation = evaluate(cases, classifier, provider, cast("float", args.delay))
     except (EvalError, ClassifierError, RuntimeError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 1

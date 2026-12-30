@@ -15,6 +15,7 @@
     "db:migrate": "tsx --env-file-if-exists=.env.local scripts/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
     "db:demo-data": "tsx --env-file-if-exists=.env.local scripts/demo-data.ts",
+    "eval:voter-ai": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/voter-ai-eval.ts",
     "first-admin": "tsx --env-file-if-exists=.env.local scripts/first-admin.ts",
     "db:reset": "tsx --env-file-if-exists=.env.local scripts/reset.ts && tsx --env-file-if-exists=.env.local scripts/migrate.ts && tsx --env-file-if-exists=.env.local scripts/seed.ts",
     "db:studio": "drizzle-kit studio",

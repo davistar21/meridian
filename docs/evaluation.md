@@ -1,6 +1,6 @@
 # Evaluation
 
-What we measured, how, and what the numbers do and don't show. Run on 17 December 2026.
+What we measured, how, and what the numbers do and don't show. Run on 17 December 2026; the Azure OpenAI rows on 30 December.
 
 ## Report classifier
 
@@ -20,11 +20,12 @@ python -m uv run meridian-eval-classifier --cases eval/classifier.jsonl         
 python -m uv run meridian-eval-classifier --cases eval/classifier.jsonl --provider groq --delay 4
 ```
 
-| Classifier                 | Correct | Accuracy | Macro F1 | Report                          |
-| -------------------------- | ------- | -------- | -------- | ------------------------------- |
-| Keyword rules (no model)   | 8 / 40  | 20%      | 0.15     | `eval/classifier.mock.json`     |
-| Groq `openai/gpt-oss-120b` | 38 / 40 | 95%      | 0.95     | `eval/classifier.groq.json`     |
-| Groq `openai/gpt-oss-20b`  | 35 / 40 | 87.5%    | 0.86     | `eval/classifier.groq-20b.json` |
+| Classifier                 | Correct | Accuracy | Macro F1 | Report                           |
+| -------------------------- | ------- | -------- | -------- | -------------------------------- |
+| Keyword rules (no model)   | 8 / 40  | 20%      | 0.15     | `eval/classifier.mock.json`      |
+| Groq `openai/gpt-oss-120b` | 38 / 40 | 95%      | 0.95     | `eval/classifier.groq.json`      |
+| Groq `openai/gpt-oss-20b`  | 35 / 40 | 87.5%    | 0.86     | `eval/classifier.groq-20b.json`  |
+| Azure `gpt-5.4-mini`       | 39 / 40 | 97.5%    | 1.00     | Run on the server; no file saved |
 
 **Where they go wrong**
 
@@ -35,6 +36,9 @@ python -m uv run meridian-eval-classifier --cases eval/classifier.jsonl --provid
 - **gpt-oss-20b** called three of the four "declaration under duress" reports violence. That
   category is central to Meridian, so the worker defaults to the larger model.
 
+- **gpt-5.4-mini** gave no wrong type. One request (`c27`) failed, which counts as a miss. F1 covers
+  answered cases only, so it reads 1.00.
+
 **What this doesn't show**
 
 - 40 cases is small: one more miss moves accuracy by 2.5 points.
@@ -42,7 +46,7 @@ python -m uv run meridian-eval-classifier --cases eval/classifier.jsonl --provid
   are messier, longer and sometimes in Hausa, Yoruba or Igbo, which this set doesn't cover.
 - One run per model. We didn't measure how much answers vary between runs.
 - Text only. Groq's models don't read images, so keyframes aren't sent. The Azure OpenAI
-  classifier does read keyframes and hasn't been measured yet.
+  classifier can read keyframes, but these 40 cases have none, so that isn't measured.
 
 ## Speech-to-text
 
@@ -60,13 +64,23 @@ If transcription fails, the report is still analysed without a transcript.
 ## Voter assistant
 
 Without a model, matching questions to the 26 INEC clauses: 26 of 26 on the tuning set and
-31 of 32 held out, with no wrong rule given. See `docs/voter-assistant.md`. The model's wording
-and translations have no measured accuracy yet; they're labelled as machine output in the app.
+31 of 32 held out, with no wrong rule given. See `docs/voter-assistant.md`.
+With Azure `gpt-5.4-mini`, on 30 December (one run of `eval:voter-ai`):
+
+| Test               | Right   | Wrong | Gave nothing |
+| ------------------ | ------- | ----- | ------------ |
+| Held-out questions | 28 / 32 | 0     | 4            |
+| Claims             | 12 / 14 | 0     | 2            |
+
+When the model gives nothing, questions fall back to the matching above and claims stay
+"unverified". We asked the live site the four missed questions straight afterwards, and all four
+got the right rule. Translations haven't been checked by native speakers, so they have no
+accuracy figure. They're labelled as machine output in the app.
 
 ## Limits of the Groq free plan
 
 Each Groq model on our key allows **100 requests a day** and a small number per minute. The
 incident brief, the voter assistant and the classifier all default to `gpt-oss-120b`, so they
-share those 100. That is enough for a demo, not for election day. Azure OpenAI is the
-production plan (see `docs/ai-plan.md`); Groq is the fallback until it's set up. To spread the
+share those 100. That is enough for a demo, not for election day. The live site uses
+Azure OpenAI instead; Groq is the fallback. To spread the
 load, set `CLASSIFIER_MODEL=openai/gpt-oss-20b`, at the cost noted above.

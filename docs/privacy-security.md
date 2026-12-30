@@ -80,14 +80,14 @@ Webhooks send only ward, polling unit, type, outcome, times, witness count and t
 
 ## AI providers
 
-**No AI is switched on in the live site, so nothing goes to an AI company.** If the team turns it on:
+**Since 30 December 2026 the live site uses Azure OpenAI for incident summaries and voter answers.** Report type hints with AI and speech to text are off. The model runs as a Global Standard deployment, so Microsoft may process requests outside South Africa. This is what each feature sends:
 
-| Feature          | What is sent                                                                              | Never sent                           |
-| ---------------- | ----------------------------------------------------------------------------------------- | ------------------------------------ |
-| Incident summary | Polling unit name, types, times, counts, check results, distances                         | Code names, GPS points, media, notes |
-| Report type hint | Typed note, transcript, chosen type; still frames with Azure if supplied (none are today) | Code names, GPS points               |
-| Speech to text   | **The whole video, or the voice note**                                                    | Code names, GPS points               |
-| Voter answers    | The question or claim, after links and numbers are removed                                | Anything about who sent it           |
+| Feature                | What is sent                                                                              | Never sent                           |
+| ---------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------ |
+| Incident summary       | Polling unit name, types, times, counts, check results, distances                         | Code names, GPS points, media, notes |
+| Report type hint (off) | Typed note, transcript, chosen type; still frames with Azure if supplied (none are today) | Code names, GPS points               |
+| Speech to text (off)   | **The whole video, or the voice note**                                                    | Code names, GPS points               |
+| Voter answers          | The question or claim, after links and numbers are removed                                | Anything about who sent it           |
 
 Speech to text carries the most risk, because it sends an observer's recording to Groq. Keep it off unless the CSO has agreed to it. Observers can also type names into notes.
 

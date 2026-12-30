@@ -102,17 +102,20 @@ Anyone can ask how voting works, or check a claim, at `/ask`. Answers come from 
 | Word voter answers, suggest verdicts, translate | Text from INEC clauses, labelled as AI | Reviewer, for verdicts  |
 | Turn speech into text                           | Feed the type hint                     | Reviewer                |
 
-**No AI model is switched on in the live site.** The summary shows a practice version labelled as such, type hints come from simple keyword rules, and there are no translations. Signatures, fingerprints, grouping and witness counts never use AI.
+**Live since 30 December 2026:** Azure OpenAI (`gpt-5.4-mini`) words voter answers, suggests verdicts, translates and drafts incident summaries. Type hints still come from simple keyword rules, and speech to text is off, because both would send observers' own words or recordings to an AI provider. Signatures, fingerprints, grouping and witness counts never use AI.
 
 ## What we measured
 
-| Part                                         | Result                  | Keep in mind                                           |
-| -------------------------------------------- | ----------------------- | ------------------------------------------------------ |
-| Voter answers without AI, held-out questions | 31 of 32, no wrong rule | English only, and we wrote the questions               |
-| Type hints, keyword rules (live now)         | 8 of 40                 | Too weak to rely on                                    |
-| Type hints, `gpt-oss-120b` on Groq           | 38 of 40                | We wrote the 40 reports; one run                       |
-| Fake-footage checks                          | **Not measured**        | Needs real and screen-filmed clips from several phones |
-| Speech to text, translations                 | **Not measured**        | No recordings or native-speaker review yet             |
+| Part                                         | Result                     | Keep in mind                                                                         |
+| -------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------ |
+| Voter answers without AI, held-out questions | 31 of 32, no wrong rule    | English only, and we wrote the questions                                             |
+| Voter answers with AI, same questions        | 28 of 32, no wrong rule    | In the other 4 the AI gave nothing, and the site fell back to its written answers    |
+| Claim verdicts with AI                       | 12 of 14, no wrong verdict | The other 2 stayed "unverified". We wrote the claims                                 |
+| Type hints, `gpt-5.4-mini` on Azure          | 39 of 40                   | One request failed; no wrong type. Not switched on. We wrote the 40 reports; one run |
+| Type hints, keyword rules (live now)         | 8 of 40                    | Too weak to rely on                                                                  |
+| Type hints, `gpt-oss-120b` on Groq           | 38 of 40                   | We wrote the 40 reports; one run                                                     |
+| Fake-footage checks                          | **Not measured**           | Needs real and screen-filmed clips from several phones                               |
+| Speech to text, translations                 | **Not measured**           | No recordings or native-speaker review yet                                           |
 
 Method and mistakes are in [evaluation](evaluation.md).
 

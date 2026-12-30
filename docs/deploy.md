@@ -25,7 +25,7 @@ For a demo, load six made-up incidents. This adds no account anyone can sign in 
 bash infra/azure/demo-data.sh
 ```
 
-Optional AI: one command creates an Azure OpenAI account with `gpt-5.4-mini`, checks it answers, redeploys the site with it and scores it on our test questions. The organisers review every new Azure resource, so ask first.
+**AI is on.** The live site has used Azure OpenAI since 30 December 2026. To set it up again from scratch, one command creates an Azure OpenAI account with `gpt-5.4-mini`, checks it answers, redeploys the site with it and scores it on our test questions. The organisers review every new Azure resource, so ask first.
 
 ```sh
 APPROVED=yes RG=<team-resource-group> OWNER=<your-name> bash infra/azure/ai.sh

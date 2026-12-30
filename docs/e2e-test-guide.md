@@ -316,7 +316,7 @@ Open your **Vote buying** incident.
 4. Choose **Yes**, keep the type, choose **Legal**, **Save review**. The incident
    now counts under **For legal** in the queue.
 
-### 6.4 Brief (needs `GROQ_API_KEY`)
+### 6.4 Brief (needs `GROQ_API_KEY` or the `AZURE_OPENAI_*` settings; the live site uses Azure)
 
 On the busiest seeded incident (most reports), click **Draft a brief**. Within
 about 30 seconds a draft appears in **Assistant's brief**, with a note that it was drafted by a model,

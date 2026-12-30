@@ -4,7 +4,7 @@ A read of `main` at `2cb3450`, checked against the PRD v0.4 demo script (§11), 
 
 **Overall:** the product is much further along than most hackathon entries. There are 480 files, typed contracts, real crypto (blind-signed pseudonyms, hash chain, escrow), evidence packs with an offline verifier, staff auth with TOTP, a custody log, and a CI pipeline. Worker tests pass (72/72) and `packages/core`, `tools/verifier` and `apps/web` typecheck clean. The gaps are in deployment, the AI signals the pitch leans on, and the written deliverables.
 
-**Update, 15 Dec:** gaps 1 and 3 are closed on `feat/azure-deploy`. The voter side of `agents-plan.md` ("Ballot Check", track 1) now exists at `/ask`, with a review queue at `/dashboard/claims`; see `docs/voter-assistant.md`. Still different from that plan: no AI model is connected, so there are no translations or AI suggestions on the live site, and it runs on a VM instead of Azure's AI services.
+**Update, 15 Dec:** gaps 1 and 3 are closed on `feat/azure-deploy`. The voter side of `agents-plan.md` ("Ballot Check", track 1) now exists at `/ask`, with a review queue at `/dashboard/claims`; see `docs/voter-assistant.md`. Still different from that plan: it runs on a VM. (Azure OpenAI was connected on 30 December, so translations and AI suggestions are now live.)
 
 Deploying also showed that the same-origin check refused every form on the live site, staff sign-in included, because the app compared the browser's address with the container's own. Fixed in `server/http/csrf.ts`.
 

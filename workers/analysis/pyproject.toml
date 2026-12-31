@@ -4,7 +4,9 @@ version = "0.1.0"
 description = "Meridian analysis worker: liveness checks, transcription, incident classification"
 requires-python = ">=3.12"
 dependencies = [
+    "av>=19.1.0",
     "azure-storage-blob>=12.25.0",
+    "numpy>=2.5.5",
     "psycopg[binary]>=3.3.9",
 ]
 
@@ -12,6 +14,7 @@ dependencies = [
 meridian-worker = "meridian_worker.main:main"
 meridian-eval-classifier = "meridian_worker.eval.classifier:main"
 meridian-eval-liveness = "meridian_worker.eval.liveness:main"
+meridian-extract-features = "meridian_worker.eval.extract:main"
 
 [build-system]
 requires = ["hatchling"]
